@@ -7,7 +7,7 @@ Native Rust (egui) music app: player, song-learning coach, lyrics, harmony, dubb
 ## Rules
 - Efficiency always: no locks, allocation or frees on the audio thread; heavy work off the UI thread; repaint only when something moves.
 - The core needs no AI. AI features are optional add-ons, off by default.
-- No emojis, no generic AI-looking design. The UI has labels only: no slogans, descriptions or encouragement. Only Crovious jokes, in his box on the front page, the Library (`mascot.rs`). Default theme is black. The crow is called Crovious and appears only there.
+- No emojis, no generic AI-looking design. The UI has labels only: no slogans, descriptions or encouragement. Only Crovious jokes, in his box on the front page, the Library (`mascot.rs`). Default theme is black. The crow is called Crovious and appears on the front page, in Warm-up and on the synth, nowhere else; outside the front page he plays and does not talk (design 3).
 - Never capture or download protected streams (Spotify, YouTube).
 - Never change the user's music files.
 - Log every step in `docs/LOG.md`: what, why, result, and anything that failed or was not tested. Same commit as the change. No personal details; the repository is public.

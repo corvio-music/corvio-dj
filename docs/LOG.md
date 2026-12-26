@@ -2,6 +2,13 @@
 
 What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](../PLAN.md).
 
+## 27 December 2026
+
+### Crovious may leave the front page, and gets work to do
+- **Why:** he was only there to look at and to joke. The owner wants him to be of use.
+- **What:** a plan, no code. He becomes a bandmate: a nest with missed lines and best recordings, a voice that sings the note first in Warm-up, a small synth he plays, and phrases traded over a song. The rule that he appears on the front page only now allows Warm-up and the synth as well. He does not interrupt or give advice.
+- **Not done:** nothing is built. Whether a caw sounds good in tune is not known yet; a sample comes first.
+
 ## 26 December 2026
 
 ### The band gets an app of its own, and a pack of effects to try

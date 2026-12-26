@@ -10,7 +10,7 @@ Written 22 December 2026 after the first alpha was used on real songs. Tasks are
 | Buttons look wonky | The interface font sits 0.16 of its size above the middle of its line (3 px at the old tab size). The menu bar also cut the padding to 2 px and mixed two text sizes. Both fixed. Heights also vary: 30, 36, 38, 40, 44 | Centre labels by the height of their capitals; one set of sizes |
 | Song name and lyrics look cheap | Plain text on a flat panel, no picture | A song header built on the cover art |
 | Text sounds like AI | Every control had a sentence explaining it | Labels only. No slogans or descriptions inside the app |
-| The crow is everywhere | It was placed on every singing screen | The front page only |
+| The crow is everywhere | It was placed on every singing screen | The front page only; later also Warm-up and the synth (section 3) |
 | Words don't match the singing | Two faults, measured in section 5 | Fix the clock, then the word finder |
 
 ## 2. Look
@@ -62,12 +62,19 @@ The owner's own players, from screenshots. Ideas are taken; code, images and ski
 
 ## 3. Crovious
 
-The crow is called **Crovious**. He appears on the front page only (since 26 December 2026: among the covers), with a text box beside him, in the manner of Clippy.
+The crow is called **Crovious**. He appears on the front page, with a text box beside him, in the manner of Clippy; and, once they are built, in Warm-up and on the synth. Nowhere else.
 
 - First start: `I'm Crovious. Open a song or drop one here.` and a close button.
 - Closing the box closes it for good. Clicking his face opens it again.
-- He never interrupts, never pops up while music plays and is not on any other screen.
+- He never interrupts and never pops up while music plays. His text box is on the front page only.
 - He is a paper puppet: every moving part is a separate picture. His face (Set A) comes first, then his body (Set B). See [CROW_PARTS.md](CROW_PARTS.md).
+
+**A bandmate, not an adviser** (decided 27 December 2026). He plays, listens and keeps things. He never interrupts a song, speaks of mistakes or appears uncalled. The setting that hides him takes only him away: the nest, the guide notes and the synth work without him.
+
+- **Shelf and nest**, front page. He holds up a record not played for a while. In his nest lie the lines you missed: click one to practise it; sung right, it is gone. Your best recordings stay there.
+- **His voice**, Warm-up. He sings the note first, as a caw in tune, and you sing it back. A plain tone can be chosen instead. The caw has to sound good across the range, so a short sample is judged by the owner before anything is built on it.
+- **Synth**, a small window: two octaves of keys, four sounds, knobs for tone, attack, release and echo; played with the mouse or the computer's keyboard. He sits on top and pecks the keys he plays. Hum a tune and he plays it back, with its notes shown. No tracks, arranging or mixing.
+- **Trading phrases**, last. While a song plays, he plays a short phrase in its key and you answer by voice or on the keys.
 
 ## 4. Separate windows
 

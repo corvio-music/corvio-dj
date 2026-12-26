@@ -181,7 +181,15 @@ Asked for on 26 December 2026 after using the deck.
 - [ ] Theme choices that are pictures of the app, not drawings; nothing looks generated
 - [ ] Settings: every section and control gone over
 - [ ] Try a few effects from [PixelFX](https://github.com/patch-gg/pixelfx) (MIT) in the scenes behind the notes: rain, falling leaves, fireflies. As picture strips; off in Black; keep only what does not look generated
-### 6c.3 People
+### 6c.3 Crovious, a bandmate (design 3)
+- [ ] With the front page: his shelf, a record he picks, and his nest with missed lines to practise and best recordings
+- [ ] A short sample of his caw in tune, for the owner to judge
+- [ ] With solfege in Warm-up: he sings the note first, you sing it back; or a plain tone
+- [ ] Synth in a small window: two octaves, four sounds, tone, attack, release, echo; mouse and computer keyboard
+- [ ] Hum a tune, and he plays it back on the synth with its notes
+- [ ] Trading phrases over a song, in its key
+- [ ] Everything but him still works when he is hidden
+### 6c.4 People
 - [ ] Profiles on this computer: round pictures, own settings, pinned albums and songs, own progress; nothing is sent anywhere
 
 ## Phase 7: Band, an app of its own after 1.0 ([docs/BAND.md](docs/BAND.md), design 8, R9)
