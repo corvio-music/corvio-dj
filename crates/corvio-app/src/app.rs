@@ -315,6 +315,8 @@ pub struct App {
     lane: LaneState,
 
     status: String,
+    /// The status as it was last shown, and since when.
+    noted: (String, f64),
 }
 
 /// Where the library database lives. Portable mode: if a folder named
@@ -607,6 +609,7 @@ impl App {
             ctx: cc.egui_ctx.clone(),
             lane: LaneState::default(),
             status,
+            noted: Default::default(),
         };
         if let Some(st) = &app.store {
             app.set = Settings::load(st);
@@ -1607,6 +1610,13 @@ impl App {
                 self.go_to(Tab::Settings);
                 return;
             }
+            Act::Small => {
+                let busy = self.singing.is_some() || self.practice.is_some();
+                if self.song.is_some() && !busy {
+                    self.show_mini(self.mini.is_none());
+                }
+                return;
+            }
             Act::BigLyrics => {
                 let ok = self.song.is_some() && self.singing.is_none() && self.practice.is_none();
                 if ok {
@@ -1807,17 +1817,6 @@ impl App {
 
         self.paint_picture(ctx);
         self.top_bar(ctx);
-        egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(&self.status).weak());
-                ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                    if let Some(d) = self.dict.as_ref().filter(|_| self.tab == Tab::Words) {
-                        ui.label(RichText::new(format!("Dictionary: {} words", d.len())).weak());
-                    }
-                });
-            });
-        });
-
         if self.song.is_some() && !matches!(self.tab, Tab::Player | Tab::Practice) {
             self.strip(ctx);
         }
@@ -1897,6 +1896,7 @@ impl App {
             }
         }
         self.windows(ctx);
+        self.note(ctx);
         self.save_settings(ctx);
 
         // Showing a frame costs far more than drawing it (graphics drivers can

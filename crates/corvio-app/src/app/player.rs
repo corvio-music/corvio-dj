@@ -77,70 +77,124 @@ const CURVES: [(&str, [f32; 10]); 4] = [
 ];
 
 impl App {
-    /// One row to play the song from, on screens that have no player.
+    /// To play the song from screens that have no player: a slim plate, and
+    /// three round keys that stand out of it.
     pub(super) fn strip(&mut self, ctx: &egui::Context) {
         let t = th();
         let busy = self.practice.is_some() || self.singing.is_some();
         egui::TopBottomPanel::bottom("strip")
-            .frame(egui::Frame::new().fill(t.over(t.case)).inner_margin(6))
+            .frame(egui::Frame::new().fill(t.back()))
+            .exact_height(66.0)
             .show_separator_line(false)
             .show(ctx, |ui| {
-                ui.add_enabled_ui(!busy, |ui| ui.horizontal(|ui| self.strip_row(ui)));
+                if busy {
+                    ui.disable();
+                }
+                self.strip_row(ui)
             });
     }
 
     fn strip_row(&mut self, ui: &mut egui::Ui) {
-        const HIGH: f32 = 32.0;
-        ui.set_height(HIGH);
-        let side = Vec2::new(36.0, HIGH);
-        self.play_keys(ui, side, 48.0);
+        const KEYS: f32 = 56.0 + 2.0 * 44.0 + 2.0 * 6.0;
+        let t = th();
+        let all = ui.max_rect();
+        let mut plate = all.shrink2(Vec2::new(8.0, 0.0));
+        plate.min.y = all.bottom() - 52.0;
+        plate.max.y = all.bottom() - 8.0;
+        let round = if t.simple { 22 } else { 10 };
+        ui.painter().add(crate::hud::slab(plate, round));
+        let part = |r: egui::Rect| {
+            let l = egui::Layout::left_to_right(Align::Center);
+            egui::UiBuilder::new().max_rect(r).layout(l)
+        };
+        let left = plate.left() + 18.0;
+        let keys = egui::Rect::from_min_size(
+            egui::pos2(left, plate.center().y - 32.0),
+            Vec2::new(KEYS, 60.0),
+        );
+        self.transport(&mut ui.new_child(part(keys)), 56.0);
+        let end = egui::Rect::from_min_max(
+            egui::pos2(plate.right() - 134.0, plate.top()),
+            plate.right_bottom() - Vec2::new(16.0, 0.0),
+        );
+        self.volume_roller(&mut ui.new_child(part(end)), Vec2::new(118.0, 28.0));
+
+        let glass = egui::Rect::from_min_max(
+            egui::pos2(keys.right() + 14.0, plate.top() + 5.0),
+            egui::pos2(end.left() - 14.0, plate.bottom() - 5.0),
+        );
+        crate::hud::glass(ui.painter(), glass);
+        let inner = glass.shrink2(Vec2::new(10.0, 3.0));
         let pos = self.position_secs();
         let song = self.song.as_ref().unwrap();
         let duration = song.duration;
-        let (rect, r) = ui.allocate_exact_size(Vec2::new(190.0, HIGH), egui::Sense::click());
+        let wide = (inner.width() * 0.34).min(230.0);
+        let rect = inner.with_max_x(inner.left() + wide);
+        let r = ui.interact(rect, ui.id().with("name"), egui::Sense::click());
         r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Show song"));
         let p = ui.painter().with_clip_rect(rect);
+        let ink = if r.hovered() { t.lit } else { t.text };
         for (y, text, size, color) in [
-            (1.0, &song.title, 14.0, th().text),
-            (18.0, &song.artist, 12.0, th().weak),
+            (-1.0, &song.title, 13.5, ink),
+            (14.0, &song.artist, 11.5, t.weak),
         ] {
             let font = egui::FontId::proportional(size);
             let mut job = egui::text::LayoutJob::simple_singleline(text.clone(), font, color);
-            job.wrap = egui::text::TextWrapping::truncate_at_width(178.0);
-            p.galley(rect.min + Vec2::new(8.0, y), p.layout_job(job), color);
+            job.wrap = egui::text::TextWrapping::truncate_at_width(wide - 8.0);
+            p.galley(rect.min + Vec2::new(0.0, y), p.layout_job(job), color);
         }
+        let clock = widgets::fmt_clock(pos);
+        let right = egui::Align2::RIGHT_CENTER;
+        let at = inner.right_center();
+        let end = format!(" / {}", widgets::fmt_clock(duration));
+        let small = egui::FontId::proportional(11.5);
+        let end = ui.painter().text(at, right, end, small, t.weak);
+        let at = end.left_center();
+        crate::hud::glow(ui.painter(), at, right, &clock, 17.0, t.song);
         let marks = widgets::Marks {
             ab: self.ab,
             pads: &self.pads,
         };
-        let mut middle = ui.available_rect_before_wrap();
-        middle.max.x = (middle.right() - 210.0).max(middle.left() + 40.0);
-        middle.max.y = middle.top() + HIGH;
-        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(middle));
-        let moved = widgets::waveform(
-            &mut child,
-            &song.peaks,
-            duration,
-            &[],
-            None,
-            pos,
-            HIGH,
-            &marks,
-        );
-        if let Some(widgets::Move::To(t)) = moved {
-            self.seek_secs(t);
-        }
-        ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-            ui.spacing_mut().slider_width = 80.0;
-            let v = egui::Slider::new(&mut self.set.volume, 0.0..=1.5).show_value(false);
-            if ui.add(v).on_hover_text("Volume").changed() {
-                self.send(Command::SetVolume(self.set.volume as f32));
+        let mut middle = inner.with_min_x(rect.right() + 6.0);
+        middle.max.x = end.left() - 58.0;
+        if middle.width() > 60.0 {
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(middle));
+            let moved = widgets::waveform(
+                &mut child,
+                &song.peaks,
+                duration,
+                &[],
+                None,
+                pos,
+                middle.height(),
+                &marks,
+            );
+            if let Some(widgets::Move::To(t)) = moved {
+                self.seek_secs(t);
             }
-            let at = format!("{} / {}", fmt_time(pos), fmt_time(duration));
-            ui.label(RichText::new(at).weak());
-        });
+        }
         if r.clicked() {
             self.go_to(Tab::Player);
+        }
+    }
+
+    /// Previous, play and next as round keys. `size` is that of play.
+    pub(super) fn transport(&mut self, ui: &mut egui::Ui, size: f32) {
+        ui.spacing_mut().item_spacing.x = size * 0.11;
+        let (side, plain) = ((size * 0.79).round(), theme::shade(th().key, 0.06));
+        if crate::hud::round_key(ui, Icon::Back, "Previous song", side, plain).clicked() {
+            self.playing.press(Press::Previous);
+        }
+        let (icon, name) = if self.is_playing() {
+            (Icon::Pause, "Pause")
+        } else {
+            (Icon::Play, "Play")
+        };
+        if crate::hud::round_key(ui, icon, name, size, th().song).clicked() {
+            self.toggle_play();
+        }
+        if crate::hud::round_key(ui, Icon::Next, "Next song", side, plain).clicked() {
+            self.playing.press(Press::Next);
         }
     }
 
@@ -373,11 +427,7 @@ impl App {
                 ui.label(RichText::new(widgets::fmt_clock(duration)).weak());
             });
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                ui.spacing_mut().slider_width = 70.0;
-                let v = egui::Slider::new(&mut self.set.volume, 0.0..=1.5);
-                if ui.add(v.show_value(false)).changed() {
-                    self.send(Command::SetVolume(self.set.volume as f32));
-                }
+                self.volume_roller(ui, Vec2::new(90.0, 24.0));
             });
         });
     }

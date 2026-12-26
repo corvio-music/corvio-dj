@@ -420,11 +420,11 @@ impl App {
                 ui.set_height(122.0);
                 ui.spacing_mut().item_spacing = vec2(4.0, 5.0);
                 ui.horizontal(|ui| {
-                    self.play_keys(ui, vec2(46.0, 44.0), 76.0);
+                    self.transport(ui, 54.0);
                     ui.add_space(6.0);
-                    self.order_keys(ui, vec2(40.0, 44.0));
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    self.order_keys(ui, vec2(40.0, 40.0));
                 });
-                ui.add_space(4.0);
                 self.cues(ui);
             },
         );
@@ -613,9 +613,25 @@ impl App {
         self.volume_knob(ui, size);
     }
 
-    pub(super) fn volume_knob(&mut self, ui: &mut egui::Ui, size: f32) {
+    /// The volume where the knobs are: the roller stands, with its name below.
+    fn volume_knob(&mut self, ui: &mut egui::Ui, size: f32) {
+        let (rect, _) = ui.allocate_exact_size(vec2(size, size + 30.0), Sense::hover());
+        let tall = vec2((size * 0.56).round(), size - 4.0);
+        let at = Rect::from_center_size(rect.center_top() + vec2(0.0, size * 0.5), tall);
+        let mut own = ui.new_child(egui::UiBuilder::new().max_rect(at));
+        self.volume_roller(&mut own, tall);
+        let p = ui.painter();
+        let small = FontId::proportional(11.0);
+        let below = pos2(rect.center().x, rect.top() + size + 2.0);
+        let c = Align2::CENTER_TOP;
+        p.text(below, c, "Volume", small.clone(), th().weak);
+        let shown = format!("{:.0}%", self.set.volume * 100.0);
+        p.text(below + vec2(0.0, 14.0), c, shown, small, th().text);
+    }
+
+    pub(super) fn volume_roller(&mut self, ui: &mut egui::Ui, size: Vec2) {
         let mut v = self.set.volume * 100.0;
-        let shown = format!("{v:.0}%");
+        let shown = format!("Volume {v:.0}%");
         let d = Dial {
             name: "Volume",
             shown: &shown,
@@ -624,9 +640,13 @@ impl App {
             step: 5.0,
             home: 100.0,
         };
-        if hud::knob(ui, &mut v, &d, size).changed() {
+        let r = hud::roller(ui, &mut v, &d, size);
+        if r.changed() {
             self.set.volume = v / 100.0;
             self.send(Command::SetVolume(self.set.volume as f32));
+        }
+        if size.x > size.y {
+            r.on_hover_text(shown);
         }
     }
 }

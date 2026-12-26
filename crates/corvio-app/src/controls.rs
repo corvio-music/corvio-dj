@@ -330,14 +330,14 @@ pub fn symbol(ui: &Ui, icon: Icon, c: Pos2, size: f32, ink: Color32) {
             p.circle_stroke(c, h * 0.62, Stroke::new(h * 0.40, ink));
         }
         Icon::Small => {
-            let r =
-                Rect::from_center_size(c + Vec2::new(0.0, h * 0.6), Vec2::new(size * 1.1, h * 0.6));
-            p.rect_filled(r, 0.0, ink);
+            let at = |x: f32, y: f32| c + Vec2::new(x * h, y * h);
+            let line = vec![at(-0.8, -0.35), at(0.0, 0.4), at(0.8, -0.35)];
+            p.line(line, Stroke::new(1.7, ink));
         }
         Icon::Large => {
-            let r = Rect::from_center_size(c, Vec2::new(size * 1.1, size * 0.9));
-            p.rect_stroke(r, 0.0, Stroke::new(1.5, ink), egui::StrokeKind::Inside);
-            p.rect_filled(r.with_max_y(r.top() + h * 0.5), 0.0, ink);
+            let at = |x: f32, y: f32| c + Vec2::new(x * h, y * h);
+            let line = vec![at(-0.8, 0.35), at(0.0, -0.4), at(0.8, 0.35)];
+            p.line(line, Stroke::new(1.7, ink));
         }
         Icon::Close => {
             let d = h * 0.7;

@@ -88,6 +88,30 @@ pub fn glass(p: &Painter, r: Rect) {
     }
 }
 
+/// A plate of dark metal: lit along its upper edge, in shade below.
+pub fn slab(r: Rect, round: u8) -> Shape {
+    let t = th();
+    let round = round.min((r.height() * 0.5) as u8);
+    let face = |r: Rect, round: u8, c: Color32| Shape::rect_filled(r, round, c);
+    let x = r.shrink2(vec2(round as f32 * 0.8 + 1.0, 0.0)).x_range();
+    let line = |y: f32, by: f32| Shape::hline(x, y, Stroke::new(1.0, shade(t.panel, by)));
+    Shape::Vec(vec![
+        face(
+            r.translate(vec2(0.0, 2.0)),
+            round,
+            t.edge.gamma_multiply(0.6),
+        ),
+        face(r, round, t.edge),
+        face(
+            r.shrink(1.0),
+            round.saturating_sub(1),
+            t.over(shade(t.panel, 0.05)),
+        ),
+        line(r.top() + 1.5, 0.22),
+        line(r.bottom() - 1.5, -0.30),
+    ])
+}
+
 /// Change a value by dragging, by the wheel, or back with a double-click.
 fn turn(ui: &Ui, r: &mut Response, v: &mut f64, (from, to): (f64, f64), step: f64, home: f64) {
     if r.hovered() || r.dragged() {
@@ -196,6 +220,96 @@ pub fn knob(ui: &mut Ui, v: &mut f64, d: &Dial, size: f32) -> Response {
     p.text(at, Align2::CENTER_TOP, d.shown, small, t.text);
     if r.has_focus() {
         p.circle_stroke(c, size * 0.5, Stroke::new(1.0, t.lit));
+    }
+    r
+}
+
+/// A ridged roller set into the panel, seen from the side, with a line of
+/// light beside it. It lies when it is wider than tall. Only the volume has
+/// one, so a hand finds it anywhere.
+pub fn roller(ui: &mut Ui, v: &mut f64, d: &Dial, size: Vec2) -> Response {
+    let t = th();
+    let (rect, mut r) = ui.allocate_exact_size(size, Sense::click_and_drag());
+    if ui.is_enabled() {
+        turn(ui, &mut r, v, d.range, d.step, d.home);
+    }
+    r.widget_info(|| WidgetInfo::slider(ui.is_enabled(), *v, d.name));
+    let lies = size.x > size.y;
+    if lies && (r.hovered() || r.dragged()) {
+        ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
+    }
+    let near = r.hovered() || r.dragged() || r.has_focus();
+    let p = ui.painter();
+    let part = ((*v - d.range.0) / (d.range.1 - d.range.0)) as f32;
+    // Along the roller from 0 to 1, and across it.
+    let at = |along: f32, across: f32| match lies {
+        true => pos2(
+            rect.left() + along * rect.width(),
+            rect.top() + across * rect.height(),
+        ),
+        false => pos2(
+            rect.left() + across * rect.width(),
+            rect.bottom() - along * rect.height(),
+        ),
+    };
+    let (from, to) = (at(0.0, 0.0), at(1.0, 0.74));
+    let slot = Rect::from_two_pos(from, to);
+    p.rect_filled(slot, 4.0, t.edge);
+    let round = slot.shrink(2.0);
+    const N: usize = 56;
+    // It turns as far as the hand moves it.
+    let phase = part * 5.2;
+    let mut m = Mesh::default();
+    let place = |a: f32, across: f32| {
+        let k = 0.5 + 0.5 * a.sin();
+        match lies {
+            true => pos2(
+                round.left() + k * round.width(),
+                round.top() + across * round.height(),
+            ),
+            false => pos2(
+                round.left() + across * round.width(),
+                round.bottom() - k * round.height(),
+            ),
+        }
+    };
+    for k in 0..N {
+        let quarter = std::f32::consts::FRAC_PI_2;
+        let a = |k: usize| (k as f32 / N as f32 * 2.0 - 1.0) * quarter;
+        let (a, b) = (a(k), a(k + 1));
+        let mid = (a + b) * 0.5;
+        let ridge = ((mid - phase) * 7.0).rem_euclid(1.0);
+        let light = 0.42 * mid.cos() - 0.40;
+        let by = match ridge {
+            x if x < 0.30 => light - 0.30,
+            x if x < 0.45 => light + 0.22,
+            _ => light,
+        };
+        let by = if near { by + 0.06 } else { by };
+        let c = shade(shade(t.key, 0.10), by.clamp(-0.9, 0.6));
+        let n = m.vertices.len() as u32;
+        let ends = [(a, 0.0), (b, 0.0), (a, 1.0), (b, 1.0)];
+        for (a, across) in ends {
+            m.vertices.push(flat(place(a, across), c));
+        }
+        m.add_triangle(n, n + 1, n + 2);
+        m.add_triangle(n + 1, n + 2, n + 3);
+    }
+    p.add(m);
+    // How far it is, as light in a groove, with a notch at its usual place.
+    let line = |a: f32, b: f32, wide: f32, c: Color32| {
+        p.line_segment([at(a, 0.89), at(b, 0.89)], Stroke::new(wide, c));
+    };
+    line(0.03, 0.97, 4.0, t.edge);
+    line(0.03, 0.97, 2.0, t.weak.gamma_multiply(0.35));
+    if part > 0.0 {
+        let c = if near { shade(t.song, 0.2) } else { t.song };
+        line(0.03, 0.03 + 0.94 * part, 2.5, c);
+    }
+    let home = 0.03 + 0.94 * ((d.home - d.range.0) / (d.range.1 - d.range.0)) as f32;
+    p.line_segment([at(home, 0.80), at(home, 0.98)], Stroke::new(1.0, t.weak));
+    if r.has_focus() {
+        p.rect_stroke(rect, 3.0, Stroke::new(1.0, t.lit), egui::StrokeKind::Outside);
     }
     r
 }
@@ -369,15 +483,19 @@ pub fn tab(ui: &mut Ui, tab: &Tab) -> Response {
         (_, true) => t.lit,
         _ => t.weak,
     };
-    let font = FontId::proportional(tab.size);
+    // The chosen one is larger; it grows when it is clicked.
+    let id = ui.id().with(("tab", tab.name, tab.icon.is_some()));
+    let grown = ui.ctx().animate_bool_with_time(id, tab.on, 0.12);
+    let size = tab.size + grown * 3.0;
+    let font = FontId::proportional(size);
     let g = ui.painter().layout_no_wrap(tab.name.to_owned(), font, ink);
-    let sign = if tab.icon.is_some() { tab.size } else { 0.0 };
+    let sign = if tab.icon.is_some() { size } else { 0.0 };
     let gap = if tab.icon.is_some() && !tab.name.is_empty() {
         8.0
     } else {
         0.0
     };
-    let pad = tab.size * 0.95;
+    let pad = tab.size * 0.85 + grown * 4.0;
     let wide = g.size().x + sign + gap + 2.0 * pad;
     let (rect, r) = ui.allocate_exact_size(vec2(wide, tab.tall), Sense::click());
     r.widget_info(|| WidgetInfo::selected(WidgetType::Button, ui.is_enabled(), tab.on, tab.name));
@@ -388,22 +506,32 @@ pub fn tab(ui: &mut Ui, tab: &Tab) -> Response {
     } else {
         ink
     };
-    if let Some(c) = tab.color {
-        let by = match (tab.on, near) {
-            (true, _) => 0.26,
-            (_, true) => 0.20,
-            _ => 0.11,
-        };
-        fade(p, rect, Color32::TRANSPARENT, c.gamma_multiply(by));
-    } else if near || tab.on {
-        let by = if tab.on { 0.10 } else { 0.06 };
-        fade(p, rect, Color32::TRANSPARENT, t.lit.gamma_multiply(by));
-    }
     let down = if r.is_pointer_button_down_on() {
         1.0
     } else {
         0.0
     };
+    if tab.on {
+        // A key that stands out of the plate, with light under it.
+        let c = tab.color.unwrap_or(t.song);
+        let cap = rect.shrink2(vec2(1.0, 2.0)).translate(vec2(0.0, down));
+        let round = if t.simple { 14 } else { 7 };
+        p.rect_filled(cap.expand(1.0), round + 1, t.edge);
+        p.rect_filled(cap, round, shade(t.key, 0.03));
+        let top = cap.shrink2(vec2(round as f32, 0.0));
+        p.hline(
+            top.x_range(),
+            cap.top() + 0.5,
+            Stroke::new(1.0, shade(t.key, 0.30)),
+        );
+        let line = top.with_min_y(cap.bottom() - 4.0).with_max_y(cap.bottom() - 1.5);
+        let light = line.with_min_y(line.top() - 9.0).with_max_y(line.top());
+        fade(p, light, Color32::TRANSPARENT, c.gamma_multiply(0.20));
+        p.rect_filled(line, 1.0, c);
+    } else if near {
+        let glow = tab.color.unwrap_or(t.lit).gamma_multiply(0.10);
+        p.rect_filled(rect.shrink2(vec2(1.0, 8.0)), 5.0, glow);
+    }
     let mid = rect.center().y + down;
     let mut x = rect.left() + pad;
     if let Some(i) = tab.icon {
@@ -413,15 +541,6 @@ pub fn tab(ui: &mut Ui, tab: &Tab) -> Response {
     // By its capitals, not by its line.
     let up = g.size().y * 0.5;
     p.galley_with_override_text_color(pos2(x, mid - up), g, ink);
-    if tab.on {
-        let line = rect
-            .with_min_y(rect.bottom() - 2.0)
-            .shrink2(vec2(pad * 0.6, 0.0));
-        p.rect_filled(line, 1.0, tab.color.unwrap_or(t.song));
-        let light = line.expand2(vec2(0.0, 5.0)).with_max_y(line.top());
-        let c = tab.color.unwrap_or(t.song).gamma_multiply(0.22);
-        fade(p, light, Color32::TRANSPARENT, c);
-    }
     r
 }
 

@@ -28,10 +28,11 @@ pub enum Act {
     ToLearn,
     Find,
     Settings,
+    Small,
 }
 
 /// What it does, its name in the settings file, its name on screen, its key.
-pub const ACTS: [(Act, &str, &str, &str); 24] = [
+pub const ACTS: [(Act, &str, &str, &str); 25] = [
     (Act::Play, "play", "Play, pause, stop", "Space"),
     (Act::Record, "record", "Record in Karaoke", "R"),
     (Act::Back, "back", "Move back", "Left"),
@@ -56,6 +57,7 @@ pub const ACTS: [(Act, &str, &str, &str); 24] = [
     (Act::ToLearn, "to_learn", "Learn", "F3"),
     (Act::Find, "find", "Search library", "Ctrl+F"),
     (Act::Settings, "settings", "Settings", "Ctrl+Comma"),
+    (Act::Small, "small", "Small bar", "M"),
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

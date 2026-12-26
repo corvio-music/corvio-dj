@@ -14,7 +14,7 @@ pub(super) struct Left {
     going: bool,
 }
 
-const TALL: f32 = 42.0;
+const TALL: f32 = 44.0;
 
 /// The colour that stands for learning.
 pub(super) fn learn_colour() -> Color32 {
@@ -37,13 +37,17 @@ impl App {
         egui::TopBottomPanel::top("top")
             .frame(frame)
             .show(ctx, |ui| {
+                // The plate is only as long as the names on it.
+                let plate = ui.painter().add(egui::Shape::Noop);
                 ui.horizontal(|ui| {
                     ui.set_height(TALL);
                     ui.spacing_mut().item_spacing.x = 0.0;
+                    ui.add_space(8.0);
+                    let from = ui.cursor().left();
                     self.main_menu(ui);
-                    hud::divider(ui, TALL);
                     let narrow = ui.available_width() < 760.0;
-                    let size = if narrow { 13.0 } else { 14.0 };
+                    let size = if narrow { 12.0 } else { 13.0 };
+                    let main = size + if narrow { 2.0 } else { 3.0 };
                     let tab = |name, icon, on, color, size| hud::Tab {
                         name,
                         icon,
@@ -55,7 +59,10 @@ impl App {
                     let sing = |way| self.tab == Tab::Practice && self.way == way;
                     let (along, learn) = (sing(Way::Along), sing(Way::Learn));
                     let mut to = None;
-                    for (this, name) in [(Tab::Library, "Library"), (Tab::Player, "Player")] {
+                    for (this, name, size) in [
+                        (Tab::Library, "Library", main),
+                        (Tab::Player, "Player", size),
+                    ] {
                         let on = self.tab == this;
                         if hud::tab(ui, &tab(name, None, on, None, size)).clicked() {
                             to = Some((this, None));
@@ -63,12 +70,12 @@ impl App {
                         hud::divider(ui, TALL);
                     }
                     let mic = Some(Icon::Mic);
-                    let k = tab("Karaoke", mic, along, Some(t.you), size + 1.0);
+                    let k = tab("Karaoke", mic, along, Some(t.you), main);
                     if hud::tab(ui, &k).clicked() {
                         to = Some((Tab::Practice, Some(Way::Along)));
                     }
                     hud::divider(ui, TALL);
-                    let k = tab("Learn", None, learn, Some(learn_colour()), size + 3.0);
+                    let k = tab("Learn", None, learn, Some(learn_colour()), main);
                     if hud::tab(ui, &k).clicked() {
                         to = Some((Tab::Practice, Some(Way::Learn)));
                     }
@@ -78,8 +85,13 @@ impl App {
                         if hud::tab(ui, &tab(name, None, on, None, size)).clicked() {
                             to = Some((this, None));
                         }
-                        hud::divider(ui, TALL);
                     }
+                    let own = egui::Rect::from_x_y_ranges(
+                        from..=ui.cursor().left() + 6.0,
+                        ui.max_rect().center().y - 15.0..=ui.max_rect().center().y + 15.0,
+                    );
+                    let round = if t.simple { 15 } else { 8 };
+                    ui.painter().set(plate, hud::slab(own, round));
                     match to {
                         Some((_, Some(way))) => self.go_way(way),
                         Some((tab, None)) => self.go_to(tab),
@@ -95,13 +107,13 @@ impl App {
                     }
                     ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                         let on = self.tab == Tab::Settings;
-                        let gear = tab("", Some(Icon::Gear), on, None, 16.0);
+                        let gear = tab("", Some(Icon::Gear), on, None, 15.0);
                         if named(hud::tab(ui, &gear), "Settings").clicked() {
                             self.go_to(Tab::Settings);
                         }
                         let busy = self.singing.is_some() || self.practice.is_some();
                         ui.add_enabled_ui(self.song.is_some() && !busy, |ui| {
-                            let small = tab("", Some(Icon::Small), false, None, 16.0);
+                            let small = tab("", Some(Icon::Small), false, None, 15.0);
                             if named(hud::tab(ui, &small), "Small bar").clicked() {
                                 self.show_mini(true);
                             }
@@ -183,7 +195,7 @@ impl App {
 
     fn main_menu(&mut self, ui: &mut egui::Ui) {
         let quiet = egui::Button::new(RichText::new("Menu").color(Color32::TRANSPARENT));
-        let quiet = quiet.frame(false).min_size(vec2(44.0, TALL));
+        let quiet = quiet.frame(false).min_size(vec2(40.0, TALL));
         let r = egui::menu::menu_custom_button(ui, quiet, |ui| {
             ui.set_min_width(220.0);
             self.file_items(ui);
@@ -221,9 +233,9 @@ impl App {
         };
         if on {
             tell(ViewportCommand::Maximized(false));
-            tell(ViewportCommand::MinInnerSize(vec2(360.0, 46.0)));
+            tell(ViewportCommand::MinInnerSize(vec2(300.0, 44.0)));
             tell(ViewportCommand::Decorations(false));
-            tell(ViewportCommand::InnerSize(vec2(620.0, 46.0)));
+            tell(ViewportCommand::InnerSize(vec2(430.0, 44.0)));
         } else {
             tell(ViewportCommand::Decorations(true));
             tell(ViewportCommand::MinInnerSize(vec2(860.0, 540.0)));
@@ -233,74 +245,119 @@ impl App {
         tell(ViewportCommand::WindowLevel(level));
     }
 
-    /// All there is to playing, 46 points high. Drag it by any free place.
+    /// The song, 44 points high. The keys come with the mouse. Drag it by any
+    /// free place; a double-click brings the window back.
     pub(super) fn mini_bar(&mut self, ctx: &egui::Context) {
         let t = th();
-        let frame = egui::Frame::new()
-            .fill(t.panel)
-            .stroke(egui::Stroke::new(1.0, crate::theme::shade(t.key, 0.2)));
+        let frame = egui::Frame::new().fill(t.panel);
         egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
             let all = ui.max_rect();
+            let p = ui.painter().clone();
+            let rim = egui::Stroke::new(1.0, crate::theme::shade(t.key, 0.2));
+            p.rect_stroke(all, 0.0, rim, egui::StrokeKind::Inside);
             let back = ui.interact(all, ui.id().with("move"), egui::Sense::click_and_drag());
             if back.drag_started() {
                 ctx.send_viewport_cmd(ViewportCommand::StartDrag);
             }
             let mut large = back.double_clicked();
-            ui.horizontal_centered(|ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
-                ui.add_space(5.0);
-                let (art, _) = ui.allocate_exact_size(vec2(36.0, 36.0), egui::Sense::hover());
-                let song = self.song.as_ref().unwrap();
-                player::cover(ui.painter(), art, song.cover.as_ref(), &song.title);
-                let (title, artist) = (song.title.clone(), song.artist.clone());
-                let duration = song.duration;
-                self.play_keys(ui, vec2(28.0, 28.0), 36.0);
-                let pos = self.position_secs();
-                let mut rest = ui.available_rect_before_wrap();
-                rest.max.x -= 134.0;
-                let p = ui.painter().with_clip_rect(rest);
-                let small = |text: &str, size: f32, ink| {
-                    let font = egui::FontId::proportional(size);
-                    let mut job = egui::text::LayoutJob::simple_singleline(text.into(), font, ink);
-                    job.wrap = egui::text::TextWrapping::truncate_at_width(rest.width() - 60.0);
-                    p.layout_job(job)
-                };
-                let at = rest.left_top() + vec2(8.0, 6.0);
-                p.galley(at, small(&title, 13.0, t.text), t.text);
-                p.galley(at + vec2(0.0, 15.0), small(&artist, 11.0, t.weak), t.weak);
+            let song = self.song.as_ref().unwrap();
+            let art = egui::Rect::from_min_size(all.min, vec2(44.0, 44.0)).shrink(4.0);
+            player::cover(&p, art, song.cover.as_ref(), &song.title);
+            let (duration, pos) = (song.duration, self.position_secs());
+            let hand = ui.input(|i| i.pointer.hover_pos().is_some() || i.pointer.any_down());
+            let keys = if hand { 262.0 } else { 74.0 };
+            let words = egui::Rect::from_min_max(
+                egui::pos2(art.right() + 10.0, all.top()),
+                egui::pos2(all.right() - keys, all.bottom()),
+            );
+            let clip = p.with_clip_rect(words);
+            for (y, text, size, ink) in [
+                (6.0, &song.title, 14.0, t.lit),
+                (23.0, &song.artist, 11.5, t.weak),
+            ] {
+                let font = egui::FontId::proportional(size);
+                let mut job = egui::text::LayoutJob::simple_singleline(text.clone(), font, ink);
+                job.wrap = egui::text::TextWrapping::truncate_at_width(words.width());
+                clip.galley(words.min + vec2(0.0, y), clip.layout_job(job), ink);
+            }
+            // Where in the song: the lower edge, thicker under the mouse.
+            let line = all.with_min_y(all.bottom() - 7.0);
+            let sense = egui::Sense::click_and_drag();
+            let r = ui.interact(line, ui.id().with("place"), sense);
+            let tall = if r.hovered() || r.dragged() { 5.0 } else { 2.0 };
+            let line = line.with_min_y(all.bottom() - tall);
+            p.rect_filled(line, 0.0, t.well);
+            let f = (pos / duration.max(0.1)).clamp(0.0, 1.0) as f32;
+            let done = line.with_max_x(line.left() + f * line.width());
+            p.rect_filled(done, 0.0, t.song);
+            if let Some(at) = r.interact_pointer_pos() {
+                let f = ((at.x - line.left()) / line.width()).clamp(0.0, 1.0);
+                self.seek_secs(f as f64 * duration);
+            }
+            if !hand {
+                let at = all.right_center() - vec2(14.0, 1.0);
                 let clock = widgets::fmt_clock(pos);
-                let right = rest.right_top() + vec2(-6.0, 14.0);
-                hud::glow(&p, right, egui::Align2::RIGHT_CENTER, &clock, 15.0, t.song);
-                // Where in the song, to click and drag.
-                let line = egui::Rect::from_min_max(
-                    egui::pos2(rest.left() + 8.0, rest.bottom() - 12.0),
-                    rest.right_bottom() - vec2(6.0, 2.0),
-                );
-                let sense = egui::Sense::click_and_drag();
-                let r = ui.interact(line, ui.id().with("place"), sense);
-                let y = line.center().y;
-                p.hline(line.x_range(), y, egui::Stroke::new(3.0, t.well));
-                let x = line.left() + (pos / duration.max(0.1)) as f32 * line.width();
-                p.hline(line.left()..=x, y, egui::Stroke::new(3.0, t.song));
-                if let Some(at) = r.interact_pointer_pos() {
-                    let f = ((at.x - line.left()) / line.width()).clamp(0.0, 1.0);
-                    self.seek_secs(f as f64 * duration);
-                }
-                ui.advance_cursor_after_rect(rest);
-                ui.spacing_mut().slider_width = 74.0;
-                let v = egui::Slider::new(&mut self.set.volume, 0.0..=1.5).show_value(false);
-                if ui.add(v).on_hover_text("Volume").changed() {
-                    self.send(Command::SetVolume(self.set.volume as f32));
-                }
-                let k = Key::icon(Icon::Large, "Full window").min_size(vec2(30.0, 28.0));
-                large |= ui.add(k).clicked();
-            });
+                hud::glow(&p, at, egui::Align2::RIGHT_CENTER, &clock, 17.0, t.song);
+                return;
+            }
+            let area = all.with_min_x(words.right()).shrink2(vec2(6.0, 0.0));
+            let area = area.with_max_y(all.bottom() - 6.0);
+            let mut ui = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(area)
+                    .layout(egui::Layout::right_to_left(Align::Center)),
+            );
+            ui.spacing_mut().item_spacing.x = 8.0;
+            let up = hud::Tab {
+                name: "",
+                icon: Some(Icon::Large),
+                on: false,
+                color: None,
+                size: 13.0,
+                tall: 34.0,
+            };
+            large |= named(hud::tab(&mut ui, &up), "Full window").clicked();
+            self.volume_roller(&mut ui, vec2(84.0, 24.0));
+            ui.allocate_ui_with_layout(
+                vec2(108.0, 36.0),
+                egui::Layout::left_to_right(Align::Center),
+                |ui| self.transport(ui, 34.0),
+            );
             if large {
                 self.show_mini(false);
             }
         });
         let fps = if self.is_playing() { 4.0 } else { 1.0 };
         ctx.request_repaint_after(Duration::from_secs_f64(1.0 / fps));
+    }
+
+    /// What just happened, for a few seconds.
+    pub(super) fn note(&mut self, ctx: &egui::Context) {
+        let now = ctx.input(|i| i.time);
+        if self.noted.0 != self.status {
+            self.noted = (self.status.clone(), now);
+        }
+        // Long ones take longer to read.
+        let last = 5.0 + self.status.len() as f64 * 0.05;
+        if self.status.is_empty() || now - self.noted.1 > last {
+            return;
+        }
+        let t = th();
+        egui::Area::new("note".into())
+            .anchor(egui::Align2::RIGHT_TOP, vec2(-12.0, TALL + 8.0))
+            .order(egui::Order::Foreground)
+            .interactable(false)
+            .show(ctx, |ui| {
+                egui::Frame::new()
+                    .fill(t.well)
+                    .stroke(egui::Stroke::new(1.0, crate::theme::shade(t.key, 0.15)))
+                    .corner_radius(t.corner.max(5))
+                    .inner_margin(egui::Margin::symmetric(12, 8))
+                    .show(ui, |ui| {
+                        ui.set_max_width(420.0);
+                        ui.label(&self.status);
+                    });
+            });
     }
 }
 
