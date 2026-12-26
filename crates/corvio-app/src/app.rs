@@ -875,6 +875,7 @@ impl App {
         // Automatic lyrics, local sources first (no network):
         // library -> tags in the file -> .lrc/.txt next to it -> foobar2000.
         self.lyrics = Lyrics::default();
+        self.sync.forget();
         self.lyrics_source.clear();
         self.lyrics_job += 1;
         self.lyrics_rx = None;
@@ -954,6 +955,7 @@ impl App {
         let dur = self.song.as_ref().map_or(f64::INFINITY, |s| s.duration);
         l.compute_ends(dur);
         self.lyrics = l;
+        self.sync.forget();
         self.selected = self.selected.filter(|&i| i < self.lyrics.lines.len());
         self.save_lyrics();
         if !quiet {
@@ -1791,6 +1793,7 @@ impl App {
             || self.hearing_take
             || self.checking.is_some()
             || self.scrub.is_some()
+            || self.sync.dragging()
             || self.tap_sync.is_some()
             || self.word_taps.is_some()
             || self.delay_taps.is_some()

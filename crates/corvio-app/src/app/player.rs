@@ -198,27 +198,6 @@ impl App {
         }
     }
 
-    /// Previous, play and next.
-    pub(super) fn play_keys(&mut self, ui: &mut egui::Ui, side: Vec2, wide: f32) {
-        let back = Key::icon(Icon::Back, "Previous song").min_size(side);
-        if ui.add(back).clicked() {
-            self.playing.press(Press::Previous);
-        }
-        let play = if self.is_playing() {
-            Key::icon(Icon::Pause, "Pause")
-        } else {
-            Key::icon(Icon::Play, "Play")
-        };
-        let play = play.fill(th().song).min_size(Vec2::new(wide, side.y));
-        if ui.add(play).clicked() {
-            self.toggle_play();
-        }
-        let next = Key::icon(Icon::Next, "Next song").min_size(side);
-        if ui.add(next).clicked() {
-            self.playing.press(Press::Next);
-        }
-    }
-
     pub(super) fn show_big(&mut self, on: bool) {
         self.big_lyrics = on;
         let full = egui::ViewportCommand::Fullscreen(on);
@@ -413,13 +392,12 @@ impl App {
     pub(super) fn transport_body(&mut self, ui: &mut egui::Ui) {
         ui.spacing_mut().item_spacing.y = 6.0;
         let (pos, duration) = (self.position_secs(), self.song.as_ref().unwrap().duration);
-        self.wave_row(ui, 34.0);
+        self.wave_row(ui, 30.0);
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 3.0;
-            let side = Vec2::new(32.0, 28.0);
-            self.play_keys(ui, side, 56.0);
+            self.transport(ui, 32.0);
             ui.add_space(4.0);
-            self.order_keys(ui, side);
+            ui.spacing_mut().item_spacing.x = 3.0;
+            self.order_keys(ui, Vec2::new(32.0, 28.0));
             ui.add_space(8.0);
             well(ui, |ui| {
                 ui.set_height(20.0);

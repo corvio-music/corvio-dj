@@ -26,10 +26,20 @@ pub(super) struct Sync {
     scope: Scope,
     /// The lines in the hand, and how far they were pushed.
     held: Option<(Range<usize>, f64)>,
-    /// The lyrics before the first change, and the song they belong to.
-    before: Option<(PathBuf, Lyrics)>,
-    /// How far lines were moved since.
-    moved: f64,
+    /// The lyrics before the first change here, for Undo.
+    before: Option<Lyrics>,
+}
+
+impl Sync {
+    /// The lyrics are others now, or were changed elsewhere: what is held and
+    /// what Undo would bring back no longer fit them.
+    pub(super) fn forget(&mut self) {
+        (self.held, self.before) = (None, None);
+    }
+
+    pub(super) fn dragging(&self) -> bool {
+        self.held.is_some()
+    }
 }
 
 impl App {
@@ -61,16 +71,14 @@ impl App {
     }
 
     fn remember_lyrics(&mut self) {
-        let Some(song) = &self.song else { return };
-        if self.sync.before.as_ref().is_none_or(|b| b.0 != song.path) {
-            self.sync.before = Some((song.path.clone(), self.lyrics.clone()));
-            self.sync.moved = 0.0;
+        if self.sync.before.is_none() {
+            self.sync.before = Some(self.lyrics.clone());
         }
     }
 
     pub(super) fn move_lines(&mut self, which: Range<usize>, secs: f64) {
         self.remember_lyrics();
-        self.sync.moved += align::shift_lines(&mut self.lyrics, which, secs);
+        align::shift_lines(&mut self.lyrics, which, secs);
         let dur = self.song.as_ref().map_or(f64::INFINITY, |s| s.duration);
         self.lyrics.recompute_ends(dur);
         self.save_lyrics();
@@ -120,12 +128,10 @@ impl App {
                     self.start_tap_sync();
                     self.sync.open = false;
                 }
-                let own = self.song.as_ref().map(|s| &s.path);
-                let any = self.sync.before.as_ref().map(|b| &b.0) == own;
+                let any = self.sync.before.is_some();
                 if ui.add_enabled(any, Key::new("Undo")).clicked() {
-                    if let Some((_, l)) = self.sync.before.take() {
+                    if let Some(l) = self.sync.before.take() {
                         self.lyrics = l;
-                        self.sync.moved = 0.0;
                         self.save_lyrics();
                         self.apply_loop();
                     }
@@ -173,10 +179,6 @@ impl App {
                 if ui.add(Key::new(name).min_size(vec2(72.0, 0.0))).clicked() {
                     self.move_lines(self.sync_lines(), by);
                 }
-            }
-            if self.sync.moved.abs() > 0.001 {
-                let by = format!("{:+.2} s", self.sync.moved);
-                ui.label(RichText::new(by).color(th().song));
             }
         });
     }
@@ -301,5 +303,13 @@ mod tests {
         assert!((first(&look) - was - 0.1).abs() < 0.011);
         look.run("click:Undo;wait:0.1");
         assert!((first(&look) - was).abs() < 0.011);
+
+        // Other lyrics: nothing held, and no way back to the old ones.
+        look.run("click:Later;wait:0.1");
+        let state = look.app.state_mut();
+        let mut app = state.app();
+        app.sync.held = Some((0..40, 1.0));
+        app.set_lyrics_text("[00:01.00]New\n[00:02.60]Sing it back to me\n", true);
+        assert!(!app.sync.dragging() && app.sync.before.is_none());
     }
 }

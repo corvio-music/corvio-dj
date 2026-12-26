@@ -118,6 +118,7 @@ impl App {
         let (Some(l), Some(first)) = (self.lyrics.lines.get_mut(line), words.first()) else {
             return;
         };
+        self.sync.forget();
         let first = first.start;
         l.words = words
             .iter()
@@ -142,6 +143,7 @@ impl App {
     pub(super) fn forget_words(&mut self, line: usize) {
         if let Some(l) = self.lyrics.lines.get_mut(line) {
             l.words.clear();
+            self.sync.forget();
             self.save_lyrics();
         }
     }

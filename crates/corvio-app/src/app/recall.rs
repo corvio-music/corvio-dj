@@ -50,6 +50,14 @@ impl App {
         if i >= lines.len() {
             return;
         }
+        if !has_words(&lines[i].text) {
+            // Such as a note for an instrumental start.
+            if let Some(k) = gaps::next_line(i, &r.known) {
+                self.selected = Some(k);
+                self.start_recall(k);
+            }
+            return;
+        }
         if self.recall.line.as_ref().is_none_or(|l| l.0 != i) {
             return self.start_recall(i);
         }
@@ -349,6 +357,24 @@ impl App {
 mod tests {
     use crate::look::Look;
     use std::path::PathBuf;
+
+    #[test]
+    fn a_line_without_words_is_passed_over() {
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let demo = demo.join("Corvio Demo - Line by Line.wav");
+        let mut look = Look::new();
+        look.run(&format!("open:{};click:Learn", demo.display()));
+        {
+            let state = look.app.state_mut();
+            let mut app = state.app();
+            app.set_lyrics_text("[00:01.00]\u{266a}\n[00:02.60]Sing it back to me\n", true);
+            app.selected = None;
+        }
+        look.run("click:Recall;wait:0.2");
+        let state = look.app.state();
+        let r = &state.app().recall;
+        assert!(r.line.as_ref().unwrap().0 == 1 && !r.gaps.done());
+    }
 
     #[test]
     fn words_are_hidden_until_filled_in() {

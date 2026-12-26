@@ -334,12 +334,15 @@ impl App {
     /// What just happened, for a few seconds.
     pub(super) fn note(&mut self, ctx: &egui::Context) {
         let now = ctx.input(|i| i.time);
-        if self.noted.0 != self.status {
+        // What to do while tapping stays until the tapping ends.
+        if self.noted.0 != self.status || self.word_taps.is_some() {
             self.noted = (self.status.clone(), now);
         }
         // Long ones take longer to read.
         let last = 5.0 + self.status.len() as f64 * 0.05;
         if self.status.is_empty() || now - self.noted.1 > last {
+            // So that the same message can come again.
+            self.status.clear();
             return;
         }
         let t = th();

@@ -167,8 +167,8 @@ Asked for on 26 December 2026 after using the deck.
 
 ### 6c.1 Working better
 - [x] Words squashed together get the time they need; a line in Learn fills its board
-- [x] One Sync window: push the words along the voice by hand, all lines or some; match, tap, undo, headphone delay
-- [x] Recall goes on by itself from line to line, and shows no lyrics beside it
+- [ ] One Sync window: push the words along the voice by hand, all lines or some; match, tap, undo, headphone delay
+- [ ] Recall goes on by itself from line to line, and shows no lyrics beside it
 - [ ] Warm-up: solfege (do re mi fa) within your range, guided
 - [ ] Learn: find out what helps people learn songs, write it down, add the most useful
 - [ ] A place for what a song is about: links to its meaning, context and inspiration; nothing fetched until asked

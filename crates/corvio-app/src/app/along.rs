@@ -179,8 +179,9 @@ impl App {
         let mut l = ui.new_child(part(left, egui::Layout::left_to_right(Align::Center)));
         l.spacing_mut().item_spacing.x = 4.0;
         l.add_enabled_ui(!singing, |ui| {
-            self.play_keys(ui, vec2(42.0, 42.0), 62.0);
+            self.transport(ui, 56.0);
             ui.add_space(8.0);
+            ui.spacing_mut().item_spacing.x = 4.0;
             for (notes, name) in [(false, "Lyrics"), (true, "Notes")] {
                 let k = Key::new(name).on(self.set.karaoke_notes == notes);
                 if ui.add(k.min_size(vec2(66.0, 42.0))).clicked() {

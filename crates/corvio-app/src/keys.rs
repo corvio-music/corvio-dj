@@ -136,6 +136,10 @@ impl Keys {
             if let Some(i) = ACTS.iter().position(|a| a.1 == name) {
                 let new = Shortcut::parse(key);
                 if key.is_empty() || new.is_some() {
+                    // A key of the user's own goes before a usual one.
+                    for slot in out.0.iter_mut().filter(|s| s.is_some() && **s == new) {
+                        *slot = None;
+                    }
                     out.0[i] = new;
                 }
             }
@@ -244,6 +248,8 @@ mod tests {
         k.set(Act::Find, Shortcut::parse("Ctrl+Shift+K").unwrap());
         assert_eq!(k.text(), "play=L;loop=;find=Ctrl+Shift+K");
         assert_eq!(Keys::parse(&k.text()), k);
+        let own = Keys::parse("play_line=M");
+        assert!(own.get(Act::Small).is_none() && own.get(Act::PlayLine).is_some());
         assert_eq!(Keys::parse("play=Nonsense;x=1;;"), Keys::default());
         let mut seen: Vec<String> = ACTS.iter().map(|a| a.3.to_string()).collect();
         seen.sort();
