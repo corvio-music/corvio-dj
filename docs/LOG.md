@@ -4,6 +4,14 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 26 December 2026
 
+### Pictures of every step, in the repository
+
+- **What:** `docs/history` shows Corvio from the prototype to today in 15 steps and 55 pictures. `tools/keep.py` adds the next ones; it never writes over an old one.
+- **Why:** the owner wants people to see how it grew. Until now pictures were thrown away after a check, and only two were in the repository.
+- **How:** collected from the checks made at the time and from older commits. Left out: pictures with real album covers or folder paths, and one with a photograph that is not in the credits.
+- **Checked:** every picture looked at; the page and the folder hold the same files.
+- **Missing:** the look before 22 December 2026 (the crow was already there in the oldest picture), and small changes between the steps.
+
 ### What the critic found on the new screens
 
 A subagent looked at 40 pictures and named 12 faults. What changed:

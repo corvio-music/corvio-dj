@@ -11,6 +11,7 @@ Native Rust (egui) music app: player, song-learning coach, lyrics, harmony, dubb
 - Never capture or download protected streams (Spotify, YouTube).
 - Never change the user's music files.
 - Log every step in `docs/LOG.md`: what, why, result, and anything that failed or was not tested. Same commit as the change. No personal details; the repository is public.
+- Keep how it grew: after a change to a screen, `python tools/keep.py 16-name library=target/look/black_wall.png` and a section in `docs/history/README.md`, in the same commit. Only the demo song and made-up covers; no real covers, no folder paths.
 - One change per commit. Title says what changed for the user or the code; body says why, and how it was checked.
 
 ## Map

@@ -29,6 +29,8 @@ Windows will probably say the publisher is unknown, because I haven't paid for a
 
 ![Black, Dusk, End credits and Tokyo night](docs/themes.jpg)
 
+It looked very different a few days ago: [how it grew, in pictures](docs/history/README.md).
+
 ## Your music stays with you
 
 Songs, recordings and scores never leave your computer. If a song has no lyrics, Corvio sends its title, artist, album and length to LRCLIB to look for them. You can turn that off in Settings > Lyrics.

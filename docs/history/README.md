@@ -1,0 +1,137 @@
+# How Corvio grew
+
+Each step in the look of Corvio, oldest first. What was done and why is in the [log](../LOG.md).
+
+The covers in these pictures are made up. The first pictures were collected afterwards, so not every small change has one; one start screen is cropped, since real album covers were on it.
+
+To add a step: `python tools/keep.py 16-name library=target/look/black_wall.png`, then a section here.
+
+## The prototype, 22 December 2026
+
+Called Echoline then. Everything on one screen, small grey text, and the crow in every corner. It could already play a song, find its notes and go through it line by line.
+
+<a href="01-prototype-song.webp"><img src="01-prototype-song.webp" width="49%" alt="The prototype: song"></a>
+<a href="01-prototype-crow.webp"><img src="01-prototype-crow.webp" width="49%" alt="The prototype: crow"></a>
+<a href="01-prototype-empty.webp"><img src="01-prototype-empty.webp" width="49%" alt="The prototype: empty"></a>
+
+## Alpha 1, 22 December
+
+Now Corvio. One thing at a time: a start screen, singing along with the voice drawn over the notes, and a score at the end.
+
+<a href="02-alpha-1-start.webp"><img src="02-alpha-1-start.webp" width="49%" alt="Alpha 1: start"></a>
+<a href="02-alpha-1-recording.webp"><img src="02-alpha-1-recording.webp" width="49%" alt="Alpha 1: recording"></a>
+<a href="02-alpha-1-take.webp"><img src="02-alpha-1-take.webp" width="49%" alt="Alpha 1: take"></a>
+
+## The black look, 23 December
+
+Buttons with an edge, panels with names, settings and themes. The advice and slogans went.
+
+<a href="03-black-start.webp"><img src="03-black-start.webp" width="49%" alt="The black look: start"></a>
+<a href="03-black-listen.webp"><img src="03-black-listen.webp" width="49%" alt="The black look: listen"></a>
+<a href="03-black-karaoke.webp"><img src="03-black-karaoke.webp" width="49%" alt="The black look: karaoke"></a>
+<a href="03-black-settings.webp"><img src="03-black-settings.webp" width="49%" alt="The black look: settings"></a>
+
+## Crovious and Dusk, 23 December
+
+The crow got his real body and wears the colours of the theme. Dusk became the simple, playful theme.
+
+<a href="04-crovious-start.webp"><img src="04-crovious-start.webp" width="49%" alt="Crovious and Dusk: start"></a>
+<a href="04-crovious-dusk-start.webp"><img src="04-crovious-dusk-start.webp" width="49%" alt="Crovious and Dusk: dusk start"></a>
+<a href="04-crovious-dusk-listen.webp"><img src="04-crovious-dusk-listen.webp" width="49%" alt="Crovious and Dusk: dusk listen"></a>
+<a href="04-crovious-dusk-karaoke.webp"><img src="04-crovious-dusk-karaoke.webp" width="49%" alt="Crovious and Dusk: dusk karaoke"></a>
+
+## Alpha 2, 23 December
+
+End credits and Tokyo night, with scenes that move with the song.
+
+<a href="05-alpha-2-themes.webp"><img src="05-alpha-2-themes.webp" width="49%" alt="Alpha 2: themes"></a>
+<a href="05-alpha-2-credits-start.webp"><img src="05-alpha-2-credits-start.webp" width="49%" alt="Alpha 2: credits start"></a>
+<a href="05-alpha-2-credits-listen.webp"><img src="05-alpha-2-credits-listen.webp" width="49%" alt="Alpha 2: credits listen"></a>
+
+## Alpha 3, 23 December
+
+Notes that stand out from the scene behind them.
+
+<a href="06-alpha-3-themes.webp"><img src="06-alpha-3-themes.webp" width="49%" alt="Alpha 3: themes"></a>
+<a href="06-alpha-3-tokyo.webp"><img src="06-alpha-3-tokyo.webp" width="49%" alt="Alpha 3: tokyo"></a>
+
+## Two exercises in Learn, 23 December
+
+First the timing, then the tune, with two lamps for each line. One line of a recording can be sung again.
+
+<a href="07-learn-exercises.webp"><img src="07-learn-exercises.webp" width="49%" alt="Two exercises in Learn: exercises"></a>
+<a href="07-learn-retake.webp"><img src="07-learn-retake.webp" width="49%" alt="Two exercises in Learn: retake"></a>
+<a href="07-learn-friendlier.webp"><img src="07-learn-friendlier.webp" width="49%" alt="Two exercises in Learn: friendlier"></a>
+
+## More to touch, 23 December
+
+Pads, a loop, a piano beside the notes, word times corrected by hand and keys of one's own.
+
+<a href="08-hands-on-pads.webp"><img src="08-hands-on-pads.webp" width="49%" alt="More to touch: pads"></a>
+<a href="08-hands-on-words.webp"><img src="08-hands-on-words.webp" width="49%" alt="More to touch: words"></a>
+<a href="08-hands-on-keys.webp"><img src="08-hands-on-keys.webp" width="49%" alt="More to touch: keys"></a>
+<a href="08-hands-on-dusk.webp"><img src="08-hands-on-dusk.webp" width="49%" alt="More to touch: dusk"></a>
+
+## A music player, 23 December
+
+A queue, an equaliser and small windows that stick together.
+
+<a href="09-player-player.webp"><img src="09-player-player.webp" width="49%" alt="A music player: player"></a>
+<a href="09-player-dusk.webp"><img src="09-player-dusk.webp" width="49%" alt="A music player: dusk"></a>
+<a href="09-player-windows.webp"><img src="09-player-windows.webp" width="49%" alt="A music player: windows"></a>
+
+## A second voice, 24 December
+
+Harmony parts, brighter notes and a start screen.
+
+<a href="10-harmony-start.webp"><img src="10-harmony-start.webp" width="49%" alt="A second voice: start"></a>
+<a href="10-harmony-harmony.webp"><img src="10-harmony-harmony.webp" width="49%" alt="A second voice: harmony"></a>
+<a href="10-harmony-recording.webp"><img src="10-harmony-recording.webp" width="49%" alt="A second voice: recording"></a>
+<a href="10-harmony-equaliser.webp"><img src="10-harmony-equaliser.webp" width="49%" alt="A second voice: equaliser"></a>
+
+## Recall, Warm-up and Dub, 24 December
+
+Hidden words to fill in, scales for the voice, and words of one's own to a song.
+
+<a href="11-recall-warmup-dub-recall.webp"><img src="11-recall-warmup-dub-recall.webp" width="49%" alt="Recall: recall"></a>
+<a href="11-recall-warmup-dub-warmup.webp"><img src="11-recall-warmup-dub-warmup.webp" width="49%" alt="Recall: warmup"></a>
+<a href="11-recall-warmup-dub-dub.webp"><img src="11-recall-warmup-dub-dub.webp" width="49%" alt="Recall: dub"></a>
+<a href="11-recall-warmup-dub-dub-sing.webp"><img src="11-recall-warmup-dub-dub-sing.webp" width="49%" alt="Recall: dub sing"></a>
+
+## Several voices, 24 December
+
+Sing with yourself, bring back what was removed, and see how a word is said.
+
+<a href="12-voices-voices.webp"><img src="12-voices-voices.webp" width="49%" alt="Several voices: voices"></a>
+<a href="12-voices-removed.webp"><img src="12-voices-removed.webp" width="49%" alt="Several voices: removed"></a>
+<a href="12-voices-said.webp"><img src="12-voices-said.webp" width="49%" alt="Several voices: said"></a>
+
+## The deck, 26 December
+
+A new start after trying it: the old front page was dull, and Karaoke looked like the player. Now a wall of covers, a record to turn and lyrics that fill the screen.
+
+<a href="13-deck-library.webp"><img src="13-deck-library.webp" width="49%" alt="The deck: library"></a>
+<a href="13-deck-player.webp"><img src="13-deck-player.webp" width="49%" alt="The deck: player"></a>
+<a href="13-deck-karaoke.webp"><img src="13-deck-karaoke.webp" width="49%" alt="The deck: karaoke"></a>
+<a href="13-deck-dusk-player.webp"><img src="13-deck-dusk-player.webp" width="49%" alt="The deck: dusk player"></a>
+
+## The other screens, 26 December
+
+A warm-up routine, singing words as cards and settings with pictures.
+
+<a href="14-details-warmup.webp"><img src="14-details-warmup.webp" width="49%" alt="The other screens: warmup"></a>
+<a href="14-details-words.webp"><img src="14-details-words.webp" width="49%" alt="The other screens: words"></a>
+<a href="14-details-settings.webp"><img src="14-details-settings.webp" width="49%" alt="The other screens: settings"></a>
+<a href="14-details-learn.webp"><img src="14-details-learn.webp" width="49%" alt="The other screens: learn"></a>
+<a href="14-details-library.webp"><img src="14-details-library.webp" width="49%" alt="The other screens: library"></a>
+
+## After a critic, 26 December
+
+One large key in Learn, more room for the notes, a list of recordings, and a place of his own for Crovious.
+
+<a href="15-critic-library.webp"><img src="15-critic-library.webp" width="49%" alt="After a critic: library"></a>
+<a href="15-critic-learn.webp"><img src="15-critic-learn.webp" width="49%" alt="After a critic: learn"></a>
+<a href="15-critic-notes.webp"><img src="15-critic-notes.webp" width="49%" alt="After a critic: notes"></a>
+<a href="15-critic-recordings.webp"><img src="15-critic-recordings.webp" width="49%" alt="After a critic: recordings"></a>
+<a href="15-critic-dusk-library.webp"><img src="15-critic-dusk-library.webp" width="49%" alt="After a critic: dusk library"></a>
+<a href="15-critic-dusk-learn.webp"><img src="15-critic-dusk-learn.webp" width="49%" alt="After a critic: dusk learn"></a>
