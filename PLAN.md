@@ -180,10 +180,11 @@ Asked for on 26 December 2026 after using the deck.
 - [ ] Player: a record with real grooves, edge and light; a little more control
 - [ ] Theme choices that are pictures of the app, not drawings; nothing looks generated
 - [ ] Settings: every section and control gone over
+- [ ] Try a few effects from [PixelFX](https://github.com/patch-gg/pixelfx) (MIT) in the scenes behind the notes: rain, falling leaves, fireflies. As picture strips; off in Black; keep only what does not look generated
 ### 6c.3 People
 - [ ] Profiles on this computer: round pictures, own settings, pinned albums and songs, own progress; nothing is sent anywhere
 
-## Phase 7: Band (design 8, R9)
+## Phase 7: Band, an app of its own after 1.0 ([docs/BAND.md](docs/BAND.md), design 8, R9)
 - [ ] Rooms: one person opens a room, the others on the same Wi-Fi see it and join; no account
 - [ ] Everyone picks a part: notes for the flute, notes for the violin, lyrics for the singer
 - [ ] Parts from MusicXML and MIDI files, or the melody Corvio finds; written pitch for instruments that need it

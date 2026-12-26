@@ -4,6 +4,11 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 26 December 2026
 
+### The band gets an app of its own, and a pack of effects to try
+- **Why:** playing alone and rehearsing together are different jobs, and Corvio is full already. The owner also pointed to PixelFX, a pack of pixel effects.
+- **What:** `docs/BAND.md` holds the basics: first version, rooms, parts, what is shared, what exists, risks and questions. Phase 7 now comes after 1.0. PixelFX is in Phase 6c as something to try in the scenes behind the notes; its licence is MIT and it can write picture strips, so no JavaScript is needed in Corvio.
+- **Not done:** the other band apps were only read about, not tried. No effect has been tried in Corvio.
+
 ### Recall goes on by itself, without the lyrics beside it
 - **Why:** the other lines could be read in the list at the left, which defeats the exercise. It also stayed on one line through three rounds.
 - **What:** the list is gone in Recall. A row of lamps, one for each line, shows how far you are and takes you to any line. A filled line plays while the next one is asked at once. Lines with a mistake come again; when all are right, the song starts over with more hidden: gaps, second half, whole line. The line before is shown small, except when it is the same as the one being asked.
