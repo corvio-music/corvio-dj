@@ -4,6 +4,11 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 26 December 2026
 
+### Recall goes on by itself, without the lyrics beside it
+- **Why:** the other lines could be read in the list at the left, which defeats the exercise. It also stayed on one line through three rounds.
+- **What:** the list is gone in Recall. A row of lamps, one for each line, shows how far you are and takes you to any line. A filled line plays while the next one is asked at once. Lines with a mistake come again; when all are right, the song starts over with more hidden: gaps, second half, whole line. The line before is shown small, except when it is the same as the one being asked.
+- **Removed:** Auto-next in Recall; it always goes on.
+
 ### Words get the time they need, and one window to sync them
 - **Why:** in a loud song the last words of a line could be pushed into a tenth of a second, so their blocks and names lay on top of each other. Correcting times was spread over a menu, with steps of 0.25 s.
 - **What:** words closer together than 0.12 s for each syllable are spread over the time there is, and marked as not certain. Learn's board ends where the line's last word ends, not at the next line. Sync, a key wherever lyrics are, shows the voice under a needle with the words on it: push them by hand, or with Earlier and Later (0.05 s); all lines, from here on, or one. It also has matching, tapping, Undo and the headphone delay.

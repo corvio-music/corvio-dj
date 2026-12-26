@@ -94,12 +94,14 @@ impl App {
             .frame(bare(6).fill(th().over(th().case)))
             .show_separator_line(false)
             .show(ctx, |ui| self.player_bar(ui));
+        // In Recall there is nothing to read the words from.
+        let list = !self.recalling();
         egui::SidePanel::left("lines")
             .default_width(300.0)
             .width_range(200.0..=(ctx.screen_rect().width() * 0.33).clamp(200.0, 560.0))
             .frame(bare(6))
             .show_separator_line(false)
-            .show(ctx, |ui| {
+            .show_animated(ctx, list, |ui| {
                 let lines = &self.lyrics.lines;
                 let n = match self.way {
                     Way::Learn => lines.iter().filter(|l| has_words(&l.text)).count(),
@@ -108,14 +110,12 @@ impl App {
                 let lit = |f: fn(&Lamps) -> bool| self.lamps.values().filter(|l| f(l)).count();
                 let way = self.way;
                 let (timing, tune) = (lit(|l| l.timing), lit(|l| l.tune));
-                let (recall, known) = (self.recalling(), lit(|l| l.words));
                 let at = ui.available_rect_before_wrap();
                 section(
                     ui,
                     "Lyrics",
                     |ui| {
                         let text = match way {
-                            Way::Learn if recall => format!("Recall {known}/{n}"),
                             Way::Learn => format!("Timing {timing}/{n}   Tune {tune}/{n}"),
                             _ => n.to_string(),
                         };
@@ -306,7 +306,8 @@ impl App {
             if self.shown_score().is_some() {
                 below += 200.0;
             }
-            (ui.available_height() - below - 48.0).clamp(130.0, 420.0)
+            let most = if self.recalling() { 560.0 } else { 420.0 };
+            (ui.available_height() - below - 48.0).clamp(130.0, most)
         } else {
             // The words are on the notes; without any, this finds some.
             big_words = self.lyrics.lines.is_empty();
@@ -886,21 +887,14 @@ impl App {
                 }
             }
         } else {
-            let mut next = self.set.auto_next;
             let (mut more, recall) = (self.learn_extras, self.set.recall);
             let options = |ui: &mut egui::Ui| {
-                if recall {
-                    ui.switch(&mut next, "Auto-next")
-                        .on_hover_text("A pass goes on to the next line");
-                } else {
+                if !recall {
                     ui.switch(&mut more, "Options");
                 }
             };
             section(ui, "Practice", options, |ui| self.coach_options(ui));
             self.learn_extras = more;
-            if recall {
-                self.set.auto_next = next;
-            }
         }
         let pass = self.set.pass_score;
         let Some((s, (a, b))) = self.shown_score() else {
@@ -1140,8 +1134,7 @@ impl App {
                     let on = self.selected == Some(i);
                     let color = if now == Some(i) { t.song } else { t.text };
                     let width = ui.available_width() - 4.0;
-                    let secret = self.is_secret(i);
-                    let text = if secret { "____" } else { self.line_text(i) };
+                    let text = self.line_text(i);
                     let galley = ui.painter().layout(
                         text.into(),
                         widgets::lyric_font(self.set.list_size as f32),
@@ -1175,12 +1168,8 @@ impl App {
                         if has_words(&l.text) {
                             let lit = self.lamps.get(&(i as i64)).copied().unwrap_or_default();
                             let at = rect.right_center() - Vec2::new(12.0, 0.0);
-                            if self.set.recall {
-                                widgets::lamp(p, at, lit.words);
-                            } else {
-                                widgets::lamp(p, at - Vec2::new(14.0, 0.0), lit.timing);
-                                widgets::lamp(p, at, lit.tune);
-                            }
+                            widgets::lamp(p, at - Vec2::new(14.0, 0.0), lit.timing);
+                            widgets::lamp(p, at, lit.tune);
                             r.clone().on_hover_ui(|ui| {
                                 let on = |x| if x { "passed" } else { "to do" };
                                 ui.label(format!("Timing {}", on(lit.timing)));

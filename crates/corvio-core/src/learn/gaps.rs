@@ -122,6 +122,13 @@ impl Gaps {
     }
 }
 
+/// The line to go on with after line `at`: the next one that is not known yet,
+/// from the top again after the last. `None` when all are known.
+pub fn next_line(at: usize, known: &[bool]) -> Option<usize> {
+    let n = known.len();
+    (1..=n).map(|k| (at + k) % n).find(|&i| !known[i])
+}
+
 /// The same words, whatever their capitals and punctuation.
 pub fn same_line(a: &str, b: &str) -> bool {
     letters(a) == letters(b)
@@ -188,6 +195,16 @@ mod tests {
         assert!(!g.fill("where", true, "Where are you"), "another word");
         assert!(g.fill("theer", true, "") || g.fill("thee", true, ""));
         assert!(same_line("Oh, baby!", "oh baby") && !same_line("Oh", "No"));
+    }
+
+    #[test]
+    fn missed_lines_come_again() {
+        assert_eq!(next_line(0, &[true, false, false]), Some(1));
+        assert_eq!(next_line(2, &[true, false, true]), Some(1));
+        // One that was missed is asked again when no other is left.
+        assert_eq!(next_line(1, &[true, false, true]), Some(1));
+        assert_eq!(next_line(1, &[true, true]), None);
+        assert_eq!(next_line(0, &[]), None);
     }
 
     #[test]
