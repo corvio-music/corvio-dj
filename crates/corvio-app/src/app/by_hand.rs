@@ -22,12 +22,12 @@ pub(super) struct WordTaps {
 /// Tapping along to a click.
 pub(super) struct DelayTaps {
     began: std::time::Instant,
-    pub(super) clicks: Vec<f64>,
+    clicks: Vec<f64>,
     taps: Vec<f64>,
 }
 
 impl DelayTaps {
-    pub(super) const CLICKS: usize = 12;
+    const CLICKS: usize = 12;
     /// Seconds from click to click. Long, so that even a very late tap
     /// belongs to one click only.
     const APART: f64 = 1.0;
@@ -233,6 +233,22 @@ impl App {
             clicks: Vec::new(),
             taps: Vec::new(),
         });
+    }
+
+    /// Tap along to a click, to find the delay of the headphones.
+    pub(super) fn delay_keys(&mut self, ui: &mut egui::Ui) {
+        let Some(n) = self.delay_taps.as_ref().map(|d| d.clicks.len()) else {
+            let k = Key::new("Tap along to a click");
+            if ui.add_enabled(self.engine.is_some(), k).clicked() {
+                self.start_delay_taps();
+            }
+            return;
+        };
+        let r = ui.add(Key::new("Tap, or press Space").fill(th().you));
+        if r.contains_pointer() && ui.input(|i| i.pointer.primary_pressed()) {
+            self.tap_delay();
+        }
+        ui.label(format!("{n} of {}", DelayTaps::CLICKS));
     }
 
     pub(super) fn tap_delay(&mut self) {

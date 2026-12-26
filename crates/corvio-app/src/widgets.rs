@@ -687,7 +687,18 @@ pub fn lane(ui: &mut Ui, l: &Lane, size: Vec2) -> Option<WordTouch> {
     let painter = painter.with_clip_rect(rect);
     // Leave room before the line for the lead-in.
     let lead = ((l.end - l.start) * 0.14).clamp(0.5, 1.5);
-    let (t0, t1) = (l.start - lead, l.end);
+    // The gap before the next line is no use here; the words get its room.
+    // While a word is moved by hand, the picture keeps still.
+    let id = resp.id.with("edge");
+    let held: Option<(usize, bool)> = ui.data(|d| d.get_temp(id)).flatten();
+    let last = l.words.last().map_or(l.end, |w| w.end);
+    let to = l.end.min(last + 0.8).max(l.start + 0.5);
+    let to = match ui.data(|d| d.get_temp(id.with("to"))) {
+        Some(t) if held.is_some() => t,
+        _ => to,
+    };
+    ui.data_mut(|d| d.insert_temp(id.with("to"), to));
+    let (t0, t1) = (l.start - lead, to);
     let x_of = |t: f64| rect.left() + ((t - t0) / (t1 - t0)) as f32 * rect.width();
     let text = th().text;
     let weak = th().weak;
@@ -699,7 +710,7 @@ pub fn lane(ui: &mut Ui, l: &Lane, size: Vec2) -> Option<WordTouch> {
     };
     let next = |i: usize| l.words.get(i + 1).map_or(rect.right(), |w| x_of(w.start));
     let fits = (0..l.words.len()).map(|i| (next(i) - x_of(l.words[i].start)) / wide(i));
-    let word = 20.0 * fits.fold(rect.height() / 120.0, f32::min).clamp(1.0, 1.9);
+    let word = 20.0 * fits.fold(rect.height() / 120.0, f32::min).clamp(0.7, 1.9);
     let word_font = lyric_font(word);
     let half = (rect.height() * 0.035).clamp(5.0, 11.0);
     // Without heights to show, bars and words sit together in the middle.
@@ -866,7 +877,6 @@ pub fn lane(ui: &mut Ui, l: &Lane, size: Vec2) -> Option<WordTouch> {
         return None;
     }
     // An edge, once taken, stays in the hand.
-    let id = resp.id.with("edge");
     let edge = |x: f32| {
         l.words.iter().enumerate().find_map(|(i, w)| {
             let (a, b) = (x_of(w.start), x_of(w.end));
@@ -881,7 +891,6 @@ pub fn lane(ui: &mut Ui, l: &Lane, size: Vec2) -> Option<WordTouch> {
             (x >= b - near && x < b + out(after)).then_some((i, true))
         })
     };
-    let held: Option<(usize, bool)> = ui.data(|d| d.get_temp(id)).flatten();
     if resp.drag_started() {
         let from = ui.input(|i| i.pointer.press_origin());
         let took = from.and_then(|p| edge(p.x));

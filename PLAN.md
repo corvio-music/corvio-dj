@@ -161,6 +161,28 @@ Asked for on 26 December 2026 after trying the build. An 80s hi-fi console with 
 - [x] A critic looks at every screen; pictures at 1200 and 820 wide, in Black and Dusk
 - [x] Opening a second copy brings the first one forward
 
+## Phase 6c: Second look at the deck, before the rest of Phase 6
+
+Asked for on 26 December 2026 after using the deck.
+
+### 6c.1 Working better
+- [x] Words squashed together get the time they need; a line in Learn fills its board
+- [x] One Sync window: push the words along the voice by hand, all lines or some; match, tap, undo, headphone delay
+- [x] Recall goes on by itself from line to line, and shows no lyrics beside it
+- [ ] Warm-up: solfege (do re mi fa) within your range, guided
+- [ ] Learn: find out what helps people learn songs, write it down, add the most useful
+- [ ] A place for what a song is about: links to its meaning, context and inspiration; nothing fetched until asked
+### 6c.2 Looking better
+- [ ] Bottom panel: modern hardware, slimmer, with larger Library, Karaoke and Learn in the bar at the top
+- [ ] A volume control like no other in the app
+- [ ] The small bar, and a quieter way to it and back
+- [ ] Front page: calmer, the same character; Crovious has a place of his own
+- [ ] Player: a record with real grooves, edge and light; a little more control
+- [ ] Theme choices that are pictures of the app, not drawings; nothing looks generated
+- [ ] Settings: every section and control gone over
+### 6c.3 People
+- [ ] Profiles on this computer: round pictures, own settings, pinned albums and songs, own progress; nothing is sent anywhere
+
 ## Phase 7: Band (design 8, R9)
 - [ ] Rooms: one person opens a room, the others on the same Wi-Fi see it and join; no account
 - [ ] Everyone picks a part: notes for the flute, notes for the violin, lyrics for the singer

@@ -4,6 +4,13 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 26 December 2026
 
+### Words get the time they need, and one window to sync them
+- **Why:** in a loud song the last words of a line could be pushed into a tenth of a second, so their blocks and names lay on top of each other. Correcting times was spread over a menu, with steps of 0.25 s.
+- **What:** words closer together than 0.12 s for each syllable are spread over the time there is, and marked as not certain. Learn's board ends where the line's last word ends, not at the next line. Sync, a key wherever lyrics are, shows the voice under a needle with the words on it: push them by hand, or with Earlier and Later (0.05 s); all lines, from here on, or one. It also has matching, tapping, Undo and the headphone delay.
+- **Fixed:** moving lyrics moved where words start but not where they end.
+- **Result on the 79 test songs:** mean error of guessed words 0.27 to 0.26 s, within 0.3 s 79% to 80%. The words that are sure stay at 92 to 93%. Tried 0.06 to 0.20 s for each syllable; 0.12 was best.
+- **Not tested:** by ear.
+
 ### Pictures of every step, in the repository
 
 - **What:** `docs/history` shows Corvio from the prototype to today in 15 steps and 55 pictures. `tools/keep.py` adds the next ones; it never writes over an old one.

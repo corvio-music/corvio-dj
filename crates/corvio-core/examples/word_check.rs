@@ -338,6 +338,7 @@ fn fields(t: &mut Tuning) -> Vec<(&'static str, &mut f32)> {
         ("vote", &mut t.vote),
         ("early", &mut t.early),
         ("drop", &mut t.drop),
+        ("room", &mut t.room),
     ]
 }
 

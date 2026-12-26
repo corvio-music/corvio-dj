@@ -310,6 +310,7 @@ impl App {
         if !queue && !lyrics_out {
             Self::pop_key(&mut k, &mut out, Pane::Lyrics);
             big = k.key("Full screen").clicked();
+            self.sync_key(&mut k);
         }
         if !wide {
             k.pick(&mut queue, true, "Queue");

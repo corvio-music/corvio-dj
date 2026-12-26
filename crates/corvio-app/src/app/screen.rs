@@ -4,6 +4,7 @@
 
 use super::sing::recordings_dir;
 use super::*;
+use crate::controls::title_keys;
 use crate::widgets::Touch;
 use corvio_core::practice::coach::note_name;
 use corvio_core::practice::harmony::{self, Part};
@@ -108,6 +109,7 @@ impl App {
                 let way = self.way;
                 let (timing, tune) = (lit(|l| l.timing), lit(|l| l.tune));
                 let (recall, known) = (self.recalling(), lit(|l| l.words));
+                let at = ui.available_rect_before_wrap();
                 section(
                     ui,
                     "Lyrics",
@@ -121,6 +123,7 @@ impl App {
                     },
                     |ui| self.line_list(ui),
                 );
+                title_keys(ui, at.with_max_x(at.left() + 116.0), |ui| self.sync_key(ui));
             });
         egui::CentralPanel::default()
             .frame(bare(6))

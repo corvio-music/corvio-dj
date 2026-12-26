@@ -476,9 +476,6 @@ impl App {
         let level = self.mic.as_ref().filter(|_| self.checking.is_some());
         let level = level.map(|m| m.level());
         let (mut look, mut listen) = (false, level.is_some());
-        let (mut start, mut tap) = (false, false);
-        let taps = self.delay_taps.as_ref().map(|d| d.clicks.len());
-        let can = self.engine.is_some();
         section(
             ui,
             "Sound",
@@ -497,19 +494,8 @@ impl App {
                                 .weak(),
                         );
                     });
-                    row(ui, "", |ui| match taps {
-                        Some(n) => {
-                            let all = by_hand::DelayTaps::CLICKS;
-                            let k = Key::new("Tap, or press Space").fill(th().you);
-                            let r = ui.add(k);
-                            tap = r.contains_pointer() && ui.input(|i| i.pointer.primary_pressed());
-                            ui.label(format!("{n} of {all}"));
-                        }
-                        None => {
-                            let k = Key::new("Tap along to a click");
-                            start = ui.add_enabled(can, k).clicked();
-                        }
-                    });
+                    row(ui, "", |ui| self.delay_keys(ui));
+                    let s = &mut self.set;
                     device(ui, "Microphone", &mut s.mic, &self.devices.inputs);
                     row(ui, "Level", |ui| {
                         ui.switch(&mut listen, "Test");
@@ -521,12 +507,6 @@ impl App {
                 });
             },
         );
-        if start {
-            self.start_delay_taps();
-        }
-        if tap {
-            self.tap_delay();
-        }
         if look {
             self.look_for_devices();
         }

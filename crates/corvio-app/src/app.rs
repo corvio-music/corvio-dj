@@ -52,6 +52,7 @@ mod recall;
 mod screen;
 mod shell;
 mod sing;
+mod sync;
 mod vocabulary;
 mod voices;
 mod wall;
@@ -200,6 +201,7 @@ pub struct App {
     tap_sync: Option<usize>,
     word_taps: Option<by_hand::WordTaps>,
     delay_taps: Option<by_hand::DelayTaps>,
+    sync: sync::Sync,
 
     lookup_word: Option<String>,
     note_kind: String,
@@ -527,6 +529,7 @@ impl App {
             tap_sync: None,
             word_taps: None,
             delay_taps: None,
+            sync: Default::default(),
             lookup_word: None,
             note_kind: ANNOTATION_KINDS[0].to_string(),
             note_word: String::new(),
@@ -955,7 +958,7 @@ impl App {
                 format!("{} synced lines loaded.", self.lyrics.lines.len())
             } else {
                 format!(
-                    "{} lines loaded without timings. Use Lyrics > Tap to sync to time them.",
+                    "{} lines loaded without timings. Use Sync to time them.",
                     self.lyrics.lines.len()
                 )
             };
@@ -1026,7 +1029,7 @@ impl App {
             if m.track.is_synced() {
                 "synced"
             } else {
-                "plain text, use Lyrics > Tap to sync"
+                "plain text, use Sync"
             },
             m.track
                 .album_name
@@ -1078,21 +1081,6 @@ impl App {
             "Timing shifted {:+.1} s to match this recording.",
             r.offset
         ))
-    }
-
-    /// Shift every timestamp (for lyrics synced to a slightly different edit).
-    fn shift_lyrics(&mut self, secs: f64) {
-        for l in &mut self.lyrics.lines {
-            l.start = l.start.map(|t| (t + secs).max(0.0));
-            for w in &mut l.words {
-                w.start = (w.start + secs).max(0.0);
-            }
-        }
-        let dur = self.song.as_ref().map_or(f64::INFINITY, |s| s.duration);
-        self.lyrics.recompute_ends(dur);
-        self.save_lyrics();
-        self.apply_loop();
-        self.status = format!("Lyrics shifted {:+.2} s.", secs);
     }
 
     /// Someone started Corvio again: show this one instead.
@@ -2000,40 +1988,10 @@ impl App {
             self.paste_open = true;
         }
         ui.separator();
-        let synced = self.lyrics.is_synced();
-        if ui
-            .add_enabled(synced, egui::Button::new("Check timing against the audio"))
-            .clicked()
-        {
+        let any = has_song && !self.lyrics.lines.is_empty();
+        if ui.add_enabled(any, egui::Button::new("Sync...")).clicked() {
             ui.close_menu();
-            if let Some(msg) = self.auto_sync(true) {
-                self.status = msg;
-            }
-        }
-        ui.horizontal(|ui| {
-            ui.label("Timing:");
-            if ui
-                .add_enabled(synced, egui::Button::new("0.25 s earlier"))
-                .clicked()
-            {
-                self.shift_lyrics(-0.25);
-            }
-            if ui
-                .add_enabled(synced, egui::Button::new("0.25 s later"))
-                .clicked()
-            {
-                self.shift_lyrics(0.25);
-            }
-        });
-        if ui
-            .add_enabled(
-                has_song && !self.lyrics.lines.is_empty(),
-                egui::Button::new("Tap to sync (re-time lines)"),
-            )
-            .clicked()
-        {
-            ui.close_menu();
-            self.start_tap_sync();
+            self.sync.open = true;
         }
         if ui
             .add_enabled(
@@ -2616,6 +2574,7 @@ impl App {
     }
 
     fn windows(&mut self, ctx: &egui::Context) {
+        self.sync_window(ctx);
         if self.paste_open {
             let mut open = true;
             let mut apply = false;

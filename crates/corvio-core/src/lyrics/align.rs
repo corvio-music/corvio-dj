@@ -220,13 +220,31 @@ fn best_lag(envelope: &[f32], on: &[usize]) -> Option<(f64, f32)> {
 
 /// Shift every timestamp in `lyrics` by `secs` (clamped at 0).
 pub fn shift(lyrics: &mut Lyrics, secs: f64) {
-    for l in &mut lyrics.lines {
+    shift_lines(lyrics, 0..lyrics.lines.len(), secs);
+}
+
+/// Move some lines only, but not past the lines around them. Returns how far
+/// they went.
+pub fn shift_lines(lyrics: &mut Lyrics, which: std::ops::Range<usize>, secs: f64) -> f64 {
+    let at = |i: usize| lyrics.lines.get(i).and_then(|l| l.start);
+    let around = |a: Option<f64>, b: Option<f64>, or: f64| match (a, b) {
+        (Some(a), Some(b)) => a - b,
+        _ => or,
+    };
+    let (first, last) = (which.start, which.end.saturating_sub(1));
+    let before = first.checked_sub(1).and_then(at);
+    let low = around(before, at(first), f64::NEG_INFINITY) + 0.1;
+    let high = around(at(which.end), at(last), f64::INFINITY) - 0.1;
+    let secs = secs.max(low.min(0.0)).min(high.max(0.0));
+    for l in &mut lyrics.lines[which] {
         l.start = l.start.map(|t| (t + secs).max(0.0));
         l.end = l.end.map(|t| (t + secs).max(0.0));
         for w in &mut l.words {
             w.start = (w.start + secs).max(0.0);
+            w.end = w.end.map(|t| (t + secs).max(0.0));
         }
     }
+    secs
 }
 
 fn subtract_moving_average(x: &[f32], win: usize) -> Vec<f32> {
@@ -316,5 +334,28 @@ mod tests {
         let res = estimate_offset(&env, &lrc::parse(&text)).unwrap();
         assert!(!res.confident, "{res:?}");
         assert!(res.offset.abs() < 0.1, "{res:?}");
+    }
+
+    #[test]
+    fn some_lines_move_and_stop_at_the_others() {
+        let mut l = lrc::parse("[00:01.00]one\n[00:03.00]two\n[00:05.00]three\n");
+        l.recompute_ends(9.0);
+        l.lines[1].words = vec![lrc::Word {
+            start: 3.0,
+            end: Some(3.5),
+            text: "two".into(),
+        }];
+        assert_eq!(shift_lines(&mut l, 1..2, 0.5), 0.5);
+        let w = &l.lines[1].words[0];
+        assert_eq!((w.start, w.end), (3.5, Some(4.0)));
+        shift_lines(&mut l, 1..2, 9.0);
+        shift_lines(&mut l, 1..3, -9.0);
+        let at: Vec<f64> = l.lines.iter().map(|l| l.start.unwrap()).collect();
+        assert!(at[0] == 1.0 && (at[1] - 1.1).abs() < 1e-9, "{at:?}");
+        assert!((at[2] - at[1] - 0.1).abs() < 1e-9, "{at:?}");
+        // Everything, both ways.
+        shift(&mut l, 2.0);
+        shift(&mut l, -1.0);
+        assert_eq!(l.lines[0].start, Some(2.0));
     }
 }

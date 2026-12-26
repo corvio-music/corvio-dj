@@ -2,6 +2,7 @@
 //! rest, and one large button to record. What it does is in `sing.rs`.
 
 use super::*;
+use crate::controls::title_keys;
 use crate::hud;
 use egui::{pos2, vec2, Align2, FontId, Rect, Sense};
 
@@ -44,10 +45,15 @@ impl App {
                 .show_separator_line(false)
                 .show(ctx, |ui| {
                     let n = self.lyrics.lines.len().to_string();
+                    let at = ui.available_rect_before_wrap();
                     let count = |ui: &mut egui::Ui| {
                         ui.label(RichText::new(n).small().weak());
                     };
-                    section(ui, "Lyrics", count, |ui| self.line_list(ui))
+                    section(ui, "Lyrics", count, |ui| self.line_list(ui));
+                    title_keys(ui, at, |ui| {
+                        ui.add_space(30.0);
+                        self.sync_key(ui);
+                    });
                 });
         }
         egui::CentralPanel::default()
@@ -80,6 +86,7 @@ impl App {
                 let mut top = ui.new_child(b);
                 top.spacing_mut().item_spacing.x = 6.0;
                 let big = top.add_enabled(free, full).clicked();
+                self.sync_key(&mut top);
                 if self.has_dub() {
                     let mut dub = self.dub.sing;
                     let r = top.switch(&mut dub, "Dub");

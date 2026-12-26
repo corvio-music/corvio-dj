@@ -222,6 +222,8 @@ pub struct Tuning {
     pub early: f32,
     /// How much quieter than itself a word must get to be over.
     pub drop: f32,
+    /// The least time a syllable takes, in seconds.
+    pub room: f32,
 }
 
 impl Default for Tuning {
@@ -247,6 +249,7 @@ impl Default for Tuning {
             vote: 1.0,
             early: 0.2,
             drop: 1.0,
+            room: 0.12,
         }
     }
 }
@@ -389,6 +392,12 @@ fn kinds_of_gap(quiet: &[usize], voice: &Voice, count: usize) -> Vec<Model> {
 pub fn find(lines: &[Line], voice: &Voice, tune: &Tuning) -> Vec<Vec<Placed>> {
     let mut found = find_starts(lines, voice, tune);
     let ends: Vec<f64> = lines.iter().map(|l| l.end).collect();
+    if tune.room > 0.0 {
+        for (i, line) in found.iter_mut().enumerate() {
+            let sizes: Vec<f64> = lines[i].words.iter().map(|w| syllables(w) as f64).collect();
+            make_room(line, &sizes, ends[i], tune.room as f64);
+        }
+    }
     let starts: Vec<Option<f64>> = found.iter().map(|l| l.first().map(|w| w.start)).collect();
     for (i, line) in found.iter_mut().enumerate() {
         let limit = starts.get(i + 1).copied().flatten().unwrap_or(ends[i]);
@@ -403,6 +412,51 @@ pub fn find(lines: &[Line], voice: &Voice, tune: &Tuning) -> Vec<Vec<Placed>> {
         }
     }
     found
+}
+
+/// Nobody sings a syllable in less than `room` seconds. Words squashed closer
+/// than that were lost, mostly in a growl or under a loud band: spread them
+/// over the time there is, and take some from the word before if need be.
+fn make_room(line: &mut [Placed], sizes: &[f64], end: f64, room: f64) {
+    let squashed = |l: &[Placed], i: usize| {
+        let next = l.get(i + 1).map_or(end, |w| w.start);
+        next - l[i].start < room * sizes[i]
+    };
+    let mut i = 0;
+    while i < line.len() {
+        if !squashed(line, i) {
+            i += 1;
+            continue;
+        }
+        let from = i;
+        while i < line.len() && squashed(line, i) {
+            i += 1;
+        }
+        // The word after them starts late enough itself; it takes part when
+        // it is only there because the others were pushed against it.
+        let to = if i < line.len() && line[i].sure < 0.5 { i + 1 } else { i };
+        let limit = line.get(to).map_or(end, |w| w.start);
+        let size: f64 = sizes[from..to].iter().sum();
+        let mut start = line[from].start;
+        if limit - start < room * size {
+            let least = match from {
+                0 => line[0].start,
+                _ => line[from - 1].start + room * sizes[from - 1],
+            };
+            start = (limit - room * size).clamp(least.min(start), start);
+        }
+        let pace = ((limit - start) / size).clamp(0.0, 1.6 * room);
+        for k in from..to {
+            line[k].start = start;
+            start += pace * sizes[k];
+            line[k].end = start;
+            line[k].sure = line[k].sure.min(0.4);
+        }
+        if from > 0 {
+            line[from - 1].end = line[from - 1].end.min(line[from].start);
+        }
+        i = to.max(i);
+    }
 }
 
 /// Follow a held word until its sound drops. A held note changes so little
@@ -768,6 +822,33 @@ fn best_path(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn squashed_words_get_room() {
+        let word = |start: f64, end: f64| Placed {
+            start,
+            end,
+            sure: 0.9,
+        };
+        // Four words in the last tenth of a second of the line.
+        let mut l = [
+            word(1.0, 2.9),
+            word(2.90, 2.92),
+            word(2.92, 2.95),
+            word(2.95, 3.0),
+        ];
+        make_room(&mut l, &[1.0, 1.0, 2.0, 1.0], 3.0, 0.12);
+        assert_eq!(l[0].start, 1.0, "the first word is where it was heard");
+        for (w, size) in l.windows(2).zip([1.0, 1.0, 2.0]) {
+            assert!(w[1].start - w[0].start > 0.119 * size);
+            assert!(w[0].end <= w[1].start + 1e-9);
+        }
+        assert!(l[3].end <= 3.0 + 1e-9 && l[3].sure < 0.5);
+        // Words with enough time stay.
+        let mut l = [word(1.0, 1.4), word(1.5, 1.9)];
+        make_room(&mut l, &[2.0, 2.0], 2.0, 0.12);
+        assert_eq!((l[0].start, l[1].start, l[1].sure), (1.0, 1.5, 0.9));
+    }
 
     /// A singer with a hiss for "s" and a different buzz for each vowel, over
     /// a drum that never stops. Returns the song and when each word starts
