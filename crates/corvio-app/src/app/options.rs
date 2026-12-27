@@ -268,11 +268,7 @@ fn open_licences() -> std::io::Result<()> {
         "\n\n",
         include_str!("../../../../docs/CREDITS.md"),
         "\n\n",
-        concat!(
-            include_str!("../../assets/licences.txt"),
-            "\n\nThe font of the lit display, DotGothic16\n\n",
-            include_str!("../../assets/dots-licence.txt")
-        ),
+        include_str!("../../assets/licences.txt"),
     );
     std::fs::write(&file, text)?;
     std::process::Command::new("explorer").arg(file).spawn()?;

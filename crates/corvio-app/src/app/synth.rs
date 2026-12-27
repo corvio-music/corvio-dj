@@ -304,7 +304,7 @@ impl App {
         let ink = t.song;
         if let Some(h) = &self.synth.hum {
             let secs = format!("{:.0}", h.since.elapsed().as_secs_f64().floor());
-            let font = hud::dots(28.0);
+            let font = FontId::proportional(20.0);
             p.text(r.left_center(), Align2::LEFT_CENTER, secs, font, ink);
             let bar = Rect::from_center_size(r.center(), vec2(r.width() * 0.6, 16.0));
             hud::ladder(&p, bar, (h.mic.level() * 3.0).min(1.0));
@@ -328,12 +328,12 @@ impl App {
         }
         names.truncate(3);
         let (text, size) = match names.len() {
-            0 => (note_name(base), 22.0),
-            1 => (names[0].clone(), 28.0),
-            _ => (names.join("\n"), 17.0),
+            0 => (note_name(base), 17.0),
+            1 => (names[0].clone(), 20.0),
+            _ => (names.join("\n"), 13.0),
         };
         let ink = if names.is_empty() { t.weak } else { ink };
-        let font = hud::dots(size);
+        let font = FontId::proportional(size);
         p.text(r.left_center(), Align2::LEFT_CENTER, text, font, ink);
     }
 

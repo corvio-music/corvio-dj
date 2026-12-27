@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Sharp keys, and the normal font in the bar
+- **Why:** the owner: button edges look pixelated, the buttons do not suit the panels behind them, and the font in the bar is far too large. My pictures were all taken at 100% scaling; the owner's screen has 150%.
+- **What:** keys, round keys, bars and displays are drawn by one helper, `hud::block`, for the pixels of the screen. A key that is on lies in the panel with coloured text; the line under it ran into the text. Knobs are made smaller by the program, once for each size and position. The bar is lower, in the normal font: time 19, title 13.5, details 11. Seven pictures and the dot font are gone.
+- **Checked:** Player, Library, Learn and Settings at 150% in Black, Cream and Dusk, and the synth in Black. All 57 app tests. One test (the mix of voices) failed once while four programs ran at the same time; alone it passed four times.
+- **Not tested:** in a real window, and how long the first turn of a knob takes on a slow computer.
+
 ### A new direction in the plan
 - **Why:** the first form (10 answers, so hints) and a look at about 40 other apps. The songs are streamed and the device is a phone; Corvio has files and Windows. Playing together was the favourite, and a part not learned wasted the most time.
 - **What:** Phase 7 is now "Learn your part, play together": a trainer for any instrument, moving chords and words, a test of follow mode, the own part on a phone, and perhaps a small Android app. It begins with trying four apps and five talks.

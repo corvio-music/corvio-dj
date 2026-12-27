@@ -3,7 +3,7 @@
 //! moves only when it is touched.
 
 use egui::{
-    epaint::{Vertex, WHITE_UV},
+    epaint::{RectShape, Tessellator, Vertex, WHITE_UV},
     pos2, vec2, Align2, Color32, CursorIcon, FontId, Id, Mesh, Painter, Pos2, Rect, Response,
     Sense, Shape, Stroke, TextureId, Ui, Vec2, WidgetInfo, WidgetType,
 };
@@ -13,11 +13,6 @@ use crate::parts::{self, Part};
 use crate::theme::{on, shade, th};
 
 const TAU: f32 = std::f32::consts::TAU;
-
-/// How bright the pictures are where nothing shines, 0 to 1.
-pub const KEY: f32 = 0.90;
-const CAP: f32 = 0.80;
-const SLAB: f32 = 0.83;
 
 fn flat(pos: Pos2, color: Color32) -> Vertex {
     Vertex {
@@ -69,65 +64,98 @@ pub fn glow(p: &Painter, at: Pos2, align: Align2, text: &str, size: f32, color: 
     p.text(at, align, text, font, color)
 }
 
-/// The glass of a display: dark, with a sheen and marked corners.
+/// Give a white mesh a colour that changes downwards. Its soft edges stay.
+fn dye(m: &mut Mesh, r: Rect, top: Color32, bottom: Color32) {
+    for v in &mut m.vertices {
+        let f = ((v.pos.y - r.top()) / r.height()).clamp(0.0, 1.0);
+        let soft = v.color.a() as f32 / 255.0;
+        v.color = top.lerp_to_gamma(bottom, f).gamma_multiply(soft);
+    }
+}
+
+/// A shape made here, for the pixels of this screen, so that it can be dyed.
+fn made(p: &Painter, shape: RectShape) -> Mesh {
+    let dots = p.ctx().pixels_per_point();
+    let mut m = Mesh::default();
+    Tessellator::new(dots, Default::default(), [1, 1], Vec::new()).tessellate_rect(&shape, &mut m);
+    m
+}
+
+/// A smooth body, going from one colour to another.
+fn solid(p: &Painter, r: Rect, round: u8, top: Color32, bottom: Color32) -> Shape {
+    let mut m = made(p, RectShape::filled(r, round, Color32::WHITE));
+    dye(&mut m, r, top, bottom);
+    m.into()
+}
+
+/// A line one pixel wide just inside `r`.
+fn rim(p: &Painter, r: Rect, round: u8, top: Color32, bottom: Color32) -> Shape {
+    let line = Stroke::new(1.0 / p.ctx().pixels_per_point(), Color32::WHITE);
+    let shape = RectShape::stroke(r, round, line, egui::StrokeKind::Inside);
+    let mut m = made(p, shape);
+    dye(&mut m, r, top, bottom);
+    m.into()
+}
+
+/// Something of the same material as the panel it stands on: a soft shadow,
+/// light from above, one bright line. Pressed, it lies in the panel.
+pub fn block(p: &Painter, r: Rect, round: u8, face: Color32, down: bool) -> Shape {
+    let t = th();
+    let white = Color32::from_white_alpha;
+    let black = Color32::from_black_alpha;
+    let light = t.is_light();
+    if down {
+        return Shape::Vec(vec![
+            solid(
+                p,
+                r,
+                round,
+                shade(face, if light { -0.16 } else { -0.34 }),
+                shade(face, if light { -0.08 } else { -0.20 }),
+            ),
+            rim(p, r, round, black(120), white(if light { 120 } else { 16 })),
+        ]);
+    }
+    let shadow = egui::Shadow {
+        offset: [0, 1],
+        blur: 4,
+        spread: 0,
+        color: black(if light { 60 } else { 130 }),
+    };
+    Shape::Vec(vec![
+        shadow.as_shape(r, round).into(),
+        solid(p, r, round, shade(face, 0.08), shade(face, -0.08)),
+        rim(p, r, round, white(if light { 170 } else { 40 }), white(8)),
+    ])
+}
+
+/// The glass of a display: dark, lying a little deeper than the panel.
 pub fn glass(p: &Painter, r: Rect) {
     let t = th();
-    p.rect_filled(r, t.corner, t.edge);
-    let inner = r.shrink(1.0);
-    p.rect_filled(inner, t.corner.saturating_sub(1), t.well);
-    if t.simple {
-        return;
-    }
-    // Light from above on the glass, and its frame.
-    let sheen = inner.with_max_y(inner.top() + inner.height() * 0.45);
-    fade(
+    let light = Color32::from_white_alpha(if t.is_light() { 130 } else { 18 });
+    p.add(solid(
         p,
-        sheen,
-        t.text.gamma_multiply(0.05),
-        t.text.gamma_multiply(0.015),
-    );
-    p.add(parts::plate(p, Part::Glass, r, 7.0, 0.55, parts::metal()));
-}
-
-/// Letters of dots, as on a player from around 2000. Whole dots stay sharp
-/// only in steps of 16.
-pub fn dots(size: f32) -> FontId {
-    FontId::new(size, egui::FontFamily::Name("dots".into()))
-}
-
-/// Text in a lit display that is wider than its room wanders, by the clock
-/// of the song, so it rests when the song does.
-pub fn wander(p: &Painter, r: Rect, text: &str, font: FontId, ink: Color32, time: f64) {
-    let g = p.layout_no_wrap(text.into(), font.clone(), ink);
-    let p = p.with_clip_rect(r.expand2(vec2(0.0, 2.0)).intersect(p.clip_rect()));
-    let y = r.center().y - g.size().y * 0.5;
-    if g.size().x <= r.width() {
-        p.galley(pos2(r.left(), y), g, ink);
-        return;
-    }
-    let g = p.layout_no_wrap(format!("{text}  *  "), font, ink);
-    let step = (time * 30.0).round() as f32 % g.size().x;
-    for x in [0.0, g.size().x] {
-        p.galley(pos2(r.left() + x - step, y), g.clone(), ink);
+        r,
+        t.corner,
+        shade(t.well, if t.is_light() { -0.06 } else { -0.25 }),
+        t.well,
+    ));
+    if !t.simple {
+        p.add(rim(p, r, t.corner, Color32::from_black_alpha(110), light));
     }
 }
 
-/// A plate of brushed metal.
+/// The bar that names or keys stand on.
 pub fn slab(p: &Painter, r: Rect, round: u8) -> Shape {
     let t = th();
+    let round = round.min((r.height() * 0.5) as u8);
     if t.simple {
-        let round = round.min((r.height() * 0.5) as u8);
         return Shape::Vec(vec![
             Shape::rect_filled(r.translate(vec2(0.0, 2.0)), round, t.edge),
             Shape::rect_filled(r, round, t.over(shade(t.panel, 0.05))),
         ]);
     }
-    let low = r.translate(vec2(0.0, 3.0)).expand2(vec2(1.0, 0.0));
-    let tint = parts::over(shade(t.panel, 0.06), SLAB);
-    Shape::Vec(vec![
-        Shape::rect_filled(low, 5.0, t.edge.gamma_multiply(0.7)),
-        parts::plate(p, Part::Slab, r, 10.0, 0.5, tint),
-    ])
+    block(p, r, round, shade(t.panel, 0.02), false)
 }
 
 /// Change a value by dragging, by the wheel, or back with a double-click.
@@ -372,7 +400,7 @@ pub fn rocker(ui: &mut Ui, on: &mut bool, name: &str) -> Response {
     let way = ui.ctx().animate_bool_with_time(r.id, *on, 0.10);
     let near = r.hovered() || r.has_focus();
     let p = ui.painter();
-    let round = if t.simple { 12 } else { 3 };
+    let round = if t.simple { 12 } else { 5 };
     p.rect_filled(rect, round, t.edge);
     let back = if *on {
         t.you.gamma_multiply(0.45)
@@ -382,14 +410,10 @@ pub fn rocker(ui: &mut Ui, on: &mut bool, name: &str) -> Response {
     p.rect_filled(rect.shrink(1.0), round, back);
     let grip = Rect::from_min_size(rect.min + vec2(2.0 + way * 24.0, 2.0), vec2(26.0, 20.0));
     let face = shade(t.key, if near { 0.30 } else { 0.18 });
-    match t.simple {
-        true => {
-            p.rect_filled(grip, round.min(10), face);
-        }
-        false => {
-            let tint = parts::over(face, KEY);
-            p.add(parts::plate(p, Part::Key, grip, 6.0, 0.6, tint));
-        }
+    if t.simple {
+        p.rect_filled(grip, round.min(10), face);
+    } else {
+        p.add(block(p, grip, round, face, false));
     }
     let lamp = if *on {
         t.you
@@ -470,14 +494,13 @@ pub fn tab(ui: &mut Ui, tab: &Tab) -> Response {
         let c = tab.color.unwrap_or(t.song);
         let cap = rect.shrink2(vec2(1.0, 2.0)).translate(vec2(0.0, down));
         let round = if t.simple { 14 } else { 7 };
-        p.rect_filled(cap.expand(1.0), round + 1, t.edge);
-        p.rect_filled(cap, round, shade(t.key, 0.03));
+        if t.simple {
+            p.rect_filled(cap.expand(1.0), round + 1, t.edge);
+            p.rect_filled(cap, round, shade(t.key, 0.03));
+        } else {
+            p.add(block(p, cap, round, shade(t.key, 0.03), false));
+        }
         let top = cap.shrink2(vec2(round as f32, 0.0));
-        p.hline(
-            top.x_range(),
-            cap.top() + 0.5,
-            Stroke::new(1.0, shade(t.key, 0.30)),
-        );
         let line = top
             .with_min_y(cap.bottom() - 4.0)
             .with_max_y(cap.bottom() - 1.5);
@@ -508,17 +531,17 @@ pub fn divider(ui: &mut Ui, tall: f32) {
     ui.painter().vline(r.center().x, y, Stroke::new(1.0, c));
 }
 
-/// The body of a round key: a cap of coloured metal in its ring.
+/// The body of a round key.
 pub fn cap(p: &Painter, c: Pos2, size: f32, fill: Color32, down: bool) {
-    for k in 1..=3 {
-        let c = c + vec2(0.0, size * 0.025 * k as f32);
-        p.circle_filled(c, size * 0.47, Color32::from_black_alpha(45));
-    }
-    let all = Rect::from_center_size(c, Vec2::splat(size));
-    parts::draw(p, Part::Ring, all, parts::metal());
-    let part = if down { Part::CapDown } else { Part::Cap };
-    let face = shade(fill, if down { -0.2 } else { 0.0 });
-    parts::draw(p, part, all, parts::over(face, CAP));
+    // It lies in a shallow ring, which is all that parts it from the bar.
+    let ring = Rect::from_center_size(c, Vec2::splat(size));
+    let round = |r: Rect| (r.width() * 0.5).round() as u8;
+    let light = Color32::from_white_alpha(if th().is_light() { 120 } else { 22 });
+    let dark = Color32::from_black_alpha;
+    p.add(solid(p, ring, round(ring), dark(90), dark(40)));
+    p.add(rim(p, ring, round(ring), dark(90), light));
+    let own = ring.shrink((size * 0.055).round().max(2.0));
+    p.add(block(p, own, round(own), fill, down));
 }
 
 /// A large round key with a symbol, for the one thing a screen is for.

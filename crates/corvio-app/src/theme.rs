@@ -386,7 +386,8 @@ impl Theme {
             w.bg_fill = face;
             w.fg_stroke = Stroke::new(1.0, self.text);
             w.bg_stroke = edge;
-            w.corner_radius = self.corner.into();
+            // The same corners as `controls::raised`.
+            w.corner_radius = (self.corner + if self.bevel { 2 } else { 0 }).into();
             w.expansion = 0.0;
         }
         ctx.set_theme(if self.is_light() {

@@ -283,7 +283,9 @@ The tempo, the starting note and how far each exercise climbs are Corvio's own c
 Nothing goes above the highest note of the singer's range, and rounds that would are left out.
 
 ### Real parts, not drawn ones
-Knobs, keys, plates, the arm and the shelf used to be shapes with gradients, and looked it. Now they are models rendered in Blender with a photographed studio as light, in grey; the app lays the theme's colour over them. A knob is 46 pictures, one for each position, seen from a low seat. Rules: one light for all, from above and a little to the left; one meaning for each part (bright metal is only the volume); text and symbols are never in a picture.
+Knobs, faders, the record player and the shelf used to be shapes with gradients, and looked it. Now they are models rendered in Blender with a photographed studio as light, in grey; the app lays the theme's colour over them. A knob is 46 pictures, one for each position, seen from a low seat. Rules: one light for all, from above and a little to the left; one meaning for each part (bright metal is only the volume); text and symbols are never in a picture.
+
+Keys, bars and displays were pictures too for a few hours, and that was wrong: a stretched picture is rough at 150% scaling, and metal did not suit the matt panels. They are drawn again (`hud::block`), as one material: the panel's, with a soft shadow, light from above and one line a pixel wide. Knobs are pictures made smaller to the exact pixels of the screen. Look at screens with `CORVIO_SCALE=1.5`.
 
 ### What the first form changes in Learn
 10 answers ([totals](BAND.md)). The hardest thing was "one tricky part" (5 of 7), and what people do is slow it down, repeat it and work up to full speed. So: Learn always opens on singing the line, Recall is a side exercise, and Build up repeats a loop or line 5% faster each time.

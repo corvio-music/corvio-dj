@@ -17,6 +17,13 @@ use egui_kittest::{kittest::Queryable, Harness};
 use crate::app::{panes::Pane, App};
 use crate::shared::Shared;
 
+/// Many screens are set to 150%, the owner's too: pictures at 100% hide
+/// what is rough there. `CORVIO_SCALE=1.5`.
+fn scale() -> f32 {
+    let s = std::env::var("CORVIO_SCALE").ok();
+    s.and_then(|s| s.parse().ok()).unwrap_or(1.0)
+}
+
 pub struct Look<'a> {
     pub app: Harness<'a, Shared>,
     /// How long working out each frame took.
@@ -63,6 +70,7 @@ impl Look<'_> {
         }
         let app = Harness::builder()
             .with_size(vec2(1200.0, 760.0))
+            .with_pixels_per_point(scale())
             .with_step_dt(1.0 / 60.0)
             .build_eframe(|cc| {
                 let mut app = App::new(cc);
@@ -384,6 +392,7 @@ fn pane(size: Vec2, which: Pane, open: &[Pane]) -> Harness<'static, OnePane> {
     let open = open.to_vec();
     // Real frame times, or two clicks are too far apart to be a double-click.
     let b = Harness::builder().with_size(size).with_step_dt(1.0 / 60.0);
+    let b = b.with_pixels_per_point(scale());
     b.build_eframe(|cc| {
         let mut app = App::new(cc);
         app.offline();

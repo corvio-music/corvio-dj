@@ -84,7 +84,7 @@ impl App {
         let busy = self.practice.is_some() || self.singing.is_some();
         egui::TopBottomPanel::bottom("strip")
             .frame(egui::Frame::new().fill(t.back()))
-            .exact_height(70.0)
+            .exact_height(62.0)
             .show_separator_line(false)
             .show(ctx, |ui| {
                 if busy {
@@ -95,44 +95,43 @@ impl App {
     }
 
     fn strip_row(&mut self, ui: &mut egui::Ui) {
-        const KEYS: f32 = 60.0 + 2.0 * 47.0 + 2.0 * 7.0;
-        const DIAL: f32 = 64.0;
+        const PLAY: f32 = 46.0;
+        // Play, and two of its neighbours.
+        const KEYS: f32 = PLAY + 2.0 * 36.0 + 2.0 * 5.0;
+        const DIAL: f32 = 46.0;
         let all = ui.max_rect();
         let mut plate = all.shrink2(Vec2::new(8.0, 0.0));
-        plate.min.y = all.bottom() - 62.0;
+        plate.min.y = all.bottom() - 59.0;
         plate.max.y = all.bottom() - 7.0;
-        let slab = crate::hud::slab(ui.painter(), plate, 22);
+        let slab = crate::hud::slab(ui.painter(), plate, th().corner + 4);
         ui.painter().add(slab);
         let part = |r: egui::Rect| {
             let l = egui::Layout::left_to_right(Align::Center);
             egui::UiBuilder::new().max_rect(r).layout(l)
         };
         let keys = egui::Rect::from_min_size(
-            egui::pos2(plate.left() + 16.0, plate.center().y - 32.0),
-            Vec2::new(KEYS, 62.0),
+            egui::pos2(plate.left() + 10.0, plate.center().y - 24.0),
+            Vec2::new(KEYS, 48.0),
         );
-        self.transport(&mut ui.new_child(part(keys)), 60.0);
+        self.transport(&mut ui.new_child(part(keys)), PLAY);
         let end = egui::Rect::from_min_size(
-            egui::pos2(plate.right() - DIAL - 16.0, plate.center().y - DIAL * 0.5),
+            egui::pos2(plate.right() - DIAL - 10.0, plate.center().y - DIAL * 0.5),
             Vec2::splat(DIAL),
         );
         self.volume_dial(&mut ui.new_child(part(end)), DIAL);
         let glass = egui::Rect::from_min_max(
-            egui::pos2(keys.right() + 16.0, plate.top() + 5.0),
-            egui::pos2(end.left() - 14.0, plate.bottom() - 5.0),
+            egui::pos2(keys.right() + 12.0, plate.top() + 6.0),
+            egui::pos2(end.left() - 12.0, plate.bottom() - 6.0),
         );
         self.lit_display(ui, glass);
     }
 
-    /// The song in a lit display, as on a pocket player: time, a line of
-    /// dots with its name, and what kind of file it is.
+    /// The song in the display: time, its name, what kind of file it is.
     fn lit_display(&mut self, ui: &mut egui::Ui, glass: egui::Rect) {
         use crate::hud;
         let t = th();
         hud::glass(ui.painter(), glass);
-        // Every dot on a whole pixel.
-        let inner = glass.shrink2(Vec2::new(14.0, 6.0));
-        let inner = egui::Rect::from_min_max(inner.min.round(), inner.max.round());
+        let inner = glass.shrink2(Vec2::new(12.0, 4.0));
         let pos = self.position_secs();
         let song = self.song.as_ref().unwrap();
         let duration = song.duration;
@@ -140,34 +139,26 @@ impl App {
         r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Show song"));
         let p = ui.painter().with_clip_rect(glass);
         let (left, right) = (egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER);
-        let ink = t.song;
-        let dim = ink.gamma_multiply(0.62);
-        // Segments that are off can still be seen a little.
+        let dim = t.weak;
+        // As wide as the longest time in the song, so that nothing moves.
         let clock = widgets::fmt_clock(pos);
-        let ghost: String = clock
-            .chars()
-            .map(|c| if c == ':' { ':' } else { '8' })
-            .collect();
-        let at = inner.left_center();
-        let big = hud::dots(32.0);
-        let faint = ink.gamma_multiply(0.07);
-        let time = p.text(at, left, ghost, big.clone(), faint);
-        p.text(at, left, &clock, big, ink);
+        let size = egui::FontId::proportional(19.0);
+        let room = widgets::fmt_clock(duration.max(pos)).replace(|c: char| c.is_ascii_digit(), "0");
+        let room = p.layout_no_wrap(room, size.clone(), dim).size().x;
+        p.text(inner.left_center(), left, &clock, size, t.song);
 
-        let from = time.right() + 14.0;
-        let wide = ((inner.right() - from) * 0.55).max(120.0).round();
-        let name =
-            egui::Rect::from_min_size(egui::pos2(from, inner.top() - 1.0), Vec2::new(wide, 18.0));
-        let text = match song.artist.is_empty() {
+        let from = inner.left() + room + 16.0;
+        let wide = ((inner.right() - from) * 0.4).clamp(120.0, 340.0).round();
+        let name = match song.artist.is_empty() {
             true => song.title.clone(),
             false => format!("{} - {}", song.artist, song.title),
         };
-        let lit = if r.hovered() { t.lit } else { ink };
-        hud::wander(&p, name, &text, hud::dots(16.0), lit, pos);
-        // "FLAC  44.1 kHz  stereo  912 kbps  3:50", as far as there is room.
+        let lit = if r.hovered() { t.lit } else { t.text };
+        let at = egui::pos2(from, inner.top());
+        wall::one_line(&p, at, wide, &name, 13.5, lit);
         let small = egui::FontId::proportional(11.0);
         let mut x = from;
-        let y = inner.bottom() - 6.0;
+        let y = inner.bottom() - 6.5;
         for word in song.format.split("   ").take(4) {
             let g = p.layout_no_wrap(word.into(), small.clone(), dim);
             if x + g.size().x > from + wide {
@@ -178,7 +169,13 @@ impl App {
             p.galley(own, g, dim);
         }
         let end = widgets::fmt_clock(duration);
-        let end = p.text(inner.right_center(), right, end, hud::dots(16.0), dim);
+        let end = p.text(
+            inner.right_center(),
+            right,
+            end,
+            egui::FontId::proportional(12.0),
+            dim,
+        );
         let marks = widgets::Marks {
             ab: self.ab,
             pads: &self.pads,

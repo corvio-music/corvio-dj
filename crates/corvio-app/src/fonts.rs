@@ -123,15 +123,5 @@ pub fn install(ctx: &egui::Context, interface: &str, lyrics: &str) {
         }
         fonts.families.insert(family, list);
     }
-    let dots = include_bytes!("../assets/dots.ttf");
-    let tweak = FontTweak {
-        y_offset_factor: drop_to_centre(dots).unwrap_or(0.0),
-        ..Default::default()
-    };
-    let data = Arc::new(FontData::from_static(dots).tweak(tweak));
-    fonts.font_data.insert("dots".into(), data);
-    let mut list = base;
-    list.insert(0, "dots".into());
-    fonts.families.insert(FontFamily::Name("dots".into()), list);
     ctx.set_fonts(fonts);
 }

@@ -242,7 +242,14 @@ fn rows(heads: &[bool], width: f32) -> Vec<Rect> {
 }
 
 /// Text of one line in this width, with dots if there is more.
-fn one_line(p: &egui::Painter, at: egui::Pos2, wide: f32, text: &str, size: f32, ink: Color32) {
+pub(super) fn one_line(
+    p: &egui::Painter,
+    at: egui::Pos2,
+    wide: f32,
+    text: &str,
+    size: f32,
+    ink: Color32,
+) {
     let font = FontId::proportional(size);
     let mut job = egui::text::LayoutJob::simple_singleline(text.into(), font, ink);
     job.wrap = egui::text::TextWrapping::truncate_at_width(wide);

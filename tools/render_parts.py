@@ -1,4 +1,4 @@
-"""Models the hardware on the screens (keys, knobs, arm, plates) and renders it
+"""Models the hardware on the screens (knobs, faders, record player, shelf) and renders it
 with real light, so that nothing has to be faked with gradients.
 
     python tools/render_parts.py LIGHT.hdr WALNUT.jpg [part ...]
@@ -167,30 +167,6 @@ def shoot(name):
 
 # ---- the parts ------------------------------------------------------------------
 
-def ring():
-    """What a round key sits in: a chamfered collar with a dark gap."""
-    scene(224, 224, 2.12)
-    lathe([(1.0, 0), (1.0, .10), (.965, .16), (.90, .165), (.845, .06), (.84, -.3)],
-          stuff(.30, 1, .26, spun=.6))
-    lathe([(.85, -.25), (0.001, -.25)], stuff(.004, 0, .9))
-    shoot("ring")
-
-
-def cap(down):
-    """A dished cap of anodised metal."""
-    scene(224, 224, 2.12)
-    z = -.10 if down else .12
-    p = [(.80, z - .4), (.80, z), (.792, z + .03), (.775, z + .048), (.75, z + .052)]
-    p += [(.75 * k / 14, z + .052 - .075 * (1 - (k / 14) ** 2)) for k in range(13, 0, -1)]
-    p += [(.001, z - .023)]
-    # Seen through a collar, which throws its shadow on a pressed one.
-    hide = lathe([(1.0, 0), (1.0, .10), (.965, .16), (.90, .165), (.845, .06), (.84, -.3)],
-                 stuff(.3, 1, .3))
-    hide.is_holdout = True
-    lathe(p, stuff(.80, 1, .30, spun=.75))
-    shoot("cap_down" if down else "cap")
-
-
 def knob(name, frames, body, top, teeth, tall, mark):
     # `body` and `top` are made once the scene is there.
     """A knob in all its positions, from a low seat: 2.5D."""
@@ -229,40 +205,6 @@ def fader_cap():
         box((1.72, .035, .1), (0, y, .215), stuff(.10, 1, .4), .01)
     box((1.86, .045, .1), (0, 0, .28), stuff(1.0, 0, .4), .008)
     shoot("fader_cap")
-
-
-def key(down):
-    """A key cap for text: nine-sliced by the app, so its middle is plain."""
-    scene(96, 64, 3.0)
-    z = -.06 if down else .10
-    box((3.0, 2.0, .3), (0, 0, -.32), stuff(.006, 0, .8), .14)
-    box((2.90, 1.90, .4), (0, 0, z - .2), stuff(.42, 0, .42, bump=.05), .13)
-    shoot("key_down" if down else "key")
-
-
-def slab():
-    """The panel at the bottom: a bar of brushed metal."""
-    scene(512, 104, 5.12)
-    box((5.08, 1.0, .5), (0, 0, 0), stuff(.85, 1, .34, brush=(.35, 60, 1), bump=.10), .07)
-    shoot("slab")
-
-
-def glass():
-    """The frame of a display and the shade inside it; the middle is empty."""
-    scene(256, 128, 2.56)
-    m = stuff(.05, 0, .35)
-    w, h, b = 1.27, .63, .055
-    # A frame with a slope inwards.
-    v, f = [], []
-    for x, y, z in ((w, h, 0), (w, h, .05), (w - .012, h - .012, .062), (w - .03, h - .03, .055),
-                    (w - b, h - b, -.06)):
-        v += [(-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z)]
-    for i in range(4):
-        for k in range(4):
-            j = (k + 1) % 4
-            f.append((i * 4 + k, i * 4 + j, (i + 1) * 4 + j, (i + 1) * 4 + k))
-    put("frame", v, f, m, False)
-    shoot("glass")
 
 
 def arm():
@@ -349,14 +291,9 @@ def board():
 
 
 ALL = {
-    "ring": ring,
-    "cap": lambda: (cap(False), cap(True)),
     "knob": lambda: knob("knob", 46, dict(grey=.10, metal=0, rough=.42), dict(grey=.13, rough=.30, spun=.6), 30, .62, "line"),
     "volume": lambda: knob("volume", 46, dict(grey=.46, rough=.28), dict(grey=.50, rough=.27, spun=.85), 60, .74, "dot"),
     "fader": fader_cap,
-    "key": lambda: (key(False), key(True)),
-    "slab": slab,
-    "glass": glass,
     "arm": arm,
     "base": base,
     "platter": platter,
@@ -390,15 +327,6 @@ def main():
 
         with ThreadPoolExecutor(2) as pool:
             list(pool.map(go, only or ALL))
-        # Colours can only darken a picture, so what gets a bright one is made paler.
-        paler = (("cap", 1.7, .62), ("cap_down", 1.7, .62), ("key", 1.35, 1),
-                 ("key_down", 1.35, 1), ("slab", 1.3, .35))
-        for name, by, bend in paler:
-            if name.split("_")[0] in (only or ALL):
-                file = os.path.join(out, name + ".png")
-                *rgb, a = Image.open(file).split()
-                rgb = [c.point(lambda x: round(255 * min(1, x / 255 * by) ** bend)) for c in rgb]
-                Image.merge("RGBA", (*rgb, a)).save(file, optimize=True)
         for name in STRIP:
             files = sorted(f for f in os.listdir(tmp) if f.startswith(name))
             if files:

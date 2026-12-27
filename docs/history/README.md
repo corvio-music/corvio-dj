@@ -204,3 +204,13 @@ Two octaves, four sounds, four knobs, played with the mouse or the computer keyb
 Beside the lines to sing again.
 
 <a href="19-synth-nest.webp"><img src="19-synth-nest.webp" width="49%" alt="Best recordings in the nest, 27 December: nest"></a>
+
+## Sharp keys, 27 December
+
+The rendered keys were rough at 150% screen scaling and did not suit the panels. Keys, bars and displays are now drawn for the screen's own pixels, in the panel's material. The bar at the bottom has the normal font.
+
+<a href="20-sharp-player.webp"><img src="20-sharp-player.webp" width="49%" alt="Sharp keys: player"></a>
+<a href="20-sharp-settings.webp"><img src="20-sharp-settings.webp" width="49%" alt="Sharp keys: settings"></a>
+<a href="20-sharp-synth.webp"><img src="20-sharp-synth.webp" width="49%" alt="Sharp keys: synth"></a>
+<a href="20-sharp-cream.webp"><img src="20-sharp-cream.webp" width="49%" alt="Sharp keys: cream"></a>
+<a href="20-sharp-dusk.webp"><img src="20-sharp-dusk.webp" width="49%" alt="Sharp keys: dusk"></a>

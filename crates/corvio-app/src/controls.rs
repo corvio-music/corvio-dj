@@ -3,7 +3,6 @@
 
 use egui::{Align2, Color32, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2, Widget};
 
-use crate::parts::{self, Part};
 use crate::theme::{on, shade, th};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -136,23 +135,12 @@ impl Widget for Key {
             let (face, ink) = match (t.simple, lit, self.fill) {
                 // Plain to see: a switch that is on has another colour.
                 (true, true, None) => (t.lit, on(t.lit)),
+                (false, true, None) => (face, t.song),
                 _ => (face, ink),
             };
             let sunk = raised(ui, rect, face, down);
-            if let Some(on) = self.on.filter(|_| !t.simple) {
-                // A lamp along the bottom edge.
-                let x = rect.left() + 5.0..=rect.right() - 5.0;
-                let c = if on { t.lit } else { shade(face, -0.35) };
-                ui.painter()
-                    .hline(x, rect.bottom() - 3.0, Stroke::new(2.0, c));
-            }
             // The label moves with the face.
             let c = rect.center() + Vec2::new(0.0, sunk);
-            let c = if self.on.is_some() && !t.simple {
-                c - Vec2::new(0.0, 1.0)
-            } else {
-                c
-            };
             match (galley, self.icon) {
                 (Some(g), i) => {
                     let mut at = c - g.size() * 0.5;
@@ -196,34 +184,24 @@ pub fn raised(ui: &Ui, rect: Rect, face: Color32, down: bool) -> f32 {
         p.rect_filled(top.translate(Vec2::new(0.0, sunk)), round, face);
         return sunk - lip * 0.5;
     }
-    if t.bevel && t.corner <= 4 {
-        let (part, by) = match down {
-            true => (Part::KeyDown, -0.30),
-            false => (Part::Key, 0.0),
-        };
-        let tint = parts::over(shade(face, by), crate::hud::KEY);
-        // It stands in a dark gap, and its upper edge catches the light.
-        p.rect_filled(rect.translate(Vec2::new(0.0, 1.0)), 4.0, t.edge);
-        let own = rect.shrink(1.0);
-        p.add(parts::plate(p, part, own, 7.0, 0.55, tint));
-        let rim = shade(face, if down { -0.45 } else { 0.22 });
-        let x = own.left() + 3.0..=own.right() - 3.0;
-        p.hline(x, own.top() + 0.5, Stroke::new(1.0, rim));
+    if t.bevel {
+        p.add(crate::hud::block(
+            p,
+            rect.shrink(1.0),
+            t.corner + 2,
+            face,
+            down,
+        ));
         return if down { 1.0 } else { 0.0 };
     }
-    p.rect_filled(rect, t.corner, t.edge);
-    let inner = rect.shrink(1.0);
     let face = if down { shade(face, -0.28) } else { face };
-    p.rect_filled(inner, t.corner.saturating_sub(1), face);
-    let sunk = if down { 1.0 } else { 0.0 };
-    if !t.bevel {
-        return sunk;
+    p.rect_filled(rect, t.corner, t.edge);
+    p.rect_filled(rect.shrink(1.0), t.corner.saturating_sub(1), face);
+    if down {
+        1.0
+    } else {
+        0.0
     }
-    let inset = t.corner as f32 * 0.5;
-    let x = inner.left() + inset..=inner.right() - inset;
-    let rim = if down { -0.45 } else { 0.24 };
-    p.hline(x, inner.top() + 0.5, Stroke::new(1.0, shade(face, rim)));
-    sunk
 }
 
 pub fn symbol(ui: &Ui, icon: Icon, c: Pos2, size: f32, ink: Color32) {

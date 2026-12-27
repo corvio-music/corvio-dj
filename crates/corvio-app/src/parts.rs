@@ -1,8 +1,10 @@
-//! Pictures of real parts: keys, knobs, plates, the arm of the record player.
+//! Pictures of real parts: knobs, faders, the record player, the shelf.
 //! `tools/render_parts.py` makes them in grey; the theme's colours are laid
 //! over them here.
 
 use egui::{pos2, vec2, Color32, Mesh, Painter, Pos2, Rect, Shape, TextureHandle, Vec2};
+
+use std::sync::Arc;
 
 use crate::theme::th;
 
@@ -20,9 +22,8 @@ macro_rules! parts {
     };
 }
 parts! {
-    Ring "ring" Cap "cap" CapDown "cap_down" Knob "knob" Volume "volume"
-    Fader "fader_cap" Key "key" KeyDown "key_down" Slab "slab" Glass "glass"
-    Arm "arm" Base "base" Platter "platter" Spine "spine" Board "board"
+    Knob "knob" Volume "volume" Fader "fader_cap" Arm "arm" Base "base"
+    Platter "platter" Spine "spine" Board "board"
 }
 
 /// Knobs come in this many positions, eight in a row.
@@ -51,13 +52,58 @@ pub fn draw(p: &Painter, part: Part, r: Rect, tint: Color32) {
     p.image(picture(p, part).id(), r, ALL_OF_IT, tint);
 }
 
-/// A knob turned so far, from 0 to 1.
+/// A knob turned so far, from 0 to 1. The picture is made smaller once for each
+/// size and position, to the pixels of this screen: the graphics card alone
+/// leaves the edge ragged.
 pub fn turned_to(p: &Painter, part: Part, r: Rect, far: f32, tint: Color32) {
-    let k = (far.clamp(0.0, 1.0) * (TURNS - 1) as f32).round() as usize;
-    let one = vec2(1.0 / 8.0, 1.0 / TURNS.div_ceil(8) as f32);
-    let at = pos2((k % 8) as f32 * one.x, (k / 8) as f32 * one.y);
-    let uv = Rect::from_min_size(at, one);
-    p.image(picture(p, part).id(), r, uv, tint);
+    let k = (far.clamp(0.0, 1.0) * (TURNS - 1) as f32).round() as u32;
+    let dots = p.ctx().pixels_per_point();
+    let side = (r.width() * dots).round().max(1.0) as u32;
+    let at = Rect::from_min_size(
+        (r.min * dots).round() / dots,
+        Vec2::splat(side as f32 / dots),
+    );
+    let id = egui::Id::new(("knob", part, k, side));
+    let made = p.ctx().data(|d| d.get_temp::<TextureHandle>(id));
+    let t = made.unwrap_or_else(|| {
+        let t = one_turn(p, part, k, side);
+        p.ctx().data_mut(|d| d.insert_temp(id, t.clone()));
+        t
+    });
+    p.image(t.id(), at, ALL_OF_IT, tint);
+}
+
+fn one_turn(p: &Painter, part: Part, k: u32, side: u32) -> TextureHandle {
+    // The sheet is unpacked once.
+    let id = egui::Id::new(("sheet", part));
+    let sheet = p.ctx().data(|d| d.get_temp::<Arc<image::RgbaImage>>(id));
+    let sheet = sheet.unwrap_or_else(|| {
+        let mut pic = image::load_from_memory(file(part))
+            .expect("built in")
+            .to_rgba8();
+        for px in pic.pixels_mut() {
+            // Or the colour of what cannot be seen comes into the edge.
+            let a = px.0[3] as u16;
+            (0..3).for_each(|i| px.0[i] = (px.0[i] as u16 * a / 255) as u8);
+        }
+        let pic = Arc::new(pic);
+        p.ctx().data_mut(|d| d.insert_temp(id, pic.clone()));
+        pic
+    });
+    let one = sheet.width() / 8;
+    let cell = image::imageops::crop_imm(&*sheet, k % 8 * one, k / 8 * one, one, one).to_image();
+    let how = image::imageops::FilterType::CatmullRom;
+    let small = image::imageops::resize(&cell, side, side, how);
+    let px = small.pixels().map(|c| {
+        let [r, g, b, a] = c.0;
+        Color32::from_rgba_premultiplied(r.min(a), g.min(a), b.min(a), a)
+    });
+    let pic = egui::ColorImage {
+        size: [side as usize; 2],
+        pixels: px.collect(),
+    };
+    p.ctx()
+        .load_texture("knob", pic, egui::TextureOptions::LINEAR)
 }
 
 /// A plate of any size: its corners stay as they are, `edge` points wide, and
