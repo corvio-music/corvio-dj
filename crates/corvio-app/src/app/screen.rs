@@ -8,6 +8,7 @@ use crate::controls::title_keys;
 use crate::widgets::Touch;
 use corvio_core::practice::coach::note_name;
 use corvio_core::practice::harmony::{self, Part};
+use corvio_core::practice::session::SPEEDS;
 use corvio_core::practice::take::Point;
 
 const NO_MIC: &str = "No signal from the microphone. Windows Settings > Privacy > Microphone";
@@ -54,6 +55,15 @@ fn number(s: f32, pass: f64) -> RichText {
     RichText::new(format!("{s:.0}"))
         .size(32.0)
         .color(score_color(s, pass))
+}
+
+/// What a line is learned at, in percent. True if it was changed.
+pub(super) fn speed_keys(ui: &mut egui::Ui, now: &mut f64) -> bool {
+    let mut changed = false;
+    for s in SPEEDS.iter().rev().map(|s| s * 100.0) {
+        changed |= ui.pick(now, s, format!("{s:.0}%")).changed();
+    }
+    changed
 }
 
 impl App {
@@ -869,6 +879,8 @@ impl App {
         if let Some(p) = &self.practice {
             let level = p.mic_level();
             let mut skip = false;
+            let mut speed = p.session.speed() * 100.0;
+            let mut other = false;
             section(
                 ui,
                 "Practice",
@@ -878,11 +890,17 @@ impl App {
                         let size = Vec2::new(90.0, 32.0);
                         skip = ui.add(Key::new("Skip line").min_size(size)).clicked();
                         ui.add_space(8.0);
+                        ui.label(RichText::new("Speed").weak());
+                        other = speed_keys(ui, &mut speed);
+                        ui.add_space(8.0);
                         ui.label(RichText::new("Voice").weak());
                         widgets::meter(ui, level * 3.0, Vec2::new(200.0, 12.0));
                     });
                 },
             );
+            if let (true, Some(p), Some(e)) = (other, &mut self.practice, &mut self.engine) {
+                p.set_speed(speed / 100.0, e);
+            }
             if skip {
                 if let (Some(p), Some(e)) = (&mut self.practice, &mut self.engine) {
                     let r = p.skip(e);
@@ -950,6 +968,9 @@ impl App {
             }
             self.build_up_key(ui, size);
             ui.add_space(10.0);
+            ui.label(RichText::new("Speed").weak());
+            speed_keys(ui, &mut self.set.first_speed);
+            ui.add_space(10.0);
             ui.switch(&mut self.set.auto_next, "Auto-next")
                 .on_hover_text("A pass goes on to the next line");
             ui.add_space(10.0);
@@ -985,14 +1006,6 @@ impl App {
                     ui.pick(o, PracticeOrder::Chunks(4), "In fours");
                 });
                 ui.end_row();
-                ui.label(RichText::new("First speed").weak());
-                ui.horizontal(|ui| {
-                    ui.pick(&mut self.set.slow_first, false, "100%");
-                    ui.pick(&mut self.set.slow_first, true, "50%");
-                });
-                if !wide {
-                    ui.end_row();
-                }
                 ui.label(RichText::new("Pass score").weak());
                 ui.horizontal(|ui| {
                     let shown = format!("{:.0}", self.set.pass_score);

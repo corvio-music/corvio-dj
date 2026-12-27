@@ -221,3 +221,10 @@ A loop can be kept with the song under a name. It starts at 60%; the player's ow
 
 <a href="21-parts-player.webp"><img src="21-parts-player.webp" width="49%" alt="Tricky parts: player"></a>
 <a href="21-parts-dusk.webp"><img src="21-parts-dusk.webp" width="49%" alt="Tricky parts: dusk"></a>
+
+## Speed in Learn, 27 December
+
+100, 75 or 50%, before a line and in the middle of it.
+
+<a href="22-learn-speed-before.webp"><img src="22-learn-speed-before.webp" width="49%" alt="Speed in Learn: before"></a>
+<a href="22-learn-speed-singing.webp"><img src="22-learn-speed-singing.webp" width="49%" alt="Speed in Learn: singing"></a>

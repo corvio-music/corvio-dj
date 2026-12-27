@@ -695,7 +695,9 @@ impl App {
                 num(ui, "Pass score", &mut s.pass_score, 30.0..=95.0, 1.0, "");
                 let tries = "Misses before it slows down";
                 num(ui, tries, &mut s.tries, 1.0..=20.0, 1.0, "");
-                yes(ui, "Start slow", &mut s.slow_first);
+                row(ui, "First speed in Learn", |ui| {
+                    super::screen::speed_keys(ui, &mut s.first_speed);
+                });
                 yes(ui, "Next line after a pass", &mut s.auto_next);
                 yes(ui, "Singer silent in learned lines", &mut s.leave_known);
             }

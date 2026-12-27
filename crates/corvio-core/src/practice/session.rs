@@ -19,6 +19,9 @@ use super::plan::{units, PracticeOrder, Unit};
 /// coming.
 const LEAD_IN_SECS: f64 = 2.0;
 
+/// What a line can be learned at, slowest first.
+pub const SPEEDS: [f64; 3] = [0.5, 0.75, 1.0];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Turn {
     /// Sing over the backing, with a lead-in.
@@ -34,8 +37,8 @@ pub struct PracticeConfig {
     pub order: PracticeOrder,
     /// Speeds to fall back on, ascending. Full speed is always among them.
     pub speeds: Vec<f64>,
-    /// Start at the slowest speed instead of the full one.
-    pub slow_first: bool,
+    /// The speed every line begins at: the nearest of `speeds`.
+    pub first: f64,
     pub pass_score: f32,
     /// Misses in a row before it slows down.
     pub misses: u32,
@@ -47,8 +50,8 @@ impl Default for PracticeConfig {
             focus: Focus::Tune,
             turn: Turn::Over,
             order: PracticeOrder::Sequential,
-            speeds: vec![0.5, 0.75, 1.0],
-            slow_first: false,
+            speeds: SPEEDS.to_vec(),
+            first: 1.0,
             pass_score: 65.0,
             misses: 3,
         }
@@ -119,6 +122,8 @@ pub struct Session {
     /// Misses in a row at this speed.
     misses: u32,
     attempts: u32,
+    /// Tries before the speed was last chosen by hand.
+    before: u32,
     best: f32,
     stage: Stage,
     pub results: Vec<UnitResult>,
@@ -152,6 +157,7 @@ impl Session {
             pace: 0,
             misses: 0,
             attempts: 0,
+            before: 0,
             best: 0.0,
             stage: Stage::ListenOriginal,
             results: Vec::new(),
@@ -189,6 +195,24 @@ impl Session {
         self.cfg.speeds.len() - 1
     }
 
+    fn nearest(&self, speed: f64) -> usize {
+        let far = |i: &usize| (self.cfg.speeds[*i] - speed).abs();
+        let all = 0..self.cfg.speeds.len();
+        all.min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(0)
+    }
+
+    /// Go on with this line at another speed: hear it, then sing. Misses and
+    /// passes change the speed from there.
+    pub fn set_speed(&mut self, speed: f64) -> Action {
+        if self.stage == Stage::Finished {
+            return Action::Finished;
+        }
+        self.pace = self.nearest(speed);
+        self.misses = 0;
+        self.before = self.attempts;
+        self.listen()
+    }
+
     pub fn start(&mut self) -> Action {
         self.begin_unit()
     }
@@ -198,9 +222,10 @@ impl Session {
             self.stage = Stage::Finished;
             return Action::Finished;
         }
-        self.pace = if self.cfg.slow_first { 0 } else { self.top() };
+        self.pace = self.nearest(self.cfg.first);
         self.misses = 0;
         self.attempts = 0;
+        self.before = 0;
         self.best = 0.0;
         self.stage = Stage::ListenOriginal;
         self.play(1.0)
@@ -294,7 +319,7 @@ impl Session {
         }
         self.misses += 1;
         // Enough for today: once through every speed and back up again.
-        let enough = self.cfg.misses * (self.cfg.speeds.len() as u32 + 1);
+        let enough = self.before + self.cfg.misses * (self.cfg.speeds.len() as u32 + 1);
         if self.misses < self.cfg.misses {
             if self.attempts >= enough {
                 return self.next_unit(false);
@@ -395,6 +420,59 @@ mod tests {
     }
 
     #[test]
+    fn a_chosen_speed_is_where_it_goes_on_from() {
+        for focus in [Focus::Timing, Focus::Tune] {
+            for (i, speed) in SPEEDS.into_iter().enumerate() {
+                // Chosen beforehand, for every line.
+                let cfg = PracticeConfig {
+                    focus,
+                    first: speed,
+                    ..Default::default()
+                };
+                let mut s = session(cfg, (0, 1));
+                assert_eq!(s.speed(), speed);
+                // Chosen in the middle of a try, for this line.
+                let mut s2 = session(
+                    PracticeConfig {
+                        focus,
+                        ..Default::default()
+                    },
+                    (0, 1),
+                );
+                sing(&mut s2, 0.0);
+                let heard = s2.set_speed(speed);
+                assert!(
+                    matches!(heard, Action::Play { start, speed: v, .. } if (start, v) == (0.0, speed))
+                );
+                for s in [&mut s, &mut s2] {
+                    let faster = SPEEDS.get(i + 1).copied();
+                    sing(s, 90.0);
+                    let at = (s.current_unit(), s.speed());
+                    match faster {
+                        Some(f) => assert_eq!(at, (Some((0, 0)), f)),
+                        None => assert_eq!(at.0, Some((1, 1))),
+                    }
+                }
+                // Three misses are slower again, and at the slowest the end.
+                let mut s = session(
+                    PracticeConfig {
+                        focus,
+                        ..Default::default()
+                    },
+                    (0, 1),
+                );
+                s.set_speed(speed);
+                (0..3).for_each(|_| drop(sing(&mut s, 0.0)));
+                match i.checked_sub(1) {
+                    Some(k) => assert_eq!((s.current_unit(), s.speed()), (Some((0, 0)), SPEEDS[k])),
+                    // The next line begins at the first speed again.
+                    None => assert_eq!((s.current_unit(), s.speed()), (Some((1, 1)), 1.0)),
+                }
+            }
+        }
+    }
+
+    #[test]
     fn passes_over_lines_without_words() {
         let spans = vec![(0.0, 2.0), (2.0, 2.0), (4.0, 6.0)];
         let mut s = Session::new(PracticeConfig::default(), spans, (0, 2));
@@ -407,7 +485,7 @@ mod tests {
     fn can_start_slow_and_repeat_in_silence() {
         let cfg = PracticeConfig {
             turn: Turn::After,
-            slow_first: true,
+            first: 0.5,
             speeds: vec![0.5],
             ..Default::default()
         };

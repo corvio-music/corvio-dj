@@ -4,6 +4,13 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### 100, 75 or 50% in Learn
+- **Why:** the owner wants to slow a line down to 75% and 50%. There was only "First speed" with 100 and 50%, hidden under Options, and no way to change it during a line.
+- **What:** three speed keys in the Practice panel, for Timing and Tune. Before a line they say what every line begins at; while singing they start this line again at that speed, and the lit key shows the present one. Three misses and a pass change the speed from there. Settings has the same keys in place of "Start slow", and whoever had that on begins at 50%.
+- **Fault found and mended:** Tune compared the length of the singing with the line at full speed. At 50% a whole line lost points for being twice too long, and little more than a third of it counted as all of it.
+- **Checked:** a core test for each speed and what follows it, in both exercises; one for the score at each speed; the old setting. 135 core and 58 app tests pass. A session with the demo song as the microphone went from 75 to 50% in the middle of a line.
+- **Not tested:** with a real microphone. The knob "Speed" at the bottom is that of the player and stays apart; it cannot be used during a line.
+
 ### Everything a band may need, in one list
 - **Why:** the owner wants all that SheetScroll does in Corvio: Band, and a full list of needs, ways to connect and what other apps do.
 - **What:** [BAND_FEATURES.md](BAND_FEATURES.md): each need with who has it, whether it belongs to Corvio or Band, and one of six steps. Sheet music is decided, as step 3; the first version stays small.

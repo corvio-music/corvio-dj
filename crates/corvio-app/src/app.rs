@@ -1442,7 +1442,7 @@ impl App {
             focus: self.exercise(),
             turn: self.turn,
             order: self.practice_order,
-            slow_first: self.set.slow_first,
+            first: self.set.first_speed / 100.0,
             pass_score: self.set.pass_score as f32,
             misses: self.set.tries as u32,
             ..Default::default()

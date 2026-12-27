@@ -61,17 +61,18 @@ fn fold_octaves(curve: &mut [Option<f32>]) {
 }
 
 pub fn score_attempt(reference: &[f32], ref_sr: u32, user: &[f32], user_sr: u32) -> AttemptScore {
-    score_attempt_transposed(reference, ref_sr, user, user_sr, 0.0)
+    score_attempt_at(reference, ref_sr, user, user_sr, 0.0, 1.0)
 }
 
-/// As `score_attempt`, for when playback is transposed by `semitones`: the
-/// user is singing along with the shifted key, so the reference moves too.
-pub fn score_attempt_transposed(
+/// As `score_attempt`, for a song played `semitones` higher and at `speed`:
+/// the reference moves too, and all of a slow line takes longer to sing.
+pub fn score_attempt_at(
     reference: &[f32],
     ref_sr: u32,
     user: &[f32],
     user_sr: u32,
     semitones: f32,
+    speed: f32,
 ) -> AttemptScore {
     // A full mix is far less periodic than a solo voice, so YIN needs a looser
     // aperiodicity threshold on the reference to find the sung melody at all.
@@ -97,8 +98,9 @@ pub fn score_attempt_transposed(
         ..Default::default()
     };
 
-    let (rv, uv) = (rt.voiced_secs(), ut.voiced_secs());
-    if uv < 0.25 {
+    // In seconds of the song.
+    let (rv, uv) = (rt.voiced_secs(), ut.voiced_secs() * speed);
+    if ut.voiced_secs() < 0.25 {
         out.message = "No voice heard".into();
         return out;
     }
@@ -181,6 +183,20 @@ mod tests {
         assert_eq!(s.octave_shift, 1);
         assert!(s.pitch > 90.0, "pitch {}", s.pitch);
         assert!(s.total > 75.0, "total {}", s.total);
+    }
+
+    #[test]
+    fn a_slow_line_is_judged_by_its_own_length() {
+        let sr = 44100;
+        let notes = [(440.0, 0.4), (494.0, 0.4), (554.0, 0.4)];
+        let reference = melody(&notes, sr);
+        for speed in crate::practice::session::SPEEDS.map(|s| s as f32) {
+            let slow = notes.map(|(hz, secs)| (hz, secs / speed));
+            let whole = score_attempt_at(&reference, sr, &melody(&slow, sr), sr, 0.0, speed);
+            assert_eq!(whole.coverage, 100.0, "at {speed}");
+            let part = score_attempt_at(&reference, sr, &melody(&slow[..1], sr), sr, 0.0, speed);
+            assert!(part.coverage < 60.0, "{} at {speed}", part.coverage);
+        }
     }
 
     #[test]

@@ -84,7 +84,8 @@ pub struct Settings {
     /// In Karaoke the singer is silent in lines that were learned.
     pub leave_known: bool,
     /// Start each line at the slowest speed.
-    pub slow_first: bool,
+    /// What a line in Learn begins at, in percent.
+    pub first_speed: f64,
     pub pass_score: f64,
     pub tries: f64,
     // Lyrics
@@ -157,7 +158,7 @@ impl Default for Settings {
             voice_high: 0.0,
             auto_next: true,
             leave_known: false,
-            slow_first: false,
+            first_speed: 100.0,
             pass_score: 65.0,
             tries: 3.0,
             auto_lyrics: true,
@@ -234,7 +235,7 @@ impl Settings {
             ("voice_high", Num(&mut self.voice_high, 0.0, 96.0)),
             ("auto_next", Yes(&mut self.auto_next)),
             ("leave_known", Yes(&mut self.leave_known)),
-            ("slow_first", Yes(&mut self.slow_first)),
+            ("first_speed", Num(&mut self.first_speed, 50.0, 100.0)),
             ("pass_score", Num(&mut self.pass_score, 30.0, 95.0)),
             ("tries", Num(&mut self.tries, 1.0, 20.0)),
             ("auto_lyrics_online", Yes(&mut self.auto_lyrics)),
@@ -254,6 +255,13 @@ impl Settings {
 
     pub fn load(store: &Store) -> Self {
         let mut s = Self::default();
+        // It was only slow or not before.
+        if store
+            .setting("slow_first")
+            .is_ok_and(|v| v.as_deref() == Some("1"))
+        {
+            s.first_speed = 50.0;
+        }
         for (key, field) in s.fields() {
             let Ok(Some(v)) = store.setting(key) else {
                 continue;
@@ -301,6 +309,10 @@ mod tests {
         (s.theme, s.crovious, s.voice_delay) = ("Dusk".into(), false, -0.12);
         s.save(&mut saved, &st);
         assert_eq!(saved, s);
+        assert_eq!(Settings::load(&st), s);
+        st.set_setting("slow_first", "1").unwrap();
+        assert_eq!(Settings::load(&st).first_speed, 50.0);
+        st.set_setting("first_speed", "100").unwrap();
         assert_eq!(Settings::load(&st), s);
         st.set_setting("fps", "0").unwrap();
         st.set_setting("text_size", "NaN").unwrap();

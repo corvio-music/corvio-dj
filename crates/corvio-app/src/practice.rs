@@ -11,7 +11,7 @@ use corvio_core::audio::input::Recorder;
 use corvio_core::dsp::vad::{Vad, VadConfig, VadEvent};
 use corvio_core::practice::coach::{self, Focus, WordTick};
 use corvio_core::practice::plan::Unit;
-use corvio_core::practice::score::{score_attempt_transposed, AttemptScore};
+use corvio_core::practice::score::{score_attempt_at, AttemptScore};
 use corvio_core::practice::session::{Action, Event, PracticeConfig, Session, Stage, UnitResult};
 use corvio_core::practice::take::LivePitch;
 
@@ -236,12 +236,13 @@ impl Practice {
                         let b = ((end * guide_sr as f64) as usize).clamp(a, guide.len());
                         // Drop the lead-in, but keep a slightly early start.
                         let skip = ((lead - 0.25).max(0.0) * user_sr as f64) as usize;
-                        score_attempt_transposed(
+                        score_attempt_at(
                             &guide[a..b],
                             guide_sr,
                             &user[skip.min(user.len())..],
                             user_sr,
                             transpose,
+                            speed as f32,
                         )
                     } else {
                         coach::score_step(&words, &user, user_sr, lead, speed)
@@ -278,6 +279,13 @@ impl Practice {
         let next = self.session.skip();
         self.apply(next, engine);
         self.session.results[before..].to_vec()
+    }
+
+    /// This line at another speed, from its beginning.
+    pub fn set_speed(&mut self, speed: f64, engine: &mut Engine) {
+        engine.send(Command::Pause);
+        let next = self.session.set_speed(speed);
+        self.apply(next, engine);
     }
 
     pub fn stop(&mut self, engine: &mut Engine) {
