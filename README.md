@@ -6,7 +6,7 @@ Learn to sing the songs you already own. Play one, sing over it, watch your pitc
 
 ![Recording along to the demo song](docs/screenshot.png)
 
-It's a Windows app for your own audio files. It works offline and needs no AI. **It's an early alpha**, so expect rough edges.
+It's a Windows app for your own audio files. It works offline and needs no AI. **This is the first release**, and it's still early, so expect rough edges.
 
 ## Get it
 

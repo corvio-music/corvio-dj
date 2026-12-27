@@ -4,6 +4,13 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Released 0.1.0, the first release
+- **What:** the version is 0.1.0, no longer an alpha. One file, `Corvio.exe`, and the same in a zip with the licences. The three alphas stay up.
+- **Why:** the owner asked for the present state as the first release, before anything else is changed.
+- **Known when released:** the turning record is not smooth, and small covers have rough edges.
+- **Checked:** 136 core and 61 app tests pass. `a_loop_gets_faster_each_time_round` failed once while a release build used every core, then passed in every later run; it depends on the playing position. No real microphone or speakers.
+- **Went wrong:** the first build was made without the release flags, so it needed Microsoft's runtime and held folder paths. It was not published. The command is now in `CLAUDE.md`.
+
 ### Processor use, measured again after a restart
 - **Result:** a song opened from cold uses 135% of a core for 2 s and 45% for the next 2, then 5 to 8% while it plays, and about 5% paused. Hidden desktop, Player screen.
 - **Why the start is busy:** that is when the song is read and its words, tune and harmony are found, once per opening. The high figure measured before the restart came from a test program that had hung.

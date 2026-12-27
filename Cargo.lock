@@ -883,7 +883,7 @@ dependencies = [
 
 [[package]]
 name = "corvio-app"
-version = "0.1.0-alpha.3"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "corvio-core",
@@ -899,7 +899,7 @@ dependencies = [
 
 [[package]]
 name = "corvio-core"
-version = "0.1.0-alpha.3"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "cpal",
