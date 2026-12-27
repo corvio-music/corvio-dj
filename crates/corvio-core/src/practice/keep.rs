@@ -23,6 +23,9 @@ pub struct Kept {
     pub name: String,
     pub volume: f32,
     pub mute: bool,
+    /// Average of its lines, 0..100, once it was scored. Not read back: it is
+    /// worked out anew when the voice is shown.
+    pub score: Option<f32>,
 }
 
 /// A name no other recording has.

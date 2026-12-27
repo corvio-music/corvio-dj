@@ -104,6 +104,8 @@ enum Shelved {
     /// A pinned album.
     Album(usize),
     Line(usize),
+    /// A recording in the nest.
+    Best(usize),
     Open,
     Folder,
     Demo,
@@ -398,6 +400,14 @@ impl App {
                 self.go_way(Way::Learn);
                 self.practise_line(&song, line);
             }
+            Some(Shelved::Best(i)) => {
+                let song = &self.best[i].0;
+                let (id, path) = (song.id, PathBuf::from(&song.path));
+                self.go_way(Way::Along);
+                if self.song.as_ref().and_then(|s| s.id) != Some(id) {
+                    self.open_song(path);
+                }
+            }
             Some(Shelved::Folder) => self.add_folder(),
             Some(k @ (Shelved::Open | Shelved::Demo)) => {
                 match k {
@@ -547,14 +557,16 @@ impl App {
         // From the right.
         let mut x = r.right() - 6.0;
         let lines = self.due_lines.iter().filter(|d| !d.text.is_empty()).count();
-        if lines > 0 {
+        if lines + self.best.len() > 0 {
             let wide = 104.0;
             x -= wide;
             let at = Rect::from_min_max(pos2(x, top - 46.0), pos2(x + wide, top));
-            if let Some(i) = self.nest(ui, at, lines) {
-                took = Some(Shelved::Line(i));
-            }
-            label(x, wide, "Nest", &library::count(lines, "line"));
+            took = self.nest(ui, at, lines);
+            let what = match lines {
+                0 => library::count(self.best.len(), "recording"),
+                n => library::count(n, "line"),
+            };
+            label(x, wide, "Nest", &what);
             x -= 14.0;
         }
         if self.set.crovious {
@@ -687,8 +699,9 @@ impl App {
         all.into_iter().find(|i| !lately(i))
     }
 
-    /// Lines to sing again lie in it like things a crow has found.
-    fn nest(&mut self, ui: &mut egui::Ui, r: Rect, lines: usize) -> Option<usize> {
+    /// Lines to sing again and the best recordings lie in it like things a
+    /// crow has found.
+    fn nest(&mut self, ui: &mut egui::Ui, r: Rect, lines: usize) -> Option<Shelved> {
         let t = th();
         let id = ui.id().with("nest");
         let resp = ui.interact(r, id, egui::Sense::click());
@@ -703,12 +716,14 @@ impl App {
             seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             (seed >> 16) as f32 / 65_536.0
         };
-        let shown = lines.min(7);
+        let best = self.best.len().min(3);
+        let shown = best + lines.min(7 - best);
         for k in 0..shown {
             let u = (k as f32 + 0.5) / shown as f32 * 2.0 - 1.0;
             let at = c + vec2(u * 30.0, -20.0 - 5.0 * (1.0 - u * u) - 3.0 * any());
-            let ink = if near { shade(t.song, 0.25) } else { t.song };
-            p.circle_filled(at, 6.5, shade(t.song, -0.35));
+            let c = if k < best { t.you } else { t.song };
+            let ink = if near { shade(c, 0.25) } else { c };
+            p.circle_filled(at, 6.5, shade(c, -0.35));
             p.circle_filled(at - vec2(0.5, 1.0), 5.5, ink);
             p.circle_filled(at - vec2(2.0, 2.8), 1.6, shade(ink, 0.6));
         }
@@ -744,7 +759,16 @@ impl App {
             let all = self.due_lines.iter().enumerate();
             for (i, d) in all.filter(|d| !d.1.text.is_empty()).take(10) {
                 if widgets::row(ui, &d.text, &d.song.title, false).clicked() {
-                    took = Some(i);
+                    took = Some(Shelved::Line(i));
+                }
+            }
+            if !self.best.is_empty() {
+                ui.label(RichText::new("Best recordings").weak());
+            }
+            for (i, (song, score)) in self.best.iter().enumerate() {
+                let score = format!("{score:.0}%");
+                if widgets::row(ui, &song.title, &score, false).clicked() {
+                    took = Some(Shelved::Best(i));
                 }
             }
         });
@@ -1036,12 +1060,36 @@ mod tests {
             let id = app.song.as_ref().unwrap().id.unwrap();
             let st = app.store.as_ref().unwrap();
             st.record_line_result(id, 1, 20.0, 0).unwrap();
+            let voice = corvio_core::practice::keep::Kept {
+                file: "a.wav".into(),
+                start: 0.0,
+                end: 9.0,
+                speed: 1.0,
+                key: 0,
+                shift: 0.0,
+                delay: 0.0,
+                part: Default::default(),
+                name: "Lead".into(),
+                volume: 1.0,
+                mute: false,
+                score: Some(87.0),
+            };
+            st.set_voices(id, &[voice], &[], &[]).unwrap();
         }
         look.run("click:Player;click:Library;wait:0.2;click:Nest;wait:0.2;shot:nest;click:Slowly line by line;wait:0.2");
         let state = look.app.state();
         let app = state.app();
         assert!(app.tab == Tab::Practice && app.way == Way::Learn);
         assert_eq!(app.selected, Some(1));
+        drop(app);
+        // The setting that hides him leaves the nest.
+        state.app().set.crovious = false;
+        look.run("click:Library;wait:0.2");
+        assert!(!look.shows("Crovious"));
+        look.run("click:Nest;wait:0.2;click:Line by Line;wait:0.2");
+        let state = look.app.state();
+        let app = state.app();
+        assert!(app.tab == Tab::Practice && app.way == Way::Along);
     }
 
     #[test]

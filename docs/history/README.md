@@ -198,3 +198,9 @@ Two octaves, four sounds, four knobs, played with the mouse or the computer keyb
 
 <a href="19-synth-synth.webp"><img src="19-synth-synth.webp" width="49%" alt="A synth, and Crovious sings, 27 December: synth"></a>
 <a href="19-synth-warm-up.webp"><img src="19-synth-warm-up.webp" width="49%" alt="A synth, and Crovious sings, 27 December: warm-up"></a>
+
+## Best recordings in the nest, 27 December, 27 December
+
+Beside the lines to sing again.
+
+<a href="19-synth-nest.webp"><img src="19-synth-nest.webp" width="49%" alt="Best recordings in the nest, 27 December: nest"></a>

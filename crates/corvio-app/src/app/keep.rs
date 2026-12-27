@@ -320,6 +320,7 @@ impl Worker {
                 name: "Recovered".into(),
                 volume: 1.0,
                 mute: false,
+                score: None,
             };
             let mut all: Vec<Kept> = rows.iter().chain(&found).cloned().collect();
             all.push(k.clone());
@@ -365,6 +366,8 @@ fn kept(f: &Finished) -> Kept {
         name: f.name.clone(),
         volume: f.volume,
         mute: f.mute,
+        score: (!f.lines.is_empty())
+            .then(|| f.lines.iter().map(|l| l.score).sum::<f32>() / f.lines.len() as f32),
     }
 }
 
@@ -743,6 +746,7 @@ mod tests {
                 name: name.into(),
                 volume: 1.0,
                 mute: false,
+                score: None,
             };
             finished((k, (Arc::new(vec![0.2; 40_000]), 8000)))
         };
@@ -830,6 +834,7 @@ mod tests {
             name: "One".into(),
             volume: 1.0,
             mute: false,
+            score: None,
         };
         let voices = vec![(k.clone(), (Arc::new(vec![0.1; 100]), 8000))];
         let save = |voices| Save {

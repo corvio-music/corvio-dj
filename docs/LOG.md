@@ -4,6 +4,14 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### The best recordings lie in the nest
+- **Why:** planned in 6c.3: the nest holds what you missed and what went well.
+- **What:** a recording's score, the average of its lines, is now kept with it. The nest lists the best recording of five songs; a click opens the song in Karaoke, where the recording is.
+- **Older recordings** get a score the next time their song is opened in Karaoke; they were scored each time but the result was not kept.
+- **Crovious hidden:** the nest, Warm-up's plain tone and the synth work without him.
+- **Checked:** one test of the list, with a voice taken away and one saved again before it is scored; one that clicks through the nest with him and without him.
+- **Not tested:** with real recordings.
+
 ### A synth, and Crovious sings
 - **Why:** planned in 6c.3; the owner chose his smooth voice with a caw in between.
 - **What:** a synth of eight voices in the audio engine (`dsp/synth.rs`): keys, organ, strings and Crovious, with tone, attack, release and echo. It replaces the single struck note used until now. Its small window opens from the menu and from Warm-up. Hum up to 30 seconds and the tune is played back on the keys.

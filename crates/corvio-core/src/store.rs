@@ -152,7 +152,8 @@ CREATE TABLE IF NOT EXISTS voices (
     name    TEXT NOT NULL,
     volume  REAL NOT NULL,
     mute    INTEGER NOT NULL,
-    gone_at INTEGER
+    gone_at INTEGER,
+    score   REAL
 );
 CREATE INDEX IF NOT EXISTS voices_song ON voices(song_id, place);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -184,6 +185,7 @@ fn kept(r: &rusqlite::Row) -> rusqlite::Result<Kept> {
         name: r.get(8)?,
         volume: r.get(9)?,
         mute: r.get(10)?,
+        score: None,
     })
 }
 
@@ -269,6 +271,9 @@ impl Store {
         }
         if conn.prepare("SELECT words FROM lamps LIMIT 0").is_err() {
             conn.execute_batch("ALTER TABLE lamps ADD COLUMN words INTEGER NOT NULL DEFAULT 0")?;
+        }
+        if conn.prepare("SELECT score FROM voices LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE voices ADD COLUMN score REAL")?;
         }
         Ok(Self { conn })
     }
@@ -533,10 +538,11 @@ impl Store {
         for (place, v) in voices.iter().enumerate() {
             self.conn.execute(
                 "INSERT INTO voices (file, song_id, place, start, stop, speed, pitch,
-                 shift, delay, part, name, volume, mute)
-                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)
+                 shift, delay, part, name, volume, mute, score)
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)
                  ON CONFLICT(file) DO UPDATE SET place = ?3, start = ?4, stop = ?5, speed = ?6,
-                 pitch = ?7, shift = ?8, delay = ?9, part = ?10, name = ?11, volume = ?12, mute = ?13",
+                 pitch = ?7, shift = ?8, delay = ?9, part = ?10, name = ?11, volume = ?12, mute = ?13,
+                 score = COALESCE(?14, score)",
                 params![
                     v.file,
                     id,
@@ -550,12 +556,27 @@ impl Store {
                     v.part as i64,
                     v.name,
                     v.volume,
-                    v.mute
+                    v.mute,
+                    v.score
                 ],
             )?;
         }
         tx.commit()?;
         Ok(())
+    }
+
+    /// The best recording of each song, the best first, with its score.
+    pub fn best_voices(&self, limit: usize) -> Result<Vec<(SongRow, f32)>> {
+        let mut ask = self.conn.prepare(
+            "SELECT s.id, s.title, s.artist, s.path, s.duration, MAX(v.score) AS best
+             FROM voices v JOIN songs s ON s.id = v.song_id
+             WHERE v.gone_at IS NULL AND v.score > 0
+             GROUP BY s.id ORDER BY best DESC LIMIT ?1",
+        )?;
+        let rows = ask.query_map([limit as i64], |r| {
+            Ok((Self::song_from_row(r)?, r.get::<_, f64>(5)? as f32))
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     /// Files of voices that were taken away more than `days` ago.
@@ -956,6 +977,44 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_best_recording_of_each_song() {
+        let st = Store::open_in_memory().unwrap();
+        let one = st.identify_song(&fp(1), "One", "A", "1.wav", 60.0).unwrap();
+        let two = st.identify_song(&fp(2), "Two", "A", "2.wav", 60.0).unwrap();
+        let voice = |n: &str, score| Kept {
+            file: n.into(),
+            start: 0.0,
+            end: 9.0,
+            speed: 1.0,
+            key: 0,
+            shift: 0.0,
+            delay: 0.0,
+            part: Part::Lead,
+            name: n.into(),
+            volume: 1.0,
+            mute: false,
+            score,
+        };
+        let all = [
+            voice("a", Some(60.0)),
+            voice("b", Some(80.0)),
+            voice("c", None),
+        ];
+        st.set_voices(one, &all, &[], &[]).unwrap();
+        st.set_voices(two, &[voice("d", Some(70.0))], &[], &[])
+            .unwrap();
+        let best = || -> Vec<(String, f32)> {
+            let rows = st.best_voices(5).unwrap().into_iter();
+            rows.map(|(s, score)| (s.title, score)).collect()
+        };
+        assert_eq!(best(), [("One".into(), 80.0), ("Two".into(), 70.0)]);
+        // Saved again before it is scored anew; and one taken away.
+        st.set_voices(two, &[voice("d", None)], &[], &[]).unwrap();
+        st.set_voices(one, &[], &["b".into()], &[]).unwrap();
+        assert_eq!(best(), [("Two".into(), 70.0), ("One".into(), 60.0)]);
+    }
+
+    #[test]
     fn voices_are_kept_until_taken_away() {
         let st = Store::open_in_memory().unwrap();
         let id = st.identify_song(&fp(1), "T", "A", "t.wav", 60.0).unwrap();
@@ -971,6 +1030,7 @@ mod tests {
             name: n.into(),
             volume: 0.5,
             mute: true,
+            score: None,
         };
         let (a, b, c) = (voice("a"), voice("b"), voice("c"));
         st.set_voices(id, &[a.clone(), b.clone()], &[], &[])

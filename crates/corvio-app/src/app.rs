@@ -218,6 +218,8 @@ pub struct App {
     last_results: Vec<UnitResult>,
 
     due_lines: Vec<DueLineView>,
+    /// Songs with a recording, the best sung first, and its score.
+    best: Vec<(SongRow, f32)>,
     due_cards: Vec<Card>,
     card_revealed: bool,
     library: Vec<SongRow>,
@@ -580,6 +582,7 @@ impl App {
             practice_order: PracticeOrder::Sequential,
             last_results: Vec::new(),
             due_lines: Vec::new(),
+            best: Vec::new(),
             due_cards: Vec::new(),
             card_revealed: false,
             library: Vec::new(),
@@ -1542,6 +1545,7 @@ impl App {
         self.due_cards = st.due_cards(now, 200).unwrap_or_default();
         self.card_fronts = st.card_fronts().unwrap_or_default();
         self.card_revealed = false;
+        self.best = st.best_voices(5).unwrap_or_default();
         self.library = st.songs().unwrap_or_default();
         self.shelf.wall.edition += 1;
         self.recent = (0..self.library.len()).collect();
