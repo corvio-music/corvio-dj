@@ -1899,7 +1899,6 @@ impl App {
             }
         }
         self.windows(ctx);
-        self.note(ctx);
         self.save_settings(ctx);
 
         // Showing a frame costs far more than drawing it (graphics drivers can

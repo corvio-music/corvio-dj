@@ -119,6 +119,7 @@ impl App {
                             }
                         });
                         self.back_key(ui);
+                        self.note(ui);
                     });
                 });
             });
@@ -331,9 +332,9 @@ impl App {
         ctx.request_repaint_after(Duration::from_secs_f64(1.0 / fps));
     }
 
-    /// What just happened, for a few seconds.
-    pub(super) fn note(&mut self, ctx: &egui::Context) {
-        let now = ctx.input(|i| i.time);
+    /// What just happened, for a few seconds, in what is left of the bar.
+    fn note(&mut self, ui: &mut egui::Ui) {
+        let now = ui.input(|i| i.time);
         // What to do while tapping stays until the tapping ends.
         if self.noted.0 != self.status || self.word_taps.is_some() {
             self.noted = (self.status.clone(), now);
@@ -345,22 +346,18 @@ impl App {
             self.status.clear();
             return;
         }
-        let t = th();
-        egui::Area::new("note".into())
-            .anchor(egui::Align2::RIGHT_TOP, vec2(-12.0, TALL + 8.0))
-            .order(egui::Order::Foreground)
-            .interactable(false)
-            .show(ctx, |ui| {
-                egui::Frame::new()
-                    .fill(t.well)
-                    .stroke(egui::Stroke::new(1.0, crate::theme::shade(t.key, 0.15)))
-                    .corner_radius(t.corner.max(5))
-                    .inner_margin(egui::Margin::symmetric(12, 8))
-                    .show(ui, |ui| {
-                        ui.set_max_width(420.0);
-                        ui.label(&self.status);
-                    });
-            });
+        let room = ui.available_rect_before_wrap();
+        let room = room.shrink2(vec2(12.0, 0.0));
+        let font = egui::FontId::proportional(12.5);
+        let text = self.status.clone();
+        let mut job = egui::text::LayoutJob::simple(text, font, th().text, room.width());
+        job.wrap.max_rows = 2;
+        job.halign = Align::RIGHT;
+        let g = ui.painter().layout_job(job);
+        let at = egui::pos2(room.right(), room.center().y - g.size().y * 0.5);
+        ui.painter().galley(at, g, th().text);
+        ui.interact(room, ui.id().with("note"), egui::Sense::hover())
+            .on_hover_text(&self.status);
     }
 }
 
