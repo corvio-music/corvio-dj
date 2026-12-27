@@ -53,6 +53,24 @@ From a short web search; the makers' own pages are marked. Not tried out.
 
 People have [asked MuseScore](https://musescore.org/en/node/272361) for each musician to follow the group with their own part and mix. The gap may be this: own part, in time with the real recording, no account. That needs checking against these apps, forScore and OnSong before anything is built.
 
+## What the first form says
+27 December 2026, 10 answers. That is a hint, not proof. Seven sing or play.
+
+| Question | Answers |
+|---|---|
+| Only one may stay: which? | Playing or singing with others 6, learning my part 3, a good music player 1 |
+| Friends in one room, each with their own part | Often 5, once 2, no 3 |
+| Notes, tabs or chords that move with the song | Often 5, once 2, no 3 |
+| What wasted the most time together? | Someone had not learned their part 4; keeping in time, finding lyrics or chords, finding a time to meet 2 each |
+| Who starts and stops the song? | It depends 3, one person 1, would not want screens 3 |
+| Others see what I have not learned | Fine or wanted 5, only if I show it 2 |
+| Where do your songs come from? | Only streaming 7, mostly streaming 2, mostly files 1 |
+| Which devices? | Nearly all an Android phone; about 6 a Windows computer |
+
+- Learning the own part and playing together belong together: the most common waste of time was a part not learned.
+- Three of seven do not want screens, so a room must also work with one screen or none.
+- The device is a phone and the songs are streamed. Corvio has neither. This is the largest open question.
+
 ## Order of work
 1. Survey results and one working musician's answers go into this page.
 2. Try the apps above; write down what they lack.
