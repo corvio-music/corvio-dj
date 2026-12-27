@@ -129,7 +129,7 @@ The screens themselves cannot agree within 10 ms: most draw 60 pictures a second
 | Second voice | Corvio's harmony part, marked as a guess | Later |
 | Notes | MusicXML or MIDI. Own part, moving with the recording | Step 3 of the [full list](BAND_FEATURES.md#the-order) |
 | Tabs | Guitar Pro files | Only if asked for |
-| PDF | Pages have no times. Other apps do this well | Not planned |
+| PDF | Pages have no times, so they are turned by hand or by listening | Step 3 of the [full list](BAND_FEATURES.md#the-order) |
 
 ChordPro has no times, only the place in the words. Corvio knows when a word is sung, so a chord above a word can take its time from there. Chords in a solo must be tapped in.
 
