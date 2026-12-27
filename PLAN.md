@@ -197,16 +197,16 @@ Asked for on 26 December 2026 after using the deck.
 
 ## Phase 7: Learn your part, play together ([docs/BAND.md](docs/BAND.md), design 8, R9)
 
-Decided on 27 December 2026 after the first form and a look at other apps. Corvio helps each person in a group learn their own tricky part at home, for free, so that playing together works. It comes before 1.0, inside Corvio, not as a second app.
+Decided on 27 December 2026 after the first form and a look at other apps. Corvio helps each person in a group learn their own tricky part at home, for free, so that playing together works. It comes before 1.0. Alone is Corvio; together is **Corvio: Band**, a button in Corvio and a page on phones, not a second program. [What goes where](docs/BAND.md#what-goes-where).
 
 ### 7.1 Ask and look first
-- [ ] Try Singbud, SheetScroll, Anytune and Moises for 20 minutes each; write down what they lack
+- [ ] Try Singbud, SheetScroll and CueTracks (each with a second device), Anytune and Moises for 20 minutes each; write down what they lack
 - [ ] Five short talks: two singers, two players, one group leader. Watch them learn one tricky part in Corvio
 - [ ] Three days later: who opened it again?
 ### 7.2 Tricky part trainer, for any instrument
 - [x] A loop starts slow and gets faster each time round (Build up)
 - [x] Loop any part by hand, without lyrics or a microphone
-- [x] Give a loop a name and keep it with the song
+- [x] Give a loop a name and keep it with the song, in a form Band can send to others without the recording
 - [x] "Got it" and "Again" decide the speed, in place of a score
 - [x] A list of your marked parts with the speed reached, to go on the next day
 
@@ -223,11 +223,16 @@ Decided on 27 December 2026 after the first form and a look at other apps. Corvi
 
 **Check:** keep it only if words stay in time and people use it although it cannot slow down.
 
-### 7.5 Own part on a phone
-Only if SheetScroll is not enough for the same people.
-- [ ] One computer plays, two phones on the same Wi-Fi open a page: one song, one leader, no account
+### 7.5 Corvio: Band, first version
+Words and chords on the real recording, slowed and looped together. Sheet music is not in this version. Only if CueTracks or SheetScroll is not enough for the same people.
+- [ ] First: does a phone stay awake on a page from the computer? If not, find a way or stop here
+- [ ] One computer plays, two phones on the same Wi-Fi open a page: one song, one leader, no account, joined by QR code
 - [ ] Everyone picks words or chords; the page only shows, because browsers allow the microphone only on secure pages
+- [ ] Play, stop, "again from here" and slower for everyone, with a count-in
 - [ ] Clocks kept together, drift corrected, a lost connection comes back; measure it
+
+**Check:** one real rehearsal, and the group asks to use it again.
+
 ### 7.6 Small Android app
 Soon after 7.5, decided on 27 December 2026.
 - [ ] Trainer and moving chords for files on the phone; the same core

@@ -27,6 +27,14 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 - **Checked:** Player, Library, Learn and Settings at 150% in Black, Cream and Dusk, and the synth in Black. All 57 app tests. One test (the mix of voices) failed once while four programs ran at the same time; alone it passed four times.
 - **Not tested:** in a real window, and how long the first turn of a knob takes on a slow computer.
 
+### What is Corvio and what is Corvio: Band
+- **Why:** the owner asked for a closer look at other apps and an exact division.
+- **What:** alone is Corvio, together is Corvio: Band. Band is a button in Corvio and a page on phones, with three conditions before it becomes a program of its own. The table is in [BAND.md](BAND.md).
+- **Open:** whether to keep parts from MusicXML and MIDI. SheetScroll's web app took the recorder part out of a score for recorder and piano, for free.
+- **Corrected:** syncMNFST also runs on Android tablets; BandHelper and CueTracks can move words along with a recording. No single feature of the plan is new, only the combination.
+- **To test first:** a phone may go dark on a page served by the computer, because browsers keep the screen awake only on secure pages.
+- **Not tested:** SheetScroll's listening and its following on a second device; the other apps were only read about.
+
 ### A new direction in the plan
 - **Why:** the first form (10 answers, so hints) and a look at about 40 other apps. The songs are streamed and the device is a phone; Corvio has files and Windows. Playing together was the favourite, and a part not learned wasted the most time.
 - **What:** Phase 7 is now "Learn your part, play together": a trainer for any instrument, moving chords and words, a test of follow mode, the own part on a phone, and perhaps a small Android app. It begins with trying four apps and five talks.

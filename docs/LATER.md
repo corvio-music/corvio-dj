@@ -13,9 +13,11 @@ Put off, not dropped. Each comes back only when people ask for it or Phase 7 in 
 - [ ] Letting go within 0.10 s (now 0.23 s)
 
 **Band, the larger part:** after 7.5 has been used in a real rehearsal
-- [ ] Parts from MusicXML and MIDI files, or the melody Corvio finds; written pitch for instruments that need it
-- [ ] Setlist, count-in, click; a harmony part per person
-- [ ] An app of its own, only if it no longer fits into Corvio
+- [ ] Marks from the rehearsal in everyone's trainer at home, on their own copy of the song
+- [ ] Today's songs in order; own key and capo; the second voice for one singer
+- [ ] "Not ready yet" shown to the group, only if that person allows it
+- [ ] A program of its own, only when the [three conditions](BAND.md#when-it-becomes-a-program-of-its-own) are met
+- [ ] Open: parts from MusicXML and MIDI, for flute or violin. SheetScroll does it for free, so the suggestion is to leave it out; the owner decides
 
 **Lesson packs (design 9):** a teacher or player who wants to write one comes first
 - [ ] Open file format: steps with notes, tabs, loops, target speed and what counts as passed; one folder per pack
