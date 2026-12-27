@@ -523,6 +523,7 @@ impl App {
     fn profile_part(&mut self, ui: &mut egui::Ui) {
         let me = data_dir();
         let mut to = None;
+        let mut gone = None;
         if whole() {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 18.0;
@@ -582,9 +583,33 @@ impl App {
                     }
                 }
             }
+            // The first one's folder holds the others.
+            let others = self.people.iter().enumerate().skip(1);
+            let others: Vec<_> = others.filter(|(_, (p, _))| p.dir != me).collect();
+            if whole() && !others.is_empty() {
+                ui.menu_button("Delete", |ui| {
+                    for (i, (p, _)) in others {
+                        let name = shown_name(&p.name, i);
+                        let what = format!("Delete {name}, with recordings");
+                        if ui.button(what).clicked() {
+                            gone = Some((p.dir.clone(), name));
+                            ui.close_menu();
+                        }
+                    }
+                })
+                .response
+                .on_hover_text("Goes to the recycle bin");
+            }
             let what = "Own settings, pins and recordings, on this computer. No password";
             ui.label(RichText::new(what).small().weak());
         });
+        if let Some((dir, name)) = gone {
+            self.status = match crate::people::remove(&root_dir(), &dir) {
+                Ok(()) => format!("{name} is in the recycle bin"),
+                Err(e) => format!("Could not delete {name}: {e}"),
+            };
+            self.read_people();
+        }
     }
 
     /// Keep a small copy of the picture; the file itself is only read.
@@ -1074,7 +1099,12 @@ mod tests {
     fn someone_else_gets_a_profile_and_a_picture() {
         use super::*;
         let mut look = crate::look::Look::new();
-        look.run("click:Settings;wait:0.1;click:Add profile;wait:0.2");
+        look.run("click:Settings;wait:0.1");
+        assert!(!look.shows("Delete"));
+        look.run("click:Add profile;wait:0.2;click:Delete;wait:0.2");
+        look.run("shot:profile_delete;click:Delete Profile 2, with recordings;wait:0.2");
+        assert_eq!(look.app.state().app().people.len(), 1);
+        look.run("click:Add profile;wait:0.2");
         let (first, two) = {
             let state = look.app.state();
             let mut app = state.app();

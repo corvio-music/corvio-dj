@@ -4,6 +4,13 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Delete a profile
+- **Why:** asked for by the owner.
+- **What:** Settings, Profile, Delete lists the others by name; one more click deletes, as with playlists. The folder goes to the recycle bin, because recordings cannot be made again.
+- **Refused:** the profile in use, and the first one, whose folder holds the others.
+- **Checked:** a test of the folders, a test that clicks through Settings, and once with the real recycle bin.
+- **Not done:** the first profile cannot be deleted at all.
+
 ### Real parts, a pocket player, covers of different sizes
 - **Why:** the owner tried the copy. The knobs, the volume and the arm looked fake; text in the bar below sat badly; the label turned faster than the record; the dividers were flat; covers of different sizes were missed; Learn seemed gone.
 - **What:** 15 parts modelled and rendered in Blender (`tools/render_parts.py`), coloured by theme in `parts.rs`. The volume is a bright metal knob everywhere. The bar below is a lit display with dot letters (DotGothic16). Rows mix large covers with pairs of small ones; artists are cloth spines; the shelf is walnut.

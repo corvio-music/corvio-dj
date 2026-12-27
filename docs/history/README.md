@@ -185,3 +185,9 @@ Knobs, keys, plates, the arm and the shelf are modelled in 3D and rendered with 
 <a href="18-real-parts-karaoke.webp"><img src="18-real-parts-karaoke.webp" width="49%" alt="Real parts, 27 December: karaoke"></a>
 <a href="18-real-parts-dusk.webp"><img src="18-real-parts-dusk.webp" width="49%" alt="Real parts, 27 December: dusk"></a>
 <a href="18-real-parts-cream.webp"><img src="18-real-parts-cream.webp" width="49%" alt="Real parts, 27 December: cream"></a>
+
+## Delete a profile, 27 December, 27 December
+
+Under Settings, Profile. The folder goes to the recycle bin.
+
+<a href="19-synth-profile-delete.webp"><img src="19-synth-profile-delete.webp" width="49%" alt="Delete a profile, 27 December: profile-delete"></a>
