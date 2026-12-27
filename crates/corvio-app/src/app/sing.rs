@@ -856,7 +856,12 @@ mod tests {
         assert!(look.app.state().app().tab == Tab::Player);
         // It would begin again from the start when it arrives.
         for _ in 0..100 {
-            if look.app.state().app().is_playing() {
+            let ready = {
+                let state = look.app.state();
+                let app = state.app();
+                app.is_playing() && !app.playing.opening()
+            };
+            if ready {
                 break;
             }
             look.wait(0.05);

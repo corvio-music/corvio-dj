@@ -429,6 +429,7 @@ impl App {
                     ui.add_space(6.0);
                     ui.spacing_mut().item_spacing.x = 4.0;
                     self.order_keys(ui, vec2(40.0, 40.0));
+                    self.loop_keys(ui);
                 });
                 self.cues(ui);
             },
@@ -438,6 +439,29 @@ impl App {
         }
         if let Some(p) = out {
             self.pop_out(p);
+        }
+    }
+
+    /// Make the loop half or twice as long, from where it begins.
+    fn loop_keys(&mut self, ui: &mut egui::Ui) {
+        let size = vec2(50.0, 40.0);
+        if ui.available_width() < 2.0 * size.x + 4.0 {
+            return;
+        }
+        let ends = self.ab[0].zip(self.ab[1]);
+        let last = self.song.as_ref().map_or(0.0, |s| s.duration);
+        for (name, by, tip) in [
+            ("Half", 0.5, "A loop half as long"),
+            ("Double", 2.0, "A loop twice as long"),
+        ] {
+            // Shorter than this it is a buzz.
+            let to = ends.map(|(a, b)| a + (b - a) * by);
+            let to = to.filter(|b| *b <= last && ends.is_some_and(|(a, _)| b - a >= 0.05));
+            let key = Key::new(name).text(12.0).min_size(size);
+            let r = ui.add_enabled(to.is_some(), key);
+            if r.on_hover_text(tip).clicked() {
+                self.set_ab(1, to);
+            }
         }
     }
 
@@ -719,5 +743,24 @@ mod tests {
         assert!(at(1, true));
         assert!(!at(2, true));
         assert!(!at(1, false));
+    }
+
+    #[test]
+    fn a_loop_can_be_halved_and_doubled() {
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let demo = demo.join("Corvio Demo - Line by Line.wav");
+        let mut look = Look::new();
+        look.run(&format!("open:{};click:Player;wait:0.2", demo.display()));
+        {
+            let state = look.app.state();
+            let mut app = state.app();
+            app.set_ab(0, Some(4.0));
+            app.set_ab(1, Some(8.0));
+        }
+        look.run("wait:0.1;click:Half;wait:0.1");
+        assert_eq!(look.app.state().app().ab, [Some(4.0), Some(6.0)]);
+        look.run("click:Double;wait:0.1;click:Double;wait:0.1;click:Double;wait:0.1;click:Double;wait:0.1");
+        // The song ends before a loop of 32 seconds would.
+        assert_eq!(look.app.state().app().ab, [Some(4.0), Some(20.0)]);
     }
 }
