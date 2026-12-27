@@ -4,6 +4,10 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Crovious's voice is chosen
+- **Decided by the owner:** he sings smoothly, with a caw in between. Also wanted: deleting a profile.
+- **Next:** the owner tries the new copy first; the rest of Phase 6c comes after that.
+
 ### Half and double loops
 - **Why:** the owner asked for a little more control in the Player.
 - **What:** Half and Double beside shuffle and repeat change where a loop ends. They stay off when it would pass the end of the song or be too short to hear.

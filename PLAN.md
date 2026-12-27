@@ -184,7 +184,7 @@ Asked for on 26 December 2026 after using the deck.
 ### 6c.3 Crovious, a bandmate (design 3)
 - [x] With the front page: his shelf, a record he picks, and his nest with missed lines to practise
 - [ ] Best recordings in the nest too
-- [ ] A short sample of his caw in tune, for the owner to judge
+- [x] A short sample of his caw in tune, for the owner to judge: he sings smoothly (`soft`), with a caw in between
 - [ ] With solfege in Warm-up: he sings the note first, you sing it back; or a plain tone
 - [ ] Synth in a small window: two octaves, four sounds, tone, attack, release, echo; mouse and computer keyboard
 - [ ] Hum a tune, and he plays it back on the synth with its notes
@@ -192,6 +192,7 @@ Asked for on 26 December 2026 after using the deck.
 - [ ] Everything but him still works when he is hidden
 ### 6c.4 People
 - [x] Profiles on this computer: round pictures, own settings, pinned albums and songs, own progress; nothing is sent anywhere
+- [ ] Delete a profile, after asking; never the one in use
 
 ## Phase 7: Band, an app of its own after 1.0 ([docs/BAND.md](docs/BAND.md), design 8, R9)
 - [ ] Rooms: one person opens a room, the others on the same Wi-Fi see it and join; no account

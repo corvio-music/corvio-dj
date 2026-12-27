@@ -72,7 +72,7 @@ The crow is called **Crovious**. He appears on the front page, with a text box b
 **A bandmate, not an adviser** (decided 27 December 2026). He plays, listens and keeps things. He never interrupts a song, speaks of mistakes or appears uncalled. The setting that hides him takes only him away: the nest, the guide notes and the synth work without him.
 
 - **Shelf and nest**, front page. He holds up a record not played for a while. In his nest lie the lines you missed: click one to practise it; sung right, it is gone. Your best recordings stay there.
-- **His voice**, Warm-up. He sings the note first, as a caw in tune, and you sing it back. A plain tone can be chosen instead. The caw has to sound good across the range, so a short sample is judged by the owner before anything is built on it.
+- **His voice**, Warm-up. He sings the note first, as a caw in tune, and you sing it back. A plain tone can be chosen instead. The caw has to sound good across the range, so three samples were made first (`tools/caw.py`). Chosen by the owner: he sings the notes smoothly, the `soft` one, and caws in between.
 - **Synth**, a small window: two octaves of keys, four sounds, knobs for tone, attack, release and echo; played with the mouse or the computer's keyboard. He sits on top and pecks the keys he plays. Hum a tune and he plays it back, with its notes shown. No tracks, arranging or mixing.
 - **Trading phrases**, last. While a song plays, he plays a short phrase in its key and you answer by voice or on the keys.
 
