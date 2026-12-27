@@ -199,8 +199,8 @@ Two exercises, never mixed:
 | Ignored | Pitch | Small timing errors |
 | Track shows | Word bars on one level | Notes |
 
-- Pass a line and it moves to the next by itself. **Auto-next** can be switched off.
-- Missing a line three times slows it down; passing brings the speed back.
+- After each try it goes on to the next line, whatever the score. **Stay on line** repeats the same one until it is switched off.
+- While staying, missing it three times slows it down and passing brings the speed back.
 - A line is learned when both are passed. Each line shows two small lamps, Timing and Tune.
 - The old "one note" step goes. **Karaoke** remains the full run, with recording.
 - Harmony is a third lamp once a second part exists.

@@ -4,6 +4,15 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### What was wrong after the owner's first long try
+- **Lines and words:** the word finder may start a line up to 0.2 s before its written time, but the big line took its words by time. So the first words of a line showed at the end of the line before. Lines now own their words, and the big line, Learn, loops and Sync all ask the same function which line is sung.
+- **Learn did not go on:** a line lasted until the next one began, up to 86 s across a solo, and then a missed line was repeated. A line now ends 0.6 s after its last word, and Learn goes on after every try. **Stay on line** repeats one until it is switched off; missing it three times slows it down.
+- **Back:** a key beside the menu, Alt+Left and the back button of the mouse return to the screen, mode and page before. Recall stands beside Timing and Tune, so it is left the way it was entered.
+- **Karaoke:** **Practise line** opens the line being sung in Learn, staying on it. **Back to Karaoke** returns to the same second.
+- **Sync** was a window over the lyrics with words on top of each other. It is now a strip below, 8 s wide, with the words in three rows.
+- **Checked:** a made-up singer in Learn: lines 1, 2 and 3 one after the other, then line 3 up to try 4 with Stay on. Pictures of three real songs from a copy of a library. 136 core and 60 app tests, one of which goes back from every screen.
+- **Not tested:** a real microphone and loudspeakers; the back button of a real mouse.
+
 ### Words found in a break go back to their line
 - **Why:** the owner found the lyrics "really messed up". On real songs a last word was placed 6 to 13 s after its line, behind an instrumental part, and words at the start of a line were squashed 0.02 s apart.
 - **What:** words parted from their line by more than 3 s of silence are put back beside the others. Squashed words may now also move the words after them.

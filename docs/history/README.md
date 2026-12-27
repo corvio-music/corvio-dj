@@ -228,3 +228,12 @@ A loop can be kept with the song under a name. It starts at 60%; the player's ow
 
 <a href="22-learn-speed-before.webp"><img src="22-learn-speed-before.webp" width="49%" alt="Speed in Learn: before"></a>
 <a href="22-learn-speed-singing.webp"><img src="22-learn-speed-singing.webp" width="49%" alt="Speed in Learn: singing"></a>
+
+## Back, and Learn goes on, 27 December
+
+A way back from every screen. Karaoke opens the line being sung in Learn. Learn goes on by itself unless told to stay. Sync is a strip instead of a window.
+
+<a href="23-back-karaoke.webp"><img src="23-back-karaoke.webp" width="49%" alt="Back, and Learn goes on: karaoke"></a>
+<a href="23-back-practise.webp"><img src="23-back-practise.webp" width="49%" alt="Back, and Learn goes on: practise"></a>
+<a href="23-back-stay.webp"><img src="23-back-stay.webp" width="49%" alt="Back, and Learn goes on: stay"></a>
+<a href="23-back-sync.webp"><img src="23-back-sync.webp" width="49%" alt="Back, and Learn goes on: sync"></a>

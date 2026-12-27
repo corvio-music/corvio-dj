@@ -12,6 +12,7 @@ pub enum Icon {
     Stop,
     Back,
     Next,
+    Left,
     Close,
     PopOut,
     Shuffle,
@@ -234,6 +235,12 @@ pub fn symbol(ui: &Ui, icon: Icon, c: Pos2, size: f32, ink: Color32) {
         Icon::Back => {
             bar(c.x - h, h * 0.4);
             p.add(tri(c.x + h * 0.15, -1.0));
+        }
+        Icon::Left => {
+            let at = |x: f32, y: f32| c + Vec2::new(x * h, y * h);
+            let line = Stroke::new(1.8, ink);
+            p.line(vec![at(0.0, -0.9), at(-0.9, 0.0), at(0.0, 0.9)], line);
+            p.line_segment([at(-0.9, 0.0), at(1.1, 0.0)], line);
         }
         Icon::Next => {
             p.add(tri(c.x - h * 0.15, 1.0));

@@ -7,7 +7,7 @@ use egui::{pos2, vec2, Align2, FontId, Sense, Stroke};
 use std::ops::Range;
 
 /// Seconds of the song on the strip.
-const SPAN: f64 = 7.0;
+const SPAN: f64 = 8.0;
 /// What one press of Earlier or Later is worth.
 const STEP: f64 = 0.05;
 
@@ -103,12 +103,12 @@ impl App {
     }
 
     /// The line at the needle, or the next one.
-    fn line_here(&self) -> usize {
+    pub(super) fn line_here(&self) -> usize {
         let pos = self.position_secs();
         let lines = &self.lyrics.lines;
         let after = || lines.iter().position(|l| l.start.is_some_and(|s| s > pos));
         let last = lines.len().saturating_sub(1);
-        self.lyrics.line_at(pos).or_else(after).unwrap_or(last)
+        self.line_sung(pos).or_else(after).unwrap_or(last)
     }
 
     fn sync_lines(&self) -> Range<usize> {
@@ -135,21 +135,22 @@ impl App {
         self.apply_loop();
     }
 
-    pub(super) fn sync_window(&mut self, ctx: &egui::Context) {
-        if !self.sync.open || self.song.is_none() || self.lyrics.lines.is_empty() {
+    /// Below everything, so that the words it moves stay in sight.
+    pub(super) fn sync_strip(&mut self, ctx: &egui::Context) {
+        let here = matches!(self.tab, Tab::Player | Tab::Practice);
+        if !self.sync.open || !here || self.lyrics.lines.is_empty() {
             return;
         }
-        let mut open = true;
-        let middle = ctx.screen_rect().center_bottom() - vec2(0.0, 250.0);
-        egui::Window::new("Sync")
-            .open(&mut open)
-            .resizable(false)
-            .collapsible(false)
-            .pivot(Align2::CENTER_BOTTOM)
-            .default_pos(middle)
-            .fixed_size([680.0, 0.0])
-            .show(ctx, |ui| self.sync_body(ui));
-        self.sync.open = open;
+        let bare = egui::Frame::new().fill(th().back()).inner_margin(6);
+        egui::TopBottomPanel::bottom("sync")
+            .frame(bare)
+            .show_separator_line(false)
+            .show(ctx, |ui| {
+                let close = |ui: &mut egui::Ui| ui.key("Close").clicked();
+                let mut shut = false;
+                section(ui, "Sync", |ui| shut = close(ui), |ui| self.sync_body(ui));
+                self.sync.open &= !shut;
+            });
     }
 
     fn sync_body(&mut self, ui: &mut egui::Ui) {
@@ -159,11 +160,11 @@ impl App {
         if synced {
             self.voice_strip(ui, free);
         }
-        ui.add_enabled_ui(free, |ui| {
-            if synced {
-                self.sync_keys(ui);
-            }
-            ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.add_enabled_ui(free, |ui| {
+                if synced {
+                    self.sync_keys(ui);
+                }
                 let k = Key::new("Match to the singing");
                 let tip = "Listens to the recording and moves all lines by what it finds";
                 if ui.add_enabled(synced, k).on_hover_text(tip).clicked() {
@@ -187,57 +188,54 @@ impl App {
                     }
                 }
             });
-            ui.separator();
-            ui.horizontal(|ui| {
-                ui.label(RichText::new("Headphone delay").weak());
-                let mut ms = self.set.sound_delay * 1000.0;
-                let shown = format!("{ms:.0} ms");
-                let d = hud::Dial {
-                    name: "Headphone delay",
-                    shown: &shown,
-                    range: (0.0, 500.0),
-                    step: 5.0,
-                    home: 0.0,
-                    from: 0.0,
-                };
-                hud::bar(ui, &mut ms, &d, vec2(200.0, 22.0));
-                self.set.sound_delay = ms / 1000.0;
-                ui.label(&shown);
-                self.delay_keys(ui);
-            });
+            ui.add_space(12.0);
+            ui.label(RichText::new("Headphone delay").weak());
+            let mut ms = self.set.sound_delay * 1000.0;
+            let shown = format!("{ms:.0} ms");
+            let d = hud::Dial {
+                name: "Headphone delay",
+                shown: &shown,
+                range: (0.0, 500.0),
+                step: 5.0,
+                home: 0.0,
+                from: 0.0,
+            };
+            hud::bar(ui, &mut ms, &d, vec2(120.0, 22.0));
+            self.set.sound_delay = ms / 1000.0;
+            ui.label(&shown);
+            self.delay_keys(ui);
         });
     }
 
     fn sync_keys(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
-            let icon = if self.is_playing() {
-                Key::icon(Icon::Pause, "Pause")
-            } else {
-                Key::icon(Icon::Play, "Play")
-            };
-            if ui.add(icon.min_size(vec2(44.0, 0.0))).clicked() {
-                self.toggle_play();
+        let icon = if self.is_playing() {
+            Key::icon(Icon::Pause, "Pause")
+        } else {
+            Key::icon(Icon::Play, "Play")
+        };
+        if ui.add(icon.min_size(vec2(44.0, 0.0))).clicked() {
+            self.toggle_play();
+        }
+        ui.add_space(6.0);
+        let here = self.line_here() + 1;
+        let s = &mut self.sync.scope;
+        ui.pick(s, Scope::All, "All lines");
+        ui.pick(s, Scope::Rest, format!("From line {here}"));
+        ui.pick(s, Scope::Line, format!("Line {here} only"));
+        ui.add_space(6.0);
+        for (name, by) in [("Earlier", -STEP), ("Later", STEP)] {
+            if ui.add(Key::new(name).min_size(vec2(72.0, 0.0))).clicked() {
+                self.move_lines(self.sync_lines(), by);
             }
-            ui.add_space(6.0);
-            let here = self.line_here() + 1;
-            let s = &mut self.sync.scope;
-            ui.pick(s, Scope::All, "All lines");
-            ui.pick(s, Scope::Rest, format!("From line {here}"));
-            ui.pick(s, Scope::Line, format!("Line {here} only"));
-            ui.add_space(6.0);
-            for (name, by) in [("Earlier", -STEP), ("Later", STEP)] {
-                if ui.add(Key::new(name).min_size(vec2(72.0, 0.0))).clicked() {
-                    self.move_lines(self.sync_lines(), by);
-                }
-            }
-        });
+        }
+        ui.add_space(6.0);
     }
 
     /// The voice runs under the needle in the middle; the words lie on it and
     /// are pushed by hand.
     fn voice_strip(&mut self, ui: &mut egui::Ui, free: bool) {
         let t = th();
-        let size = vec2(ui.available_width(), 118.0);
+        let size = vec2(ui.available_width(), 130.0);
         let (rect, r) = ui.allocate_exact_size(size, Sense::drag());
         hud::glass(ui.painter(), rect);
         let p = ui.painter().with_clip_rect(rect.shrink(2.0));
@@ -296,17 +294,21 @@ impl App {
             let font = FontId::proportional(11.0);
             p.text(at, Align2::LEFT_CENTER, i + 1, font, ink);
         }
-        for (k, w) in self.map.words.iter().enumerate() {
+        // Each in the first row with room, so that none covers another.
+        let mut ends = [f32::MIN; 3];
+        for w in &self.map.words {
             let (x, ink) = place(w.start);
             if x < rect.left() - 120.0 || x > rect.right() {
                 continue;
             }
-            // In two rows, so that short words do not cover each other.
-            let row = if k % 2 == 0 { 86.0 } else { 104.0 };
-            let y = rect.top() + row;
+            let free = ends.iter().position(|e| *e < x);
+            let least = || (0..3).min_by(|a, b| ends[*a].total_cmp(&ends[*b]));
+            let row = free.or_else(least).unwrap_or(0);
+            let y = rect.top() + 84.0 + 17.0 * row as f32;
             p.vline(x, mid..=y + 6.0, Stroke::new(1.5, ink));
             let font = widgets::lyric_font(14.0);
-            p.text(pos2(x + 4.0, y), Align2::LEFT_CENTER, &w.text, font, ink);
+            let r = p.text(pos2(x + 4.0, y), Align2::LEFT_CENTER, &w.text, font, ink);
+            ends[row] = r.right() + 4.0;
         }
         let x = rect.center().x;
         p.vline(x, rect.y_range(), Stroke::new(2.0, t.you));

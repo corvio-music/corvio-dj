@@ -477,7 +477,7 @@ impl App {
     pub(super) fn looped(&self) -> Option<(f64, f64)> {
         match self.ab {
             [Some(a), Some(b)] if !self.loop_line => Some((a, b)),
-            _ if self.loop_line => self.selected.and_then(|i| self.lyrics.span(i)),
+            _ if self.loop_line => self.selected.and_then(|i| self.sung(i)),
             _ => None,
         }
     }

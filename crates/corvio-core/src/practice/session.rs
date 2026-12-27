@@ -1,11 +1,16 @@
 //! Learning lines as a pure state machine.
 //!
 //! ```text
-//! hear the line -> your turn -> score -- pass at full speed --> next line
-//!                    ^  ^         |
-//!                    |  +--miss---+-- pass when slowed --> a step faster
-//!                    |            |
-//!                    +--- hear it slower <-- several misses
+//! hear the line -> your turn -> score --> next line
+//! ```
+//!
+//! While someone stays on a line it is sung over and over:
+//!
+//! ```text
+//! your turn -> score -- pass --> a step faster
+//!  ^  ^         |
+//!  |  +--miss---+
+//!  +--- hear it slower <-- several misses
 //! ```
 //!
 //! A session is one exercise, [`Focus`], over some lines. It knows nothing
@@ -42,6 +47,8 @@ pub struct PracticeConfig {
     pub pass_score: f32,
     /// Misses in a row before it slows down.
     pub misses: u32,
+    /// Sing the same line until told to go on.
+    pub stay: bool,
 }
 
 impl Default for PracticeConfig {
@@ -54,6 +61,7 @@ impl Default for PracticeConfig {
             first: 1.0,
             pass_score: 65.0,
             misses: 3,
+            stay: false,
         }
     }
 }
@@ -122,8 +130,6 @@ pub struct Session {
     /// Misses in a row at this speed.
     misses: u32,
     attempts: u32,
-    /// Tries before the speed was last chosen by hand.
-    before: u32,
     best: f32,
     stage: Stage,
     pub results: Vec<UnitResult>,
@@ -157,7 +163,6 @@ impl Session {
             pace: 0,
             misses: 0,
             attempts: 0,
-            before: 0,
             best: 0.0,
             stage: Stage::ListenOriginal,
             results: Vec::new(),
@@ -209,8 +214,12 @@ impl Session {
         }
         self.pace = self.nearest(speed);
         self.misses = 0;
-        self.before = self.attempts;
         self.listen()
+    }
+
+    /// Stay on this line, or go on after the next try.
+    pub fn stay(&mut self, on: bool) {
+        self.cfg.stay = on;
     }
 
     pub fn start(&mut self) -> Action {
@@ -225,7 +234,6 @@ impl Session {
         self.pace = self.nearest(self.cfg.first);
         self.misses = 0;
         self.attempts = 0;
-        self.before = 0;
         self.best = 0.0;
         self.stage = Stage::ListenOriginal;
         self.play(1.0)
@@ -267,24 +275,30 @@ impl Session {
         }
     }
 
-    fn next_unit(&mut self, passed: bool) -> Action {
-        self.results.push(UnitResult {
-            unit: self.units[self.unit_idx],
+    /// How this line went, if it was sung at all.
+    pub fn so_far(&self) -> Option<UnitResult> {
+        let unit = self.current_unit().filter(|_| self.attempts > 0)?;
+        Some(UnitResult {
+            unit,
             focus: self.cfg.focus,
             best_score: self.best,
             attempts: self.attempts,
-            passed,
-        });
+            passed: self.best >= self.cfg.pass_score,
+        })
+    }
+
+    fn next_unit(&mut self) -> Action {
+        self.results.extend(self.so_far());
         self.unit_idx += 1;
         self.begin_unit()
     }
 
-    /// Skip the current unit (counts as not passed).
+    /// On to the next line now.
     pub fn skip(&mut self) -> Action {
         if self.stage == Stage::Finished {
             return Action::Finished;
         }
-        self.next_unit(false)
+        self.next_unit()
     }
 
     pub fn on_event(&mut self, ev: Event) -> Action {
@@ -309,25 +323,17 @@ impl Session {
         if self.pace == self.top() {
             self.best = self.best.max(score);
         }
+        if !self.cfg.stay {
+            return self.next_unit();
+        }
         if score >= self.cfg.pass_score {
-            if self.pace == self.top() {
-                return self.next_unit(true);
-            }
-            self.pace += 1;
+            self.pace = (self.pace + 1).min(self.top());
             self.misses = 0;
             return self.again();
         }
         self.misses += 1;
-        // Enough for today: once through every speed and back up again.
-        let enough = self.before + self.cfg.misses * (self.cfg.speeds.len() as u32 + 1);
-        if self.misses < self.cfg.misses {
-            if self.attempts >= enough {
-                return self.next_unit(false);
-            }
+        if self.misses < self.cfg.misses || self.pace == 0 {
             return self.again();
-        }
-        if self.pace == 0 || self.attempts >= enough {
-            return self.next_unit(false);
         }
         self.pace -= 1;
         self.misses = 0;
@@ -367,24 +373,44 @@ mod tests {
         s.on_event(Event::Scored(score))
     }
 
+    fn staying(cfg: PracticeConfig) -> Session {
+        session(PracticeConfig { stay: true, ..cfg }, (0, 1))
+    }
+
     #[test]
-    fn a_pass_moves_to_the_next_line_by_itself() {
+    fn goes_on_after_every_try() {
         let mut s = session(PracticeConfig::default(), (0, 1));
         let next = sing(&mut s, 90.0);
         assert!(matches!(next, Action::Play { start, speed, .. } if (start, speed) == (2.0, 1.0)));
-        assert_eq!(sing(&mut s, 80.0), Action::Finished);
-        assert!(s.results.iter().all(|r| r.passed && r.attempts == 1));
+        assert_eq!(sing(&mut s, 10.0), Action::Finished);
+        let passed: Vec<bool> = s.results.iter().map(|r| r.passed).collect();
+        assert_eq!(passed, [true, false]);
+    }
+
+    #[test]
+    fn stays_until_told_to_go_on() {
+        let mut s = staying(PracticeConfig::default());
+        for score in [90.0, 90.0].into_iter().chain([0.0; 20]) {
+            sing(&mut s, score);
+            assert_eq!(s.current_unit(), Some((0, 0)));
+        }
+        assert_eq!(s.speed(), 0.5);
+        s.stay(false);
+        sing(&mut s, 0.0);
+        assert_eq!(s.current_unit(), Some((1, 1)));
+        // It was passed once, and that counts.
+        assert!(s.results[0].passed);
+        // A line that was not sung says nothing.
+        assert_eq!(s.skip(), Action::Finished);
+        assert_eq!(s.results.len(), 1);
     }
 
     #[test]
     fn three_misses_slow_it_down_and_a_pass_speeds_it_up() {
-        let mut s = session(PracticeConfig::default(), (1, 1));
+        let mut s = staying(PracticeConfig::default());
         for _ in 0..2 {
-            // A miss goes straight to another try, two real seconds ahead.
-            let turn = sing(&mut s, 10.0);
-            assert!(
-                matches!(turn, Action::Record { accompany: Some(a), .. } if a == (0.0, 4.0, 1.0))
-            );
+            // A miss goes straight to another try.
+            assert!(matches!(sing(&mut s, 10.0), Action::Record { .. }));
         }
         let slower = sing(&mut s, 50.0);
         assert!(matches!(slower, Action::Play { speed, .. } if speed == 0.75));
@@ -392,82 +418,40 @@ mod tests {
         assert_eq!((s.speed(), s.results.len()), (1.0, 0));
         sing(&mut s, 70.0);
         // Only full speed counts towards the score.
-        let r = &s.results[0];
+        let r = s.so_far().unwrap();
         assert_eq!((r.best_score, r.passed, r.attempts), (70.0, true, 5));
-    }
-
-    #[test]
-    fn moves_on_from_a_line_that_will_not_come() {
-        let mut s = session(PracticeConfig::default(), (0, 1));
-        for _ in 0..9 {
-            assert_eq!(s.current_unit(), Some((0, 0)));
-            sing(&mut s, 0.0);
-        }
-        assert_eq!(s.current_unit(), Some((1, 1)));
-        assert!(!s.results[0].passed);
-        // Good slowly, never at full speed: that ends too.
-        let mut tries = 0;
-        while s.stage() != Stage::Finished {
-            let score = if s.speed() < 1.0 { 90.0 } else { 20.0 };
-            sing(&mut s, score);
-            tries += 1;
-            assert!(tries <= 13);
-        }
-        assert_eq!(
-            (s.results[1].best_score, s.results[1].passed),
-            (20.0, false)
-        );
     }
 
     #[test]
     fn a_chosen_speed_is_where_it_goes_on_from() {
         for focus in [Focus::Timing, Focus::Tune] {
             for (i, speed) in SPEEDS.into_iter().enumerate() {
-                // Chosen beforehand, for every line.
                 let cfg = PracticeConfig {
                     focus,
-                    first: speed,
                     ..Default::default()
                 };
-                let mut s = session(cfg, (0, 1));
-                assert_eq!(s.speed(), speed);
+                // Chosen beforehand, for every line.
+                let mut before = staying(PracticeConfig {
+                    first: speed,
+                    ..cfg.clone()
+                });
+                assert_eq!(before.speed(), speed);
                 // Chosen in the middle of a try, for this line.
-                let mut s2 = session(
-                    PracticeConfig {
-                        focus,
-                        ..Default::default()
-                    },
-                    (0, 1),
-                );
-                sing(&mut s2, 0.0);
-                let heard = s2.set_speed(speed);
+                let mut during = staying(cfg.clone());
+                sing(&mut during, 0.0);
+                let heard = during.set_speed(speed);
                 assert!(
                     matches!(heard, Action::Play { start, speed: v, .. } if (start, v) == (0.0, speed))
                 );
-                for s in [&mut s, &mut s2] {
-                    let faster = SPEEDS.get(i + 1).copied();
+                for s in [&mut before, &mut during] {
                     sing(s, 90.0);
-                    let at = (s.current_unit(), s.speed());
-                    match faster {
-                        Some(f) => assert_eq!(at, (Some((0, 0)), f)),
-                        None => assert_eq!(at.0, Some((1, 1))),
-                    }
+                    assert_eq!(s.speed(), *SPEEDS.get(i + 1).unwrap_or(&1.0));
                 }
-                // Three misses are slower again, and at the slowest the end.
-                let mut s = session(
-                    PracticeConfig {
-                        focus,
-                        ..Default::default()
-                    },
-                    (0, 1),
-                );
+                // Three misses are slower again, down to the slowest.
+                let mut s = staying(cfg);
                 s.set_speed(speed);
                 (0..3).for_each(|_| drop(sing(&mut s, 0.0)));
-                match i.checked_sub(1) {
-                    Some(k) => assert_eq!((s.current_unit(), s.speed()), (Some((0, 0)), SPEEDS[k])),
-                    // The next line begins at the first speed again.
-                    None => assert_eq!((s.current_unit(), s.speed()), (Some((1, 1)), 1.0)),
-                }
+                assert_eq!(s.speed(), SPEEDS[i.saturating_sub(1)]);
             }
         }
     }
@@ -487,6 +471,7 @@ mod tests {
             turn: Turn::After,
             first: 0.5,
             speeds: vec![0.5],
+            stay: true,
             ..Default::default()
         };
         let mut s = session(cfg, (0, 0));
@@ -504,6 +489,7 @@ mod tests {
         s.on_event(Event::RecordingFinished);
         let faster = s.on_event(Event::Scored(80.0));
         assert!(matches!(faster, Action::Play { speed, .. } if speed == 1.0));
+        s.stay(false);
         assert_eq!(sing(&mut s, 80.0), Action::Finished);
     }
 }

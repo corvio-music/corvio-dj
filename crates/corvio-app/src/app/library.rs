@@ -20,10 +20,22 @@ pub(super) enum View {
 }
 
 /// Something opened from one of the views.
+#[derive(Clone)]
 pub(super) enum Page {
     Album(Album),
     Artist(String),
     List(i64),
+}
+
+impl Page {
+    /// What tells one page from another.
+    pub(super) fn key(&self) -> (u8, &str, i64) {
+        match self {
+            Page::Album(a) => (0, &a.name, a.tracks.first().map_or(0, |t| *t as i64)),
+            Page::Artist(a) => (1, a, 0),
+            Page::List(id) => (2, "", *id),
+        }
+    }
 }
 
 pub(super) struct Shelf {
@@ -165,6 +177,7 @@ impl App {
         if matches!(self.shelf.page, Some(Page::Album(_))) {
             self.shelf.page = None;
         }
+        self.forget_pages();
         self.search_again();
     }
 
@@ -698,7 +711,7 @@ impl App {
         self.go_to(Tab::Library);
     }
 
-    fn open_playlist(&mut self, id: i64) {
+    pub(super) fn open_playlist(&mut self, id: i64) {
         let Some(st) = &self.store else { return };
         self.shelf.playlists = st.playlists().unwrap_or_default();
         let list = st.playlist(id).unwrap_or_default();

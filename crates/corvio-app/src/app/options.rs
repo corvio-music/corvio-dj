@@ -698,7 +698,7 @@ impl App {
                 row(ui, "First speed in Learn", |ui| {
                     super::screen::speed_keys(ui, &mut s.first_speed);
                 });
-                yes(ui, "Next line after a pass", &mut s.auto_next);
+                yes(ui, "Next line after every try", &mut s.auto_next);
                 yes(ui, "Singer silent in learned lines", &mut s.leave_known);
             }
             "Lyrics" => {

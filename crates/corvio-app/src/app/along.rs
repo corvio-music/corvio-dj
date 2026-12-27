@@ -142,7 +142,10 @@ impl App {
         };
         line(&song.title, 19.0, t.lit);
         line(&song.artist, 14.0, t.text);
-        line(song.album.as_deref().unwrap_or(""), 12.5, t.weak);
+        // A low window has no room for it above the clock.
+        if inner.bottom() - art.bottom() > 105.0 {
+            line(song.album.as_deref().unwrap_or(""), 12.5, t.weak);
+        }
         let clock = widgets::fmt_clock(self.position_secs());
         let at = pos2(inner.left(), inner.bottom() - 13.0);
         let c = hud::glow(&p, at, Align2::LEFT_CENTER, &clock, 30.0, t.song);
@@ -217,6 +220,15 @@ impl App {
                 self.set_checking(!on);
             }
         }
+        if !singing && self.lyrics.is_synced() {
+            let i = self.line_here();
+            let k = Key::new(format!("Practise line {}", i + 1));
+            let k = k.fill(shell::learn_colour()).min_size(vec2(0.0, 42.0));
+            let tip = "Hear it, sing it, get a score";
+            if r.add(k).on_hover_text(tip).clicked() {
+                return self.drill_here(i);
+            }
+        }
         let level = match &self.singing {
             Some(s) => Some((s.mic.level(), s.live.midi)),
             None => self
@@ -270,7 +282,7 @@ impl App {
         }
         let pos = self.position_secs();
         let lines = &self.lyrics.lines;
-        let now = self.lyrics.line_at(pos);
+        let now = self.line_sung(pos);
         let next = lines.iter().position(|l| l.start.is_some_and(|s| s > pos));
         let focus = now.or(next).unwrap_or(0);
         let most = self.set.lyric_size as f32 * 1.9;
@@ -284,9 +296,7 @@ impl App {
         let slide = (focus as f32 - at).clamp(-1.0, 1.0) * size * 1.3;
         let mut go = None;
 
-        let a = lines[focus].start.unwrap_or(0.0);
-        let b = lines[focus].end.unwrap_or(a);
-        let words: Vec<&WordTick> = sing::words_between(self.shown_words(), a, b).collect();
+        let words = self.line_words(focus);
         let top = rect.top() + rect.height() * 0.30 + slide;
         let mut y = top;
         let place = |y: f32| Rect::from_min_max(pos2(rect.left(), y), rect.max);
@@ -309,11 +319,10 @@ impl App {
         }
 
         // How long until the next word: a row of lamps that go out.
-        let waiting = match now {
-            None => next.and_then(|n| lines[n].start),
-            Some(_) if pos > b => next.and_then(|n| lines[n].start),
-            _ => None,
-        };
+        let over = words.last().map_or(pos, |w| w.end);
+        let next = next.and_then(|n| lines[n].start);
+        let long = next.is_some_and(|n| n - over > 3.0);
+        let waiting = next.filter(|_| now.is_none() || long && pos > over);
         if let Some(left) = waiting.map(|s| s - pos).filter(|l| *l < 5.0) {
             let y = if now.is_some() {
                 y + gap * 0.55

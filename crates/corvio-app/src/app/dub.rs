@@ -14,6 +14,8 @@ pub(super) struct Dub {
     lines: Vec<String>,
     /// The same with times, and what they were made from.
     words: Vec<WordTick>,
+    /// How many of `words` each line has.
+    each: Vec<usize>,
     made: Option<(u64, usize)>,
     /// Corrected syllables, and the language they are of.
     counts: dub::Counts,
@@ -106,6 +108,18 @@ impl App {
         }
     }
 
+    /// The same for one line.
+    pub(super) fn line_words(&self, i: usize) -> Vec<&WordTick> {
+        let counts = if self.singing_dub() && self.dub.made.is_some() {
+            &self.dub.each
+        } else {
+            &self.map.counts
+        };
+        sing::words_of(self.shown_words(), counts, i, i)
+            .iter()
+            .collect()
+    }
+
     fn language(&self) -> sounds::Language {
         let lines = self.lyrics.lines.iter();
         sounds::language(lines.flat_map(|l| l.text.split_whitespace()))
@@ -149,14 +163,16 @@ impl App {
         self.read_counts(lang);
         let counts = &self.dub.counts;
         let all = 0..self.lyrics.lines.len();
-        let words = all.flat_map(|i| {
+        let words = all.map(|i| {
             let old = self.map.unit(i, i);
             match self.own_line(i) {
                 Some(l) => dub::retime(&old, l, lang, counts),
                 None => old,
             }
         });
-        self.dub.words = words.collect();
+        let words: Vec<Vec<WordTick>> = words.collect();
+        self.dub.each = words.iter().map(Vec::len).collect();
+        self.dub.words = words.into_iter().flatten().collect();
         self.dub.made = Some(now);
     }
 

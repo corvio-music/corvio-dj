@@ -105,7 +105,8 @@ impl App {
             Edge(i, end, at) if line == last && i < self.lane.words.len() => {
                 let before = line.checked_sub(1).and_then(|p| self.lyrics.span(p));
                 let lo = before.map_or(0.0, |(s, _)| s + 0.5);
-                move_edge(&mut self.lane.words, i, end, at, lo, self.lane.end);
+                let hi = self.lyrics.span(line).map_or(self.lane.end, |s| s.1);
+                move_edge(&mut self.lane.words, i, end, at, lo, hi);
             }
             Edge(..) => {}
             Done if line == last => self.keep_words(line, self.lane.words.clone()),

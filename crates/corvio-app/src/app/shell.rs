@@ -14,7 +14,20 @@ pub(super) struct Left {
     going: bool,
 }
 
+/// A screen, as far as Back is concerned.
+#[derive(Clone)]
+pub(super) struct Place {
+    tab: Tab,
+    way: Way,
+    recall: bool,
+    view: library::View,
+    page: Option<library::Page>,
+    words: vocabulary::Page,
+}
+
 const TALL: f32 = 44.0;
+/// How many steps Back remembers.
+const TRAIL: usize = 50;
 
 /// The colour that stands for learning.
 pub(super) fn learn_colour() -> Color32 {
@@ -44,10 +57,6 @@ impl App {
                     ui.spacing_mut().item_spacing.x = 0.0;
                     ui.add_space(8.0);
                     let from = ui.cursor().left();
-                    self.main_menu(ui);
-                    let narrow = ui.available_width() < 760.0;
-                    let size = if narrow { 12.0 } else { 13.0 };
-                    let main = size + if narrow { 2.0 } else { 3.0 };
                     let tab = |name, icon, on, color, size| hud::Tab {
                         name,
                         icon,
@@ -56,6 +65,18 @@ impl App {
                         size,
                         tall: TALL,
                     };
+                    self.main_menu(ui);
+                    let back = tab("", Some(Icon::Left), false, None, 13.0);
+                    let any = !self.trail.is_empty();
+                    ui.add_enabled_ui(any, |ui| {
+                        if named(hud::tab(ui, &back), "Back").clicked() {
+                            self.step_back();
+                        }
+                    });
+                    hud::divider(ui, TALL);
+                    let narrow = ui.available_width() < 760.0;
+                    let size = if narrow { 12.0 } else { 13.0 };
+                    let main = size + if narrow { 2.0 } else { 3.0 };
                     let sing = |way| self.tab == Tab::Practice && self.way == way;
                     let (along, learn) = (sing(Way::Along), sing(Way::Learn));
                     let mut to = None;
@@ -132,7 +153,8 @@ impl App {
     fn back_key(&mut self, ui: &mut egui::Ui) {
         let here = self.song.as_ref().map(|s| &s.path);
         let left = self.left.as_ref().filter(|l| Some(&l.song) == here);
-        let Some(l) = left.filter(|_| self.tab != Tab::Practice) else {
+        let there = |l: &&Left| self.tab == Tab::Practice && self.way == l.way;
+        let Some(l) = left.filter(|l| !there(l)) else {
             return;
         };
         let name = if l.way == Way::Learn {
@@ -151,6 +173,7 @@ impl App {
     pub(super) fn go_back(&mut self) {
         let Some(l) = self.left.take() else { return };
         self.go_way(l.way);
+        self.left = None;
         self.seek_secs(l.pos);
         if l.going && l.way == Way::Learn {
             self.drill_line(self.selected.unwrap_or(0));
@@ -160,8 +183,91 @@ impl App {
         }
     }
 
+    /// Whether this screen is the one shown. What cannot be seen does not
+    /// count, such as the page of the Library while in Karaoke.
+    fn is_here(&self, p: &Place) -> bool {
+        fn page(p: &Option<library::Page>) -> Option<(u8, &str, i64)> {
+            p.as_ref().map(library::Page::key)
+        }
+        self.tab == p.tab
+            && match self.tab {
+                Tab::Practice => self.way == p.way && self.recalling() == p.recall,
+                Tab::Library => {
+                    self.shelf.view == p.view && page(&self.shelf.page) == page(&p.page)
+                }
+                Tab::Words => self.words_page == p.words,
+                _ => true,
+            }
+    }
+
+    /// Remember every screen that is left, however it was left.
+    pub(super) fn tick_trail(&mut self) {
+        if self.here.as_ref().is_some_and(|p| self.is_here(p)) {
+            return;
+        }
+        let now = Place {
+            tab: self.tab,
+            way: self.way,
+            recall: self.recalling(),
+            view: self.shelf.view,
+            page: self.shelf.page.clone(),
+            words: self.words_page,
+        };
+        if let Some(old) = self.here.replace(now) {
+            self.trail.push(old);
+            if self.trail.len() > TRAIL {
+                self.trail.remove(0);
+            }
+        }
+    }
+
+    /// The library was read again: what was opened from it is out of date.
+    pub(super) fn forget_pages(&mut self) {
+        self.trail.iter_mut().for_each(|p| p.page = None);
+    }
+
+    /// To the screen before this one.
+    pub(super) fn step_back(&mut self) {
+        let Some(p) = self.trail.pop() else { return };
+        // Karaoke and Learn also go back to the moment in the song.
+        let song = self.song.as_ref().map(|s| &s.path);
+        let left = self.left.as_ref();
+        let left = left.filter(|l| p.tab == Tab::Practice && l.way == p.way);
+        let pos = left.filter(|l| Some(&l.song) == song).map(|l| l.pos);
+        if p.tab == Tab::Practice {
+            if self.practice.is_some() {
+                self.stop_practice();
+            }
+            self.go_way(p.way);
+            self.set.recall = p.recall;
+        } else {
+            self.go_to(p.tab);
+        }
+        if let Some(pos) = pos {
+            self.left = None;
+            self.seek_secs(pos);
+        }
+        (self.shelf.view, self.shelf.page) = (p.view, p.page.clone());
+        if let Some(library::Page::List(id)) = self.shelf.page {
+            self.open_playlist(id);
+        }
+        self.words_page = p.words;
+        self.here = Some(p);
+    }
+
+    /// Learn this line, and come back to where the song was.
+    pub(super) fn drill_here(&mut self, i: usize) {
+        self.leave_here();
+        self.leave_take();
+        self.way = Way::Learn;
+        self.drill_line(i);
+        if let Some(p) = &mut self.practice {
+            p.session.stay(true);
+        }
+    }
+
     /// Note where someone is before another screen comes up.
-    fn leave_here(&mut self) {
+    pub(super) fn leave_here(&mut self) {
         if self.tab != Tab::Practice {
             return;
         }
@@ -354,6 +460,9 @@ impl App {
         }
         let room = ui.available_rect_before_wrap();
         let room = room.shrink2(vec2(12.0, 0.0));
+        if room.width() < 90.0 {
+            return;
+        }
         let font = egui::FontId::proportional(12.5);
         let text = self.status.clone();
         let mut job = egui::text::LayoutJob::simple(text, font, th().text, room.width());
@@ -371,4 +480,38 @@ impl App {
 fn named(r: egui::Response, name: &str) -> egui::Response {
     r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name));
     r.on_hover_text(name)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::look::Look;
+    use std::path::PathBuf;
+
+    #[test]
+    fn there_is_a_way_back_from_every_screen() {
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let demo = demo.join("Corvio Demo - Line by Line.wav");
+        let mut look = Look::new();
+        look.run(&format!("open:{};wait:0.1", demo.display()));
+        let steps = [
+            "Karaoke", "Learn", "Recall", "Tune", "Player", "Words", "Warm-up", "Settings",
+            "Library", "Artists",
+        ];
+        let shown = |look: &Look| {
+            let state = look.app.state();
+            let app = state.app();
+            app.here.clone().unwrap()
+        };
+        let mut seen = vec![shown(&look)];
+        for s in steps {
+            look.run(&format!("click:{s};wait:0.1"));
+            seen.push(shown(&look));
+        }
+        seen.pop();
+        for place in seen.iter().rev() {
+            look.run("click:Back;wait:0.1");
+            assert!(look.app.state().app().is_here(place));
+        }
+        assert!(look.app.state().app().trail.is_empty());
+    }
 }

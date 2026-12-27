@@ -13,6 +13,9 @@ use corvio_core::practice::take::Point;
 
 const NO_MIC: &str = "No signal from the microphone. Windows Settings > Privacy > Microphone";
 
+const STAY: &str = "Stay on line";
+const STAY_TIP: &str = "Sings it again and again. Misses slow it down, a pass speeds it up";
+
 /// Which voice to sing, right to left. The part is locked while recording.
 fn part_keys(
     ui: &mut egui::Ui,
@@ -258,6 +261,9 @@ impl App {
         if self.tab == Tab::Warm {
             self.stop_warm();
         }
+        if self.way != way {
+            self.leave_here();
+        }
         self.tab = Tab::Practice;
         if self.way != way {
             self.stop_singing();
@@ -343,6 +349,7 @@ impl App {
                 if choose {
                     let (recall, tune) = mode;
                     for (name, on, to) in [
+                        ("Recall", recall, (true, tune)),
                         ("Tune", !recall && tune, (false, true)),
                         ("Timing", !recall && !tune, (false, false)),
                     ] {
@@ -564,7 +571,7 @@ impl App {
         let pos = self.position_secs();
         let synced = self.lyrics.is_synced();
         let now = if synced {
-            self.lyrics.line_at(pos)
+            self.line_sung(pos)
         } else {
             self.selected
         };
@@ -583,12 +590,8 @@ impl App {
         ui.vertical_centered(|ui| {
             // Word times are known for every synced line: from the lyrics, or
             // worked out from the audio.
-            let line = now.and_then(|i| self.lyrics.lines.get(i));
-            let words: Vec<&WordTick> = line
-                .filter(|_| synced)
-                .and_then(|l| Some((l.start?, l.end?)))
-                .map(|(a, b)| sing::words_between(self.shown_words(), a, b).collect())
-                .unwrap_or_default();
+            let words = now.filter(|_| synced).map(|i| self.line_words(i));
+            let words = words.unwrap_or_default();
             if words.is_empty() {
                 let text = now.map_or(" ", |i| self.line_text(i));
                 let c = if synced { t.song } else { t.text };
@@ -818,9 +821,7 @@ impl App {
             self.retake_line(i);
         }
         if let Some(i) = drill {
-            self.leave_take();
-            self.way = Way::Learn;
-            self.drill_line(i);
+            self.drill_here(i);
         }
     }
 
@@ -880,6 +881,8 @@ impl App {
             let level = p.mic_level();
             let mut skip = false;
             let mut speed = p.session.speed() * 100.0;
+            let was = p.session.config().stay;
+            let mut stay = was;
             let mut other = false;
             section(
                 ui,
@@ -888,7 +891,9 @@ impl App {
                 |ui| {
                     ui.horizontal(|ui| {
                         let size = Vec2::new(90.0, 32.0);
-                        skip = ui.add(Key::new("Skip line").min_size(size)).clicked();
+                        skip = ui.add(Key::new("Next line").min_size(size)).clicked();
+                        ui.add_space(8.0);
+                        ui.switch(&mut stay, STAY).on_hover_text(STAY_TIP);
                         ui.add_space(8.0);
                         ui.label(RichText::new("Speed").weak());
                         other = speed_keys(ui, &mut speed);
@@ -900,6 +905,9 @@ impl App {
             );
             if let (true, Some(p), Some(e)) = (other, &mut self.practice, &mut self.engine) {
                 p.set_speed(speed / 100.0, e);
+            }
+            if let (true, Some(p)) = (stay != was, &mut self.practice) {
+                p.session.stay(stay);
             }
             if skip {
                 if let (Some(p), Some(e)) = (&mut self.practice, &mut self.engine) {
@@ -971,14 +979,9 @@ impl App {
             ui.label(RichText::new("Speed").weak());
             speed_keys(ui, &mut self.set.first_speed);
             ui.add_space(10.0);
-            ui.switch(&mut self.set.auto_next, "Auto-next")
-                .on_hover_text("A pass goes on to the next line");
-            ui.add_space(10.0);
-            let k = Key::new("Recall").min_size(size);
-            if ui.add(k).on_hover_text("Fill in hidden words").clicked() {
-                self.set.recall = true;
-                self.send(Command::Pause);
-            }
+            let mut stay = !self.set.auto_next;
+            ui.switch(&mut stay, STAY).on_hover_text(STAY_TIP);
+            self.set.auto_next = !stay;
         });
         if !self.learn_extras || self.set.recall {
             return;

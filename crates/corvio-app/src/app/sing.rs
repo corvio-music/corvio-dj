@@ -31,7 +31,7 @@ pub(super) struct SongMap {
     /// The lines `words` was made from.
     pub(super) made_from: Vec<lrc::LyricLine>,
     /// How many of `words` each line has.
-    counts: Vec<usize>,
+    pub(super) counts: Vec<usize>,
     /// The word finder at work, and the lines it was given.
     finder: Option<(Receiver<Vec<Vec<WordTick>>>, Vec<lrc::LyricLine>)>,
 }
@@ -133,16 +133,20 @@ impl SongMap {
 
     /// The words of lines `a` to `b`.
     pub(super) fn unit(&self, a: usize, b: usize) -> Vec<WordTick> {
-        let sum = |n: usize| self.counts.iter().take(n).sum::<usize>();
-        let words = self.words.get(sum(a)..sum(b + 1));
-        words.unwrap_or_default().to_vec()
+        words_of(&self.words, &self.counts, a, b).to_vec()
     }
 }
 
-/// Words that start within these times.
-pub(super) fn words_between(all: &[WordTick], a: f64, b: f64) -> impl Iterator<Item = &WordTick> {
-    let from = all.partition_point(|w| w.start < a - 0.001);
-    all[from..].iter().take_while(move |w| w.start < b)
+/// The words of lines `a` to `b`, by how many each line has. Not by time: a
+/// line's first word may be sung before the time the lyrics give the line.
+pub(super) fn words_of<'a>(
+    all: &'a [WordTick],
+    counts: &[usize],
+    a: usize,
+    b: usize,
+) -> &'a [WordTick] {
+    let sum = |n: usize| counts.iter().take(n).sum::<usize>();
+    all.get(sum(a)..sum(b + 1)).unwrap_or_default()
 }
 
 /// A new file among the recordings: "Title (take 2).wav".
@@ -167,6 +171,31 @@ impl Singing {
 }
 
 impl App {
+    /// The line being sung at `pos`. One that begins early counts from its
+    /// first word.
+    pub(super) fn line_sung(&self, pos: f64) -> Option<usize> {
+        let now = self.lyrics.line_at(pos);
+        let next = now.map_or(0, |i| i + 1);
+        let first = words_of(&self.map.words, &self.map.counts, next, next).first();
+        match first {
+            Some(w) if w.start <= pos && self.lyrics.span(next).is_some() => Some(next),
+            _ => now,
+        }
+    }
+
+    /// From when to when a line is sung. The lyrics only say when the next
+    /// one begins, which may be a guitar solo later.
+    pub(super) fn sung(&self, i: usize) -> Option<(f64, f64)> {
+        const AFTER: f64 = 0.6;
+        let (start, end) = self.lyrics.span(i)?;
+        let words = words_of(&self.map.words, &self.map.counts, i, i);
+        let (Some(a), Some(b)) = (words.first(), words.last()) else {
+            return Some((start, end));
+        };
+        let last = end.max(b.end);
+        Some((start.min(a.start), (b.end + AFTER).min(last)))
+    }
+
     // ---- the song's melody and words -----------------------------------------------
 
     pub(super) fn start_song_map(&mut self) {
@@ -884,5 +913,30 @@ mod tests {
         assert!(app.tab == Tab::Practice && app.way == Way::Along);
         let at = app.position_secs();
         assert!((at - 7.0).abs() < 0.2, "at {at}");
+    }
+}
+
+#[cfg(test)]
+mod line_tests {
+    use super::*;
+
+    #[test]
+    fn a_word_sung_early_stays_in_its_own_line() {
+        let word = |start: f64, text: &str| WordTick {
+            start,
+            end: start + 0.2,
+            text: text.into(),
+            estimated: true,
+            sure: 1.0,
+            note: None,
+        };
+        // The second line begins at 5.0 in the lyrics.
+        let all = [word(1.0, "Go"), word(4.8, "Jealousy"), word(5.3, "will")];
+        let of = |i| {
+            let words = words_of(&all, &[1, 2], i, i).iter();
+            words.map(|w| w.text.as_str()).collect::<Vec<_>>()
+        };
+        assert_eq!((of(0), of(1)), (vec!["Go"], vec!["Jealousy", "will"]));
+        assert!(of(2).is_empty());
     }
 }

@@ -40,6 +40,10 @@ pub fn data_dir() -> PathBuf {
             let name = format!("corvio-test-{}-{n}", std::process::id());
             let dir = std::env::temp_dir().join(name);
             let _ = std::fs::create_dir_all(&dir);
+            // A copy of a library to look at, never the library itself.
+            if let Some(copy) = std::env::var_os("CORVIO_LIBRARY_COPY") {
+                std::fs::copy(copy, dir.join("corvio.db")).expect("the copy of the library");
+            }
             clear_old();
             dir
         };

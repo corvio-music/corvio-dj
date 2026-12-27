@@ -247,6 +247,9 @@ pub struct App {
     way: Way,
     /// Where singing or learning was left for another screen.
     left: Option<shell::Left>,
+    /// The screen shown, and those before it.
+    here: Option<shell::Place>,
+    trail: Vec<shell::Place>,
     /// The window is a small bar, and the size to go back to.
     mini: Option<(Vec2, bool)>,
     /// Corvio was started again, perhaps with a song to open.
@@ -600,6 +603,8 @@ impl App {
             before_tap: Lyrics::default(),
             way: Way::Along,
             left: None,
+            here: None,
+            trail: Vec::new(),
             mini: None,
             called: None,
             words_page: Default::default(),
@@ -1355,7 +1360,7 @@ impl App {
         }
         let region = match (
             self.loop_line,
-            self.selected.and_then(|i| self.lyrics.span(i)),
+            self.selected.and_then(|i| self.sung(i)),
         ) {
             (true, Some((s, e))) => Some(Region {
                 start: self.secs_to_frame(s),
@@ -1368,7 +1373,7 @@ impl App {
     }
 
     fn play_line(&mut self, i: usize) {
-        if let Some((s, e)) = self.lyrics.span(i) {
+        if let Some((s, e)) = self.sung(i) {
             let mode = if self.loop_line {
                 RegionMode::Loop
             } else {
@@ -1385,15 +1390,13 @@ impl App {
 
     // ---- practice ----------------------------------------------------------------
 
-    /// Learn from line `i`: on through the song, or that line alone.
+    /// Learn from line `i` on through the song.
     fn drill_line(&mut self, i: usize) {
         let last = self.lyrics.lines.len().saturating_sub(1);
         let lines = if self.practice_order != PracticeOrder::Sequential {
             (0, last)
-        } else if self.set.auto_next {
-            (i, last)
         } else {
-            (i, i)
+            (i, last)
         };
         self.selected = Some(i);
         self.start_practice(lines);
@@ -1428,14 +1431,12 @@ impl App {
         }
         let Some(mic) = self.open_mic() else { return };
         self.checking = None;
-        let spans = self
-            .lyrics
-            .lines
-            .iter()
-            .map(|l| {
+        let lines_of_song = self.lyrics.lines.iter().enumerate();
+        let spans = lines_of_song
+            .map(|(i, l)| {
                 let start = l.start.unwrap_or(0.0);
-                let sung = l.end.filter(|_| has_words(&l.text));
-                (start, sung.unwrap_or(start))
+                let sung = self.sung(i).filter(|_| has_words(&l.text));
+                sung.unwrap_or((start, start))
             })
             .collect();
         let cfg = PracticeConfig {
@@ -1445,6 +1446,7 @@ impl App {
             first: self.set.first_speed / 100.0,
             pass_score: self.set.pass_score as f32,
             misses: self.set.tries as u32,
+            stay: !self.set.auto_next,
             ..Default::default()
         };
         let sr = self.song.as_ref().unwrap().sample_rate;
@@ -1469,6 +1471,7 @@ impl App {
     fn stop_practice(&mut self) {
         if let Some(mut p) = self.practice.take() {
             self.last_score = p.last_score.take().zip(p.scored_unit);
+            let last = p.session.so_far();
             if let Some(e) = &mut self.engine {
                 p.stop(e);
             }
@@ -1477,6 +1480,7 @@ impl App {
             self.send(Command::SetSpeed(self.speed));
             self.send(Command::SetVocal(self.vocal));
             self.apply_loop();
+            self.record_results(last.into_iter().collect());
             self.refresh_review();
         }
     }
@@ -1860,6 +1864,14 @@ impl App {
         self.tick_practice();
         self.leave_known();
         self.handle_keys(ctx);
+        self.tick_trail();
+        let back = |i: &egui::InputState| {
+            i.pointer.button_pressed(egui::PointerButton::Extra1)
+                || i.modifiers.alt && i.key_pressed(egui::Key::ArrowLeft)
+        };
+        if ctx.input(back) {
+            self.step_back();
+        }
         self.apply_look(ctx);
         // The song may only change by itself while someone just listens.
         let busy = self.tab == Tab::Practice
@@ -1895,6 +1907,7 @@ impl App {
 
         self.paint_picture(ctx);
         self.top_bar(ctx);
+        self.sync_strip(ctx);
         if self.song.is_some() && !matches!(self.tab, Tab::Player | Tab::Practice) {
             self.strip(ctx);
         }
@@ -2642,7 +2655,6 @@ impl App {
     }
 
     fn windows(&mut self, ctx: &egui::Context) {
-        self.sync_window(ctx);
         if self.paste_open {
             let mut open = true;
             let mut apply = false;
@@ -2781,7 +2793,11 @@ impl App {
                 None => playing.or(self.selected).map_or((0, 0), |i| (i, i)),
             },
         };
-        let (Some((start, _)), Some((_, end))) = (self.lyrics.span(a), self.lyrics.span(b)) else {
+        // Not in the middle of an exercise: it is judged by what is shown.
+        if self.practice.is_some() && self.lane.unit == Some((a, b)) {
+            return;
+        }
+        let (Some((start, _)), Some((_, end))) = (self.sung(a), self.sung(b)) else {
             self.lane = LaneState::default();
             return;
         };
