@@ -102,7 +102,7 @@ Corvio is made on Windows. The libraries it uses also support macOS and Linux, b
 ### Without code
 
 - Sing with it and report what felt late, wrong or confusing. Say which headphones: wireless ones add delay.
-- Musicians, before Phase 7 (band) starts: what do you look at while playing together? Who should lead: a laptop, a phone, the drummer? What would each player need on their own screen?
+- Musicians, before Phase 7 (playing together) starts: what do you look at while playing together? Who should lead: a laptop, a phone, the drummer? What would each player need on their own screen?
 - A real voice for the demo song.
 
 ## Rules

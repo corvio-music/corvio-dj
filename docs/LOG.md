@@ -4,6 +4,14 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### A new direction in the plan
+- **Why:** the first form (10 answers, so hints) and a look at about 40 other apps. The songs are streamed and the device is a phone; Corvio has files and Windows. Playing together was the favourite, and a part not learned wasted the most time.
+- **What:** Phase 7 is now "Learn your part, play together": a trainer for any instrument, moving chords and words, a test of follow mode, the own part on a phone, and perhaps a small Android app. It begins with trying four apps and five talks.
+- **Changed decision:** no separate band app for now. A small version goes into Corvio before 1.0.
+- **Postponed, not dropped:** lesson packs, trading phrases, video clips, effects behind the notes, the last gains in word timing, extras for the plain player, iPhone.
+- **Found:** Singbud says it teaches your own songs line by line, and SheetScroll is close to the band plan.
+- **Not tested:** none of those apps was tried; this comes from their pages and reviews. The terms for follow mode were not settled.
+
 ### The best recordings lie in the nest
 - **Why:** planned in 6c.3: the nest holds what you missed and what went well.
 - **What:** a recording's score, the average of its lines, is now kept with it. The nest lists the best recording of five songs; a click opens the song in Karaoke, where the recording is.

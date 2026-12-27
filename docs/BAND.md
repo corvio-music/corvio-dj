@@ -1,19 +1,22 @@
-# The band app: basics
+# Playing together: basics
 
-A first draft of 26 December 2026. No code yet. Results of the owner's survey are still to come and may change it.
+A first draft of 26 December 2026. No code yet. Changed on 27 December 2026 after the first form and a look at other apps.
 
 ## Decided
-- Corvio stays an app for one person. The band gets an app of its own, after Corvio 1.0.
+- Playing together starts small and inside Corvio, before 1.0 (Phase 7 in [PLAN.md](../PLAN.md)). This replaces the decision for an app of its own after 1.0: people want this most, and two apps are too much for one developer.
+- First come learning the own part at home, and chords and words that move with the song. Notes on staves come later.
 
 ## Open
-- The name: Corvio Band or Corvio Studio. "Studio" makes people think of recording and mixing.
+- Whether it ever needs an app of its own. The name then: Corvio Band or Corvio Studio. "Studio" makes people think of recording and mixing.
 
 Everything below is a suggestion.
 
 ## What it is for
 A group in one room rehearses one song. Every player sees their own part, and all screens show the same moment.
 
-## The first version
+## The full version
+The first version is smaller: one computer, two phones, one song, words or chords (7.5 in the plan).
+
 - One person opens a room and picks the song. The others join on the same Wi-Fi, without an account.
 - Each picks a part: notes for the flute, notes for the violin, lyrics for the singer.
 - The host starts, stops, loops and slows the song; everyone follows. A count-in starts it.
@@ -35,9 +38,7 @@ A group in one room rehearses one song. Every player sees their own part, and al
 
 ## Shared with Corvio
 - `corvio-core` as it is: opening songs, playback, slowing down, lyrics, finding the tune.
-- To move into a crate of its own: themes, keys and knobs, from `corvio-app`.
 - New: rooms, reading MusicXML and MIDI, drawing notes on staves.
-- A song prepared in Corvio opens in the band app with its lyrics and times.
 
 ## Devices
 The host runs on Windows. The others open a page in the browser of a phone or tablet, so nobody has to install anything and no phone app is needed at first.
@@ -50,6 +51,8 @@ From a short web search; the makers' own pages are marked. Not tried out.
 | [Newzik](https://newzik.com/en/resources-sheet-music-app/ensemble-sheet-music-sharing) | Each musician gets their own part, made from MusicXML; notes on the page are shared (maker's page) | Whether pages move in time with a recording; price |
 | [BandHelper](https://apps.apple.com/us/app/bandhelper/id552012927) | Setlists and band data, shared through an account (maker's page) | Use without internet; price, on which sources differ |
 | [Notavus](https://apps.apple.com/app/id6825045579) | Everyone reads their own part, from PDF (maker's page) | How it keeps time |
+| [SheetScroll](https://play.google.com/store/apps/details?id=app.sheetscroll) | One device leads and the pages of a whole band turn with it on one Wi-Fi; followers need only a browser, no account; reads MusicXML (maker's page). The closest one | Whether everyone can see a different part; whether it can follow a recording |
+| [syncMNFST](https://apps.apple.com/app/id6761986889) | Each iPad shows that player's own part of the song the leader calls, without internet (maker's page) | Whether anything moves in time |
 
 People have [asked MuseScore](https://musescore.org/en/node/272361) for each musician to follow the group with their own part and mix. The gap may be this: own part, in time with the real recording, no account. That needs checking against these apps, forScore and OnSong before anything is built.
 
@@ -72,18 +75,13 @@ People have [asked MuseScore](https://musescore.org/en/node/272361) for each mus
 - The device is a phone and the songs are streamed. Corvio has neither. This is the largest open question.
 
 ## Order of work
-1. Survey results and one working musician's answers go into this page.
-2. Try the apps above; write down what they lack.
-3. Two devices that keep the same time; measure it.
-4. Read a MusicXML file and show one part moving with a song.
-5. Rooms: open, join, pick a part, lose the connection and come back.
-6. Setlist and count-in, then a real rehearsal.
+Phase 7 in [PLAN.md](../PLAN.md). After that, if a real rehearsal went well: a MusicXML file with one part moving, more people in a room, setlist and count-in.
 
 ## Risks
 - Drawing notes well is the largest piece of work.
 - Many bands have no MusicXML for their songs.
 - School and venue Wi-Fi often keeps devices from seeing each other.
-- Two apps to look after.
+- SheetScroll may already be enough. Try it before building 7.5.
 
 ## Questions for musicians
 - What do you read from at rehearsal: paper, phone, tablet, laptop?

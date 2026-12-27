@@ -56,17 +56,15 @@ Phases run one after another. A phase is finished when its check passes. Design 
 - [x] Spelling rules for English, French, German, Spanish; letters alone for the rest
 - [x] Cope with inexact line times
 - [x] Repeated words learn a sound of their own
-- [ ] Dense band recordings, where the finder still settles on wrong answers (80% of all words within 0.3 s; the aim is 85%)
 - [x] Confidence per word
 ### 2.4 Held words
 - [x] Find when the voice lets go of a word
-- [ ] Letting go within 0.10 s (now 0.23 s)
 - [x] Highlight sweeps for as long as the word is held
 - [x] Long and multi-note words drawn as connected bars; gaps shown
 ### 2.5 Corrections
 - [x] Drag a word's start or end; tap words at half speed; save both
 
-**Check:** typical error 0.10 s or less and 85% of words within 0.3 s on the benchmark, not only on the demo.
+**Check:** typical error 0.10 s or less and 85% of words within 0.3 s on the benchmark, not only on the demo. Not reached yet; the rest is under Postponed.
 
 ## Phase 3: Learn (design 6)
 - [x] Separate Timing and Tune exercises; remove the one-note step
@@ -85,7 +83,7 @@ Phases run one after another. A phase is finished when its check passes. Design 
 - [x] Decide: real windows, each redrawing only when its own content moves
 ### 4.2 Split
 - [x] Shared core: one library, engine and song state for all windows
-- [x] Start screen opening the Player, Karaoke or Learn (Band joins them in Phase 7)
+- [x] Start screen opening the Player, Karaoke or Learn (playing together joins them in Phase 7)
 - [x] Player, lyrics, queue and equaliser each in a small window; roll up with a double-click
 - [x] Snapping to windows and screen edges; docked groups move together
 - [x] Remember positions; bring back windows left on a missing screen
@@ -131,7 +129,6 @@ Phases run one after another. A phase is finished when its check passes. Design 
 - [x] List the voices taken away in the last 7 days, to put them back
 - [x] Hear the earlier voices while recording a further one
 - [x] Dub: correct a syllable count by hand
-- [ ] Dub: video clips
 
 ## Phase 6b: The deck (design 10), before the rest of Phase 6
 
@@ -180,7 +177,6 @@ Asked for on 26 December 2026 after using the deck.
 - [x] Player: a record with real grooves, edge and light; a little more control
 - [x] Theme choices that are pictures of the app, not drawings; nothing looks generated
 - [x] Settings: every section and control gone over
-- [ ] Try a few effects from [PixelFX](https://github.com/patch-gg/pixelfx) (MIT) in the scenes behind the notes: rain, falling leaves, fireflies. As picture strips; off in Black; keep only what does not look generated
 - [x] Knobs, keys, plates, arm and shelf rendered from 3D models in place of drawn shapes
 - [x] Front page: covers of different sizes again; an artist is the back of a box of records
 - [x] The bar below as a pocket player: dot letters, file type, time; a real volume knob
@@ -194,30 +190,48 @@ Asked for on 26 December 2026 after using the deck.
 - [x] With solfege in Warm-up: he sings the note first, you sing it back; or a plain tone
 - [x] Synth in a small window: two octaves, four sounds, tone, attack, release, echo; mouse and computer keyboard
 - [x] Hum a tune, and he plays it back on the synth with its notes
-- [ ] Trading phrases over a song, in its key
 - [x] Everything but him still works when he is hidden
 ### 6c.4 People
 - [x] Profiles on this computer: round pictures, own settings, pinned albums and songs, own progress; nothing is sent anywhere
 - [x] Delete a profile, after asking; never the one in use
 
-## Phase 7: Band, an app of its own after 1.0 ([docs/BAND.md](docs/BAND.md), design 8, R9)
-- [ ] Rooms: one person opens a room, the others on the same Wi-Fi see it and join; no account
-- [ ] Everyone picks a part: notes for the flute, notes for the violin, lyrics for the singer
-- [ ] Parts from MusicXML and MIDI files, or the melody Corvio finds; written pitch for instruments that need it
-- [ ] Get a working musician's answers to the open questions
-- [ ] Sync protocol: leader, followers, drift correction; test on two PCs
-- [ ] Phones and tablets join a room from their browser and show their part
-- [ ] Setlist, count-in, click; a harmony part per person
+## Phase 7: Learn your part, play together ([docs/BAND.md](docs/BAND.md), design 8, R9)
 
-## Lesson packs (design 9), after the Band
-- [ ] Open file format: steps with notes, tabs, loops, target speed and what counts as passed; one folder per pack
-- [ ] Play a pack in Learn: voice first, then piano, guitar, bass, drums, flute and violin
-- [ ] Make and edit a pack inside Corvio, from a song or from nothing
-- [ ] Public collection on GitHub, one folder per instrument; every change checked by a script and a person
-- [ ] Browse, install and update packs in Corvio; free, no account; nothing is fetched until asked
-- [ ] Rules for contributors: own work, public domain or open licence only; no recordings, lyrics or notes of protected songs
-- [ ] First packs: one short course for each instrument
-- [ ] Link to support a pack's maker. Selling packs: decide after 1.0
+Decided on 27 December 2026 after the first form and a look at other apps. Corvio helps each person in a group learn their own tricky part at home, for free, so that playing together works. It comes before 1.0, inside Corvio, not as a second app.
+
+### 7.1 Ask and look first
+- [ ] Try Singbud, SheetScroll, Anytune and Moises for 20 minutes each; write down what they lack
+- [ ] Five short talks: two singers, two players, one group leader. Watch them learn one tricky part in Corvio
+- [ ] Three days later: who opened it again?
+### 7.2 Tricky part trainer, for any instrument
+- [x] A loop starts slow and gets faster each time round (Build up)
+- [x] Loop any part by hand, without lyrics or a microphone
+- [ ] Give a loop a name and keep it with the song
+- [ ] "Got it" and "Again" decide the speed, in place of a score
+- [ ] A list of your marked parts with the speed reached, to go on the next day
+
+**Check:** three of five players use it again without being asked.
+
+### 7.3 Chords and words that move with the song
+- [ ] Type chords, or open a ChordPro file
+- [ ] Put them in time by hand in the Sync window; they follow the key and the speed
+- [ ] Show them in the Player and beside the trainer
+### 7.4 Follow mode: a test of a few days (R3)
+- [ ] Read song and position from Windows while Spotify or another player plays; take no sound
+- [ ] Words and chords in time; pause after a line; go back to a marked part
+- [ ] Measure how exact the position is, with a free account too; read the terms before any release
+
+**Check:** keep it only if words stay in time and people use it although it cannot slow down.
+
+### 7.5 Own part on a phone
+Only if SheetScroll is not enough for the same people.
+- [ ] One computer plays, two phones on the same Wi-Fi open a page: one song, one leader, no account
+- [ ] Everyone picks words or chords; the page only shows, because browsers allow the microphone only on secure pages
+- [ ] Clocks kept together, drift corrected, a lost connection comes back; measure it
+### 7.6 Small Android app
+Only if the talks in 7.1 speak for it.
+- [ ] Trainer and moving chords for files on the phone; the same core
+- [ ] A test with friends through Google's free account for students (up to 50 devices); read the 2027 rules first
 
 ## Later: Crovious moving
 - [x] His parts, drawn by the owner: `art/crovious`, with joints in `rig.json`
@@ -240,8 +254,36 @@ An optional add-on, off by default. It separates a song into voice, drums, bass 
 - [ ] Use the separated voice for cleaner karaoke, pitch and word times; measure each against the built-in way
 - [ ] Edit parts: cut, fade and move pieces, if people ask for it
 
-## The very end: phones
-Only when everything above is done.
-- [ ] Android app: the same core, with screens made for a phone
+## Postponed
+Not dropped. Each comes back only when people ask for it or Phase 7 is done.
+
+**Few people asked for it:**
+- [ ] Dub: video clips
+- [ ] Try a few effects from [PixelFX](https://github.com/patch-gg/pixelfx) (MIT) in the scenes behind the notes: rain, falling leaves, fireflies. As picture strips; off in Black; keep only what does not look generated
+- [ ] Trading phrases over a song, in its key
+- [ ] More for the plain music player: only faults are mended
+
+**Good enough for now; words can be moved by hand:**
+- [ ] Dense band recordings, where the finder still settles on wrong answers (80% of all words within 0.3 s; the aim is 85%)
+- [ ] Letting go within 0.10 s (now 0.23 s)
+
+**Band, the larger part:** after 7.5 has been used in a real rehearsal
+- [ ] Parts from MusicXML and MIDI files, or the melody Corvio finds; written pitch for instruments that need it
+- [ ] Setlist, count-in, click; a harmony part per person
+- [ ] An app of its own, only if it no longer fits into Corvio
+
+**Lesson packs (design 9):** a teacher or player who wants to write one comes first
+- [ ] Open file format: steps with notes, tabs, loops, target speed and what counts as passed; one folder per pack
+- [ ] Play a pack in Learn: voice first, then piano, guitar, bass, drums, flute and violin
+- [ ] Make and edit a pack inside Corvio, from a song or from nothing
+- [ ] Public collection on GitHub, one folder per instrument; every change checked by a script and a person
+- [ ] Browse, install and update packs in Corvio; free, no account; nothing is fetched until asked
+- [ ] Rules for contributors: own work, public domain or open licence only; no recordings, lyrics or notes of protected songs
+- [ ] First packs: one short course for each instrument
+- [ ] Link to support a pack's maker. Selling packs: decide after 1.0
+
+**Almost nobody in the form has one:**
 - [ ] iPhone app
+
+## With 1.0
 - [ ] Keep only the final edition for download, and take the test versions away
