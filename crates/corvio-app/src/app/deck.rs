@@ -864,6 +864,13 @@ mod tests {
             app.speed
         };
         assert_eq!(pass(4.5, 4.1), 0.6, "moved by hand");
+        // The engine begins on a thread of its own, late on a busy computer.
+        for _ in 0..200 {
+            if look.app.state().app().is_playing() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
         assert_eq!(pass(4.95, 4.05), 0.65);
         for _ in 0..7 {
             pass(4.95, 4.05);

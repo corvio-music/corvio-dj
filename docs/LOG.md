@@ -4,6 +4,10 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### The loop test waits for the engine
+- **Why:** the test that a loop gets faster each time round failed twice while the computer was busy with other builds. It asked before the engine's own thread had begun to play. The app was right.
+- **Checked:** 62 app tests, twice.
+
 ### Released 0.1.0, the first release
 - **What:** the version is 0.1.0, no longer an alpha. One file, `Corvio.exe`, and the same in a zip with the licences. The three alphas stay up.
 - **Why:** the owner asked for the present state as the first release, before anything else is changed.
