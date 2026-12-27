@@ -165,6 +165,8 @@ impl App {
             pos,
             playing: self.is_playing(),
             cover: song.cover.as_ref().map(|c| c.id()),
+            title: &song.title,
+            artist: &song.artist,
             free,
         };
         match self.visual.paint(ui, disc, &show) {
@@ -280,6 +282,8 @@ impl App {
             pos,
             playing: self.is_playing(),
             cover: None,
+            title: "",
+            artist: "",
             free: false,
         };
         let mut own = ui.new_child(egui::UiBuilder::new().max_rect(show).id_salt("show"));

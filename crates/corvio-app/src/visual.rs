@@ -3,9 +3,9 @@
 
 use corvio_core::audio::buffer::AudioBuffer;
 use corvio_core::dsp::spectrum::Spectrum;
-use egui::{Color32, Pos2, Rect, Sense, Shape, Stroke, TextureId, Ui, Vec2};
+use egui::{Color32, Pos2, Rect, Sense, Shape, Stroke, TextureHandle, TextureId, Ui, Vec2};
 
-use crate::theme::{shade, th};
+use crate::theme::{on, shade, th};
 
 /// The choices, in the order a click goes through them.
 pub const KINDS: [&str; 3] = ["Bars", "Wave", "Record"];
@@ -19,6 +19,8 @@ pub struct Visual {
     level: [f32; BARS],
     /// Markers that fall slowly from the top of each bar.
     top: [f32; BARS],
+    /// The record's grooves, and the song and colours they were cut for.
+    disc: Option<((usize, usize, Color32, Color32), TextureHandle)>,
 }
 
 pub enum Hand {
@@ -34,6 +36,9 @@ pub struct Show<'a> {
     pub pos: f64,
     pub playing: bool,
     pub cover: Option<TextureId>,
+    /// Printed on the label when there is no cover.
+    pub title: &'a str,
+    pub artist: &'a str,
     /// The song may be moved by hand.
     pub free: bool,
 }
@@ -49,7 +54,7 @@ impl Visual {
             "Wave" => wave(&p, rect, s),
             "Record" => {
                 let c = rect.center();
-                record(&p, c, rect.height() * 0.5, s);
+                self.record(&p, c, rect.height() * 0.5, s);
                 if s.free {
                     if r.hovered() {
                         ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
@@ -119,68 +124,204 @@ fn wave(p: &egui::Painter, rect: Rect, s: &Show) {
     p.add(Shape::line(line.collect(), Stroke::new(1.5, t.song)));
 }
 
-fn record(p: &egui::Painter, c: Pos2, radius: f32, s: &Show) {
-    let t = th();
-    let r = radius - 1.0;
-    let black = shade(t.well, -0.4);
-    p.circle(c, r, black, Stroke::new(1.0, t.edge));
-    for k in 1..6 {
-        let ring = r * (0.45 + 0.09 * k as f32);
-        p.circle_stroke(c, ring, Stroke::new(0.6, t.text.gamma_multiply(0.10)));
-    }
-    let angle = (s.pos / TURN).fract() as f32 * std::f32::consts::TAU;
-    // Light on the grooves turns a little with it, as on a warped record.
-    for side in [0.0, std::f32::consts::PI] {
-        let a = side + 0.6 + 0.12 * angle.sin();
-        let fan = |d: f32, r: f32| c + Vec2::angled(a + d) * r;
-        let shine = vec![
-            fan(-0.16, r),
-            fan(0.16, r),
-            fan(0.16, r * 0.42),
-            fan(-0.16, r * 0.42),
-        ];
-        let light = t.text.gamma_multiply(0.07);
-        p.add(Shape::convex_polygon(shine, light, Stroke::NONE));
-    }
-    // The label: the cover, cut round and turned.
-    let label = r * 0.42;
-    let mut m = match s.cover {
-        Some(id) => egui::Mesh::with_texture(id),
-        None => egui::Mesh::default(),
+/// Where on a record the grooves begin and end, and its label ends, as parts
+/// of its radius.
+const GROOVES: (f32, f32) = (0.955, 0.475);
+const LABEL: f32 = 0.40;
+
+/// A record cut from this sound: loud parts are rough and catch the light,
+/// quiet ones are smooth and dark. The light stays where it is while a record
+/// turns and its grooves are circles, so this picture never has to turn.
+fn cut(sound: &AudioBuffer, black: Color32, light: Color32) -> egui::ColorImage {
+    const SIDE: usize = 720;
+    const TURNS: usize = 150;
+    let step = (sound.len() / TURNS).max(1);
+    let mut loud: Vec<f32> = (0..TURNS)
+        .map(|k| {
+            let some = (0..200).map(|i| sound.get(0, (k * step + i * step / 200) as isize));
+            (some.map(|x| x * x).sum::<f32>() / 200.0).sqrt()
+        })
+        .collect();
+    let most = loud.iter().fold(1e-4_f32, |a, b| a.max(*b));
+    loud.iter_mut().for_each(|x| *x = (*x / most).sqrt());
+    let rough = |k: i32| {
+        let h = (k as u32).wrapping_mul(2_654_435_761) >> 16;
+        h as f32 / 65_536.0
     };
-    let tint = if s.cover.is_some() {
-        Color32::WHITE
-    } else {
-        t.song
-    };
-    let mut corner = |at: Vec2| {
-        let uv = Pos2::new(0.5, 0.5) + at * 0.5;
-        m.vertices.push(egui::epaint::Vertex {
-            pos: c + egui::emath::Rot2::from_angle(angle) * at * label,
-            uv: if s.cover.is_some() {
-                uv
+    let half = SIDE as f32 * 0.5;
+    let mut px = Vec::with_capacity(SIDE * SIDE);
+    for y in 0..SIDE {
+        for x in 0..SIDE {
+            let at = Vec2::new(x as f32 + 0.5 - half, y as f32 + 0.5 - half) / half;
+            let d = at.length();
+            if d >= 1.0 {
+                px.push(Color32::TRANSPARENT);
+                continue;
+            }
+            let way = at / d.max(1e-3);
+            // The lamp is above, a little to the left. Grooves throw its light
+            // along two opposite wedges, a wide one and a narrow one in it.
+            let to = (way.x * -0.42 + way.y * -0.907).abs();
+            let side = (way.x * 0.93 + way.y * -0.36).abs();
+            let wedge = to.powi(26) * 0.34 + to.powi(5) * 0.10 + side.powi(40) * 0.10;
+            let shine = if d > 0.988 {
+                // The rounded edge: lit on the side of the lamp.
+                0.05 + 0.40 * (-way.y * 0.9 - way.x * 0.42).max(0.0)
+            } else if d > GROOVES.0 {
+                0.03 + wedge * 0.55
+            } else if d > GROOVES.1 {
+                let f = (GROOVES.0 - d) / (GROOVES.0 - GROOVES.1);
+                let turn = f * TURNS as f32;
+                let k = (turn as usize).min(TURNS - 1);
+                let next = loud[(k + 1).min(TURNS - 1)];
+                let l = loud[k] + (next - loud[k]) * turn.fract();
+                let line = rough((d * half * 0.9) as i32) - 0.5;
+                0.015
+                    + l * 0.035
+                    + line * 0.030 * (0.4 + l)
+                    + wedge * (0.45 + 0.75 * l + line * 0.7)
             } else {
-                egui::epaint::WHITE_UV
-            },
-            color: tint,
-        });
-    };
-    corner(Vec2::ZERO);
-    const N: u32 = 40;
-    for k in 0..N {
-        corner(Vec2::angled(k as f32 / N as f32 * std::f32::consts::TAU));
+                // Smooth up to the label, with the groove the needle runs out in.
+                let out = (d - 0.445).abs() < 0.0022;
+                0.02 + wedge * 0.5 + if out { 0.10 } else { 0.0 }
+            };
+            let c = mixed(black, light, shine.clamp(0.0, 1.0));
+            // A soft outer edge.
+            let a = ((1.0 - d) * half).min(1.0);
+            px.push(c.gamma_multiply(a));
+        }
     }
-    for k in 0..N {
-        m.add_triangle(0, 1 + k, 1 + (k + 1) % N);
+    egui::ColorImage {
+        size: [SIDE, SIDE],
+        pixels: px,
     }
-    p.add(m);
-    if s.cover.is_none() {
-        // A mark on the plain label, or it would not be seen to turn.
-        let d = Vec2::angled(angle);
-        p.line_segment(
-            [c + d * label * 0.45, c + d * label * 0.9],
-            Stroke::new(2.0, black),
+}
+
+fn mixed(a: Color32, b: Color32, f: f32) -> Color32 {
+    let m = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * f).round() as u8;
+    Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
+}
+
+impl Visual {
+    fn record(&mut self, p: &egui::Painter, c: Pos2, radius: f32, s: &Show) {
+        let t = th();
+        let r = radius - 1.0;
+        let black = shade(if t.is_light() { t.text } else { t.well }, -0.5);
+        let light = if t.is_light() { t.panel } else { t.text };
+        let key = (s.sound as *const _ as usize, s.sound.len(), black, light);
+        if self.disc.as_ref().is_none_or(|d| d.0 != key) {
+            let options = egui::TextureOptions {
+                mipmap_mode: Some(egui::TextureFilter::Linear),
+                ..egui::TextureOptions::LINEAR
+            };
+            let pic = cut(s.sound, black, light);
+            self.disc = Some((key, p.ctx().load_texture("disc", pic, options)));
+        }
+        let whole = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+        if let Some((_, disc)) = &self.disc {
+            let all = Rect::from_center_size(c, Vec2::splat(2.0 * r));
+            p.image(disc.id(), all, whole, Color32::WHITE);
+        }
+
+        // The label: the cover cut round, or plain paper with the title. It
+        // is all that can be seen to turn.
+        let angle = (s.pos / TURN).fract() as f32 * std::f32::consts::TAU;
+        let turn = egui::emath::Rot2::from_angle(angle);
+        let label = r * LABEL;
+        p.circle_filled(c, label + 1.5, shade(black, -0.4));
+        let mut m = match s.cover {
+            Some(id) => egui::Mesh::with_texture(id),
+            None => egui::Mesh::default(),
+        };
+        let paper = shade(t.song, -0.08);
+        let mut corner = |at: Vec2| {
+            m.vertices.push(egui::epaint::Vertex {
+                pos: c + turn * at * label,
+                uv: match s.cover {
+                    Some(_) => Pos2::new(0.5, 0.5) + at * 0.5,
+                    None => egui::epaint::WHITE_UV,
+                },
+                color: match s.cover {
+                    Some(_) => Color32::WHITE,
+                    None => paper,
+                },
+            });
+        };
+        corner(Vec2::ZERO);
+        const N: u32 = 64;
+        for k in 0..N {
+            corner(Vec2::angled(k as f32 / N as f32 * std::f32::consts::TAU));
+        }
+        for k in 0..N {
+            m.add_triangle(0, 1 + k, 1 + (k + 1) % N);
+        }
+        p.add(m);
+        let ink = shade(on(paper), 0.12);
+        if s.cover.is_none() && label > 30.0 {
+            let line = Stroke::new(1.0, ink.gamma_multiply(0.55));
+            p.circle_stroke(c, label * 0.93, line);
+            let print = |text: &str, y: f32, size: f32, wide: f32| {
+                let font = egui::FontId::proportional(size);
+                let mut job = egui::text::LayoutJob::simple(text.into(), font, ink, wide);
+                job.halign = egui::Align::Center;
+                job.wrap.max_rows = 1;
+                let g = p.layout_job(job);
+                let at = c + turn * Vec2::new(0.0, y - g.size().y * 0.5);
+                p.add(egui::epaint::TextShape::new(at, g, ink).with_angle(angle));
+            };
+            print(s.title, -label * 0.45, label * 0.17, label * 1.45);
+            print(s.artist, label * 0.42, label * 0.13, label * 1.45);
+        }
+        // Pressed into the vinyl: a dent around the hole, and the metal pin.
+        p.circle_stroke(
+            c,
+            label * 0.36,
+            Stroke::new(1.0, Color32::from_black_alpha(60)),
         );
+        p.circle_stroke(c, label, Stroke::new(1.5, Color32::from_black_alpha(90)));
+        let pin = (r * 0.032).max(2.0);
+        p.circle_filled(
+            c + Vec2::new(0.0, pin * 0.4),
+            pin * 1.25,
+            Color32::from_black_alpha(130),
+        );
+        p.circle_filled(c, pin, shade(t.key, 0.30));
+        p.circle_filled(c - Vec2::splat(pin * 0.28), pin * 0.45, shade(t.key, 0.75));
     }
-    p.circle_filled(c, r * 0.05, t.panel);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn loud_parts_of_a_record_catch_more_light() {
+        // The first half silent, the second loud.
+        let x = |i: usize| {
+            if i < 40_000 {
+                0.0
+            } else {
+                (i as f32 * 0.2).sin()
+            }
+        };
+        let sound = AudioBuffer::mono(8000, (0..80_000).map(x).collect());
+        let pic = cut(&sound, Color32::BLACK, Color32::WHITE);
+        let [w, _] = pic.size;
+        // Along the brighter wedge, from the lamp's side.
+        let bright = |d: f32| {
+            let near = (0..60).map(|k| {
+                let at = Vec2::new(-0.42, -0.907) * (d + k as f32 * 0.002);
+                let at = (at + Vec2::splat(1.0)) * w as f32 * 0.5;
+                pic.pixels[at.y as usize * w + at.x as usize].r() as f32
+            });
+            near.sum::<f32>() / 60.0
+        };
+        assert!(
+            bright(0.52) > bright(0.80) * 1.3,
+            "{} {}",
+            bright(0.52),
+            bright(0.80)
+        );
+        assert_eq!(pic.pixels[0], Color32::TRANSPARENT);
+    }
 }

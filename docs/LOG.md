@@ -4,6 +4,19 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### A record with grooves, an edge and a paper label
+- **Why:** the old one was flat rings. The owner asked for real material, texture and edge.
+- **What:** the grooves are drawn once for each song from its loudness: loud parts catch more light, as on a real record. The light stays where it is while the record turns. A raised rim, a dead groove, a paper label with title and artist, and a metal pin. The picture is kept, so turning costs no more than before.
+- **Checked:** a test that a loud part is lighter; pictures in Black and Dusk at two sizes.
+- **Not tested:** 150% and 200% scaling.
+
+### Slimmer bars, larger main keys, a roller for the volume
+- **Why:** the owner wanted the open screen and the three play keys larger, the rest slimmer, and a volume control like no other.
+- **What:** the open screen is a raised tab. Previous, play and next are round. The volume is a ribbed wheel lying in a slot, to drag or to turn with the wheel of the mouse. The small bar opens with a small arrow or M. Messages are in the bar at the top; the box that floated over the screen took clicks meant for what lay under it.
+- **Also:** a review found that Sync could move the wrong line when a song changed in the middle of a drag, and that Recall stopped at lines without words. Both fixed.
+- **Checked:** 45 tests of the app and 125 of the core; pictures of every screen, the Sync window and the small bar.
+- **Not tested:** the small bar in a real window.
+
 ### Crovious may leave the front page, and gets work to do
 - **Why:** he was only there to look at and to joke. The owner wants him to be of use.
 - **What:** a plan, no code. He becomes a bandmate: a nest with missed lines and best recordings, a voice that sings the note first in Warm-up, a small synth he plays, and phrases traded over a song. The rule that he appears on the front page only now allows Warm-up and the synth as well. He does not interrupt or give advice.

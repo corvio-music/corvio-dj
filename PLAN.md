@@ -167,15 +167,15 @@ Asked for on 26 December 2026 after using the deck.
 
 ### 6c.1 Working better
 - [x] Words squashed together get the time they need; a line in Learn fills its board
-- [ ] One Sync window: push the words along the voice by hand, all lines or some; match, tap, undo, headphone delay
-- [ ] Recall goes on by itself from line to line, and shows no lyrics beside it
+- [x] One Sync window: push the words along the voice by hand, all lines or some; match, tap, undo, headphone delay
+- [x] Recall goes on by itself from line to line, and shows no lyrics beside it
 - [ ] Warm-up: solfege (do re mi fa) within your range, guided
 - [ ] Learn: find out what helps people learn songs, write it down, add the most useful
 - [ ] A place for what a song is about: links to its meaning, context and inspiration; nothing fetched until asked
 ### 6c.2 Looking better
-- [ ] Bottom panel: modern hardware, slimmer, with larger Library, Karaoke and Learn in the bar at the top
-- [ ] A volume control like no other in the app
-- [ ] The small bar, and a quieter way to it and back
+- [x] Bottom panel: modern hardware, slimmer, with larger Library, Karaoke and Learn in the bar at the top
+- [x] A volume control like no other in the app
+- [x] The small bar, and a quieter way to it and back
 - [ ] Front page: calmer, the same character; Crovious has a place of his own
 - [ ] Player: a record with real grooves, edge and light; a little more control
 - [ ] Theme choices that are pictures of the app, not drawings; nothing looks generated

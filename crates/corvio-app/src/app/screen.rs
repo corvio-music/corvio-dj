@@ -229,6 +229,8 @@ impl App {
             pos: self.position_secs(),
             playing: self.is_playing(),
             cover: song.cover.as_ref().map(|c| c.id()),
+            title: &song.title,
+            artist: &song.artist,
             free: self.singing.is_none() && self.practice.is_none(),
         };
         match self.visual.paint(ui, area, &show) {
