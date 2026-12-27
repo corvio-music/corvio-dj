@@ -224,6 +224,8 @@ pub struct Tuning {
     pub drop: f32,
     /// The least time a syllable takes, in seconds.
     pub room: f32,
+    /// The longest silence inside a line, in seconds.
+    pub apart: f32,
 }
 
 impl Default for Tuning {
@@ -250,6 +252,7 @@ impl Default for Tuning {
             early: 0.2,
             drop: 1.0,
             room: 0.12,
+            apart: 3.0,
         }
     }
 }
@@ -395,6 +398,7 @@ pub fn find(lines: &[Line], voice: &Voice, tune: &Tuning) -> Vec<Vec<Placed>> {
     if tune.room > 0.0 {
         for (i, line) in found.iter_mut().enumerate() {
             let sizes: Vec<f64> = lines[i].words.iter().map(|w| syllables(w) as f64).collect();
+            close_up(line, &sizes, tune.apart as f64);
             make_room(line, &sizes, ends[i], tune.room as f64);
         }
     }
@@ -412,6 +416,39 @@ pub fn find(lines: &[Line], voice: &Voice, tune: &Tuning) -> Vec<Vec<Placed>> {
         }
     }
     found
+}
+
+/// A line is sung in one go. Where more than `apart` seconds of silence part
+/// it, the fewer words were taken for something in the break: put them back
+/// beside the others.
+fn close_up(line: &mut [Placed], sizes: &[f64], apart: f64) {
+    if apart <= 0.0 {
+        return;
+    }
+    for i in 1..line.len() {
+        let silence = line[i].start - line[i - 1].end;
+        if silence <= apart {
+            continue;
+        }
+        const PACE: f64 = 0.25;
+        if 2 * i >= line.len() {
+            let mut start = line[i - 1].end.max(line[i - 1].start + PACE * sizes[i - 1]);
+            for k in i..line.len() {
+                line[k].start = start;
+                start += PACE * sizes[k];
+                line[k].end = start;
+                line[k].sure = line[k].sure.min(0.4);
+            }
+            return;
+        }
+        let mut end = line[i].start;
+        for k in (0..i).rev() {
+            line[k].end = end;
+            end -= PACE * sizes[k];
+            line[k].start = end;
+            line[k].sure = line[k].sure.min(0.4);
+        }
+    }
 }
 
 /// Nobody sings a syllable in less than `room` seconds. Words squashed closer
@@ -434,19 +471,25 @@ fn make_room(line: &mut [Placed], sizes: &[f64], end: f64, room: f64) {
         }
         // The word after them starts late enough itself; it takes part when
         // it is only there because the others were pushed against it.
-        let to = if i < line.len() && line[i].sure < 0.5 {
+        let mut to = if i < line.len() && line[i].sure < 0.5 {
             i + 1
         } else {
             i
         };
-        let limit = line.get(to).map_or(end, |w| w.start);
-        let size: f64 = sizes[from..to].iter().sum();
         let mut start = line[from].start;
+        let least = match from {
+            0 => start,
+            _ => line[from - 1].start + room * sizes[from - 1],
+        };
+        let mut limit = line.get(to).map_or(end, |w| w.start);
+        let mut size: f64 = sizes[from..to].iter().sum();
+        // Still too little: the words after them move up as well.
+        while to < line.len() && limit - least < room * size {
+            size += sizes[to];
+            to += 1;
+            limit = line.get(to).map_or(end, |w| w.start);
+        }
         if limit - start < room * size {
-            let least = match from {
-                0 => line[0].start,
-                _ => line[from - 1].start + room * sizes[from - 1],
-            };
             start = (limit - room * size).clamp(least.min(start), start);
         }
         let pace = ((limit - start) / size).clamp(0.0, 1.6 * room);
@@ -852,6 +895,31 @@ mod tests {
         let mut l = [word(1.0, 1.4), word(1.5, 1.9)];
         make_room(&mut l, &[2.0, 2.0], 2.0, 0.12);
         assert_eq!((l[0].start, l[1].start, l[1].sure), (1.0, 1.5, 0.9));
+        // Squashed before a word that is well placed: that one moves up too.
+        let mut l = [word(1.0, 1.02), word(1.02, 1.04), word(1.1, 1.5)];
+        make_room(&mut l, &[1.0; 3], 3.0, 0.12);
+        assert!(l[1].start > 1.119 && l[2].start > 1.239);
+    }
+
+    #[test]
+    fn a_line_does_not_go_on_behind_a_break() {
+        let word = |start: f64| Placed {
+            start,
+            end: start + 0.3,
+            sure: 0.9,
+        };
+        // The last word was heard after the solo.
+        let mut l = [word(1.0), word(1.5), word(14.0)];
+        close_up(&mut l, &[1.0; 3], 3.0);
+        assert!(l[2].start < 2.5 && l[2].start >= l[1].end - 1e-9);
+        // The first one before it.
+        let mut l = [word(1.0), word(14.0), word(14.5)];
+        close_up(&mut l, &[1.0; 3], 3.0);
+        assert!(l[0].start > 13.0 && l[0].end <= 14.0 + 1e-9);
+        // A rest inside a line is left alone.
+        let mut l = [word(1.0), word(3.5)];
+        close_up(&mut l, &[1.0; 2], 3.0);
+        assert_eq!(l[1].start, 3.5);
     }
 
     /// A singer with a hiss for "s" and a different buzz for each vowel, over

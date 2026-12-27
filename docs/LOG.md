@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Words found in a break go back to their line
+- **Why:** the owner found the lyrics "really messed up". On real songs a last word was placed 6 to 13 s after its line, behind an instrumental part, and words at the start of a line were squashed 0.02 s apart.
+- **What:** words parted from their line by more than 3 s of silence are put back beside the others. Squashed words may now also move the words after them.
+- **Result on the 79 songs, every word, mean by song:** 0.24 s, 82% within 0.3 s. Leaving the limit out, or setting it to 2, 4 or 6 s, scored worse on the search for the best setting.
+- **Not solved:** where the lyrics file itself has a wrong time for a line, the words around it are still bunched. **Match to the singing** corrects that only when it can hear the line clearly.
+
 ### 100, 75 or 50% in Learn
 - **Why:** the owner wants to slow a line down to 75% and 50%. There was only "First speed" with 100 and 50%, hidden under Options, and no way to change it during a line.
 - **What:** three speed keys in the Practice panel, for Timing and Tune. Before a line they say what every line begins at; while singing they start this line again at that speed, and the lit key shows the present one. Three misses and a pass change the speed from there. Settings has the same keys in place of "Start slow", and whoever had that on begins at 50%.
