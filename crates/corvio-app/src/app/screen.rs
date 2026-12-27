@@ -507,7 +507,7 @@ impl App {
         match touch {
             Some(Touch::Go(t)) => self.seek_secs(t),
             Some(Touch::Drag(by)) => self.scrub_by(by),
-            Some(Touch::Hear(n)) => self.hear_note(n),
+            Some(Touch::Hear(n)) => self.hear_note(n, Sound::Keys, 1.0),
             Some(Touch::Zoom(by)) => {
                 self.set.board_secs = (self.set.board_secs * by).clamp(2.0, 24.0);
             }

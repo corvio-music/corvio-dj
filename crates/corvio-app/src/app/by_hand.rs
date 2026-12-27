@@ -270,7 +270,7 @@ impl App {
         }
         if d.clicks.len() < DelayTaps::CLICKS {
             d.clicks.push(now);
-            self.send(Command::Strike(1500.0));
+            self.hear_note(90, Sound::Keys, 0.05);
             return;
         }
         let found = typical_delay(&d.clicks, &d.taps);

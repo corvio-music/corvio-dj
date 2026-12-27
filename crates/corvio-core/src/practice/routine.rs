@@ -39,7 +39,7 @@ pub struct Exercise {
     /// What to sing it on.
     pub sound: &'static str,
     pub tell: &'static str,
-    beat: f64,
+    pub beat: f64,
     shape: Shape,
     /// It is sung once for each of these, so many semitones higher.
     shifts: &'static [i32],

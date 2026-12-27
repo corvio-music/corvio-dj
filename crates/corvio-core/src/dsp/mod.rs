@@ -4,6 +4,7 @@ pub mod fingerprint;
 pub mod karaoke;
 pub mod loudness;
 pub mod spectrum;
+pub mod synth;
 pub mod vad;
 pub mod wsola;
 pub mod yin;

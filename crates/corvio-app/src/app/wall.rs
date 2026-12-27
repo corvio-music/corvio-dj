@@ -751,21 +751,27 @@ impl App {
         took
     }
 
+    /// Draw him, `high` above his seat at most while he hops: `since` seconds
+    /// after he began to.
+    pub(super) fn crow_sits(&mut self, ui: &egui::Ui, seat: Rect, since: f64, high: f32) {
+        let f = (since / 0.35) as f32;
+        let up = if (0.0..1.0).contains(&f) {
+            ui.ctx().request_repaint();
+            (f * std::f32::consts::PI).sin() * high
+        } else {
+            0.0
+        };
+        if self.crow.is_none() {
+            self.crow = crate::mascot::load(ui.ctx(), th());
+        }
+        if let Some(crow) = &self.crow {
+            crate::mascot::sit(ui, seat.translate(vec2(0.0, -up)), crow);
+        }
+    }
+
     /// He jumps when clicked. `view` is what his box may take.
     fn crovious(&mut self, ui: &mut egui::Ui, seat: Rect, view: Rect) {
-        let t = th();
         let now = ui.input(|i| i.time);
-        let mut at = seat;
-        if let Some(since) = self.shelf.wall.jumped {
-            let f = ((now - since) / 0.35) as f32;
-            if f < 1.0 {
-                let up = (f * std::f32::consts::PI).sin() * -16.0;
-                at = seat.translate(vec2(0.0, up));
-                ui.ctx().request_repaint();
-            } else {
-                self.shelf.wall.jumped = None;
-            }
-        }
         let r = ui.interact(seat, ui.id().with("crovious"), egui::Sense::click());
         r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Crovious"));
         if r.clicked() {
@@ -773,12 +779,8 @@ impl App {
             self.shelf.wall.jumped = Some(now);
             self.set.crovious_box = true;
         }
-        if self.crow.is_none() {
-            self.crow = crate::mascot::load(ui.ctx(), t);
-        }
-        if let Some(crow) = &self.crow {
-            crate::mascot::sit(ui, at, crow);
-        }
+        let since = self.shelf.wall.jumped.map_or(9.0, |at| now - at);
+        self.crow_sits(ui, seat, since, 16.0);
         if self.set.crovious_box && seat.left() - view.left() > 110.0 {
             self.bubble(ui, seat, view);
         }

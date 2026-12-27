@@ -191,9 +191,9 @@ Asked for on 26 December 2026 after using the deck.
 - [x] With the front page: his shelf, a record he picks, and his nest with missed lines to practise
 - [ ] Best recordings in the nest too
 - [x] A short sample of his caw in tune, for the owner to judge: he sings smoothly (`soft`), with a caw in between
-- [ ] With solfege in Warm-up: he sings the note first, you sing it back; or a plain tone
-- [ ] Synth in a small window: two octaves, four sounds, tone, attack, release, echo; mouse and computer keyboard
-- [ ] Hum a tune, and he plays it back on the synth with its notes
+- [x] With solfege in Warm-up: he sings the note first, you sing it back; or a plain tone
+- [x] Synth in a small window: two octaves, four sounds, tone, attack, release, echo; mouse and computer keyboard
+- [x] Hum a tune, and he plays it back on the synth with its notes
 - [ ] Trading phrases over a song, in its key
 - [ ] Everything but him still works when he is hidden
 ### 6c.4 People

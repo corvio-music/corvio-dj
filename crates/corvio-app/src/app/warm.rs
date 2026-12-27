@@ -33,6 +33,9 @@ pub(super) struct Warm {
     over: usize,
     /// Notes that were hit, of those over.
     hit: usize,
+    /// Phrases after which Crovious cawed, and when he sang last.
+    cawed: usize,
+    sung: f64,
 }
 
 impl Default for Warm {
@@ -48,6 +51,8 @@ impl Default for Warm {
             struck: 0,
             over: 0,
             hit: 0,
+            cawed: 0,
+            sung: -9.0,
         }
     }
 }
@@ -227,6 +232,10 @@ impl App {
         };
     }
 
+    fn crow_sings(&self) -> bool {
+        self.set.crovious && self.set.crow_sings
+    }
+
     pub(super) fn stop_warm(&mut self) {
         self.warm.step = None;
         self.set_checking(false);
@@ -273,12 +282,29 @@ impl App {
             w.hit += hit(&w.trace, &w.notes[w.over]) as usize;
             w.over += 1;
         }
+        // Between his phrase and yours.
+        let turn = w.plan.listen.get(w.cawed).copied();
+        let beat = w.step.map_or(0.0, |i| exercise(i).beat);
+        let caw = turn.is_some_and(|l| l.1 - beat <= now);
+        w.cawed += caw as usize;
+        let sings = turn.is_some_and(|l| (l.0..l.1).contains(&now));
         let over = match w.step {
             Some(_) => now > w.plan.end,
             None => w.notes.last().is_some_and(|n| now > n.end + 1.0),
         };
+        let him = self.crow_sings();
         if let Some(n) = strike {
-            self.hear_note(n);
+            let (sound, secs) = match sings && him {
+                true => (Sound::Crow, beat as f32 * 0.9),
+                false => (Sound::Keys, 1.0),
+            };
+            self.hear_note(n, sound, secs);
+        }
+        if caw && him {
+            self.hear_note(60, Sound::Caw, 0.3);
+        }
+        if him && (caw || sings && strike.is_some()) {
+            self.warm.sung = now;
         }
         if over {
             let Some(i) = self.warm.step else {
@@ -403,12 +429,23 @@ impl App {
     }
 
     /// What to do now, large, with lamps for each breath.
-    fn tell(&self, ui: &mut egui::Ui, size: Vec2) {
+    fn tell(&mut self, ui: &mut egui::Ui, size: Vec2) {
         let t = th();
         let (r, _) = ui.allocate_exact_size(size, egui::Sense::hover());
         crate::hud::glass(ui.painter(), r);
         let Some(i) = self.warm.step else { return };
         let e = exercise(i);
+        if self.crow_sings() && !self.warm.plan.listen.is_empty() && size.x > 520.0 {
+            let size = crate::mascot::size(r.height() - 14.0);
+            let corner = r.right_bottom() - Vec2::new(130.0, 1.0);
+            let since = self.warm.began.elapsed().as_secs_f64() - self.warm.sung;
+            self.crow_sits(
+                ui,
+                egui::Rect::from_min_size(corner - size, size),
+                since,
+                7.0,
+            );
+        }
         let p = ui.painter().with_clip_rect(r);
         let left = egui::Align2::LEFT_CENTER;
         let at = r.left_center() + Vec2::new(20.0, 0.0);
@@ -513,10 +550,22 @@ impl App {
         let note = self.checking.as_ref().and_then(|c| c.midi);
         let (low, high) = self.voice().unwrap_or(USUAL);
         let wander = self.warm.finder.wander.filter(|_| on && !scales);
+        let mut out = None;
+        let him = self.set.crovious;
+        let sings = &mut self.set.crow_sings;
+        let edges = self.set.note_edge;
+        let voice = Some((low, high)).filter(|_| self.set.voice_low > 0.0);
         section(
             ui,
             "Warm-up",
             |ui| {
+                Self::pop_key(ui, &mut out, panes::Pane::Synth);
+                if him {
+                    let k = Key::new("Crovious sings").on(*sings);
+                    if ui.add(k).clicked() {
+                        *sings ^= true;
+                    }
+                }
                 if let Some(w) = wander {
                     let c = if w < 20.0 { t.you } else { t.weak };
                     ui.label(RichText::new(format!("Within {w:.0} cents")).color(c))
@@ -560,17 +609,20 @@ impl App {
                         scene: None,
                         live: note,
                         pale_notes: false,
-                        note_edge: self.set.note_edge,
+                        note_edge: edges,
                         names: true,
                         width: 9.0,
                         free: false,
                         any_octave: scales,
-                        range: self.voice(),
+                        range: voice,
                     },
                     size,
                 );
             },
         );
+        if let Some(p) = out {
+            self.pop_out(p);
+        }
         if routine {
             return;
         }
@@ -645,7 +697,7 @@ impl App {
                 .text(17.0)
                 .min_size(Vec2::new(58.0, 42.0));
             if ui.add(k).on_hover_text("Hear it").clicked() {
-                self.hear_note(*note);
+                self.hear_note(*note, Sound::Keys, 1.0);
             }
             if ui
                 .add(Key::new("+").min_size(step))

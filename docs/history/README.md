@@ -191,3 +191,10 @@ Knobs, keys, plates, the arm and the shelf are modelled in 3D and rendered with 
 Under Settings, Profile. The folder goes to the recycle bin.
 
 <a href="19-synth-profile-delete.webp"><img src="19-synth-profile-delete.webp" width="49%" alt="Delete a profile, 27 December: profile-delete"></a>
+
+## A synth, and Crovious sings, 27 December, 27 December
+
+Two octaves, four sounds, four knobs, played with the mouse or the computer keyboard. Hum a tune and he plays it back. In Warm-up he sings the notes first.
+
+<a href="19-synth-synth.webp"><img src="19-synth-synth.webp" width="49%" alt="A synth, and Crovious sings, 27 December: synth"></a>
+<a href="19-synth-warm-up.webp"><img src="19-synth-warm-up.webp" width="49%" alt="A synth, and Crovious sings, 27 December: warm-up"></a>

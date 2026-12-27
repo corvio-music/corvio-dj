@@ -462,6 +462,66 @@ fn small_windows_snap_and_move_together() {
 }
 
 #[test]
+fn the_synth_is_played_by_mouse_keys_and_tune() {
+    let mut h = pane(vec2(560.0, 330.0), Pane::Synth, &[]);
+    h.step();
+    let held = |h: &Harness<'_, OnePane>| h.state().0.synth_held();
+    // Black keys lie on top of the white ones.
+    let at = h.get_by_label("C#3").raw_bounds().unwrap();
+    let at = pos2(at.x0 as f32 + 5.0, at.y1 as f32 - 9.0);
+    h.input_mut().events.push(egui::Event::PointerMoved(at));
+    let press = |down| egui::Event::PointerButton {
+        pos: at,
+        button: egui::PointerButton::Primary,
+        pressed: down,
+        modifiers: Default::default(),
+    };
+    h.input_mut().events.push(press(true));
+    h.step();
+    h.step();
+    assert_eq!(held(&h), [49]);
+    h.input_mut().events.push(press(false));
+    h.step();
+    assert!(held(&h).is_empty());
+    let key = |key, pressed| egui::Event::Key {
+        key,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers: Default::default(),
+    };
+    for k in [egui::Key::Z, egui::Key::C, egui::Key::Q] {
+        h.input_mut().events.push(key(k, true));
+    }
+    h.step();
+    assert_eq!(held(&h), [48, 52, 60]);
+    h.input_mut().events.push(key(egui::Key::C, false));
+    h.step();
+    assert_eq!(held(&h), [48, 60]);
+    if std::env::var_os("CORVIO_LOOK").is_some() {
+        for _ in 0..60 {
+            h.step();
+            std::thread::sleep(Duration::from_millis(16));
+        }
+        h.render()
+            .unwrap()
+            .save("../../target/look/pane_synth.png")
+            .unwrap();
+    }
+    h.input_mut().focused = false;
+    h.step();
+    assert!(held(&h).is_empty(), "the window lost the keyboard");
+    h.state_mut().0.synth_tune_for_test(&[62, 67]);
+    let end = Instant::now() + Duration::from_secs(3);
+    while h.state().0.synth_played() < 6 && Instant::now() < end {
+        h.step();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // Four by hand, and two by him.
+    assert_eq!(h.state().0.synth_played(), 6);
+}
+
+#[test]
 #[ignore = "pictures of the small windows"]
 fn look_at_panes() {
     let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");

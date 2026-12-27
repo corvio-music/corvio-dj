@@ -4,6 +4,16 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### A synth, and Crovious sings
+- **Why:** planned in 6c.3; the owner chose his smooth voice with a caw in between.
+- **What:** a synth of eight voices in the audio engine (`dsp/synth.rs`): keys, organ, strings and Crovious, with tone, attack, release and echo. It replaces the single struck note used until now. Its small window opens from the menu and from Warm-up. Hum up to 30 seconds and the tune is played back on the keys.
+- **Warm-up:** in Do re mi he sings the phrase, caws, and then it is your turn. "Crovious sings" off, or hiding him, gives the plain tone.
+- **Why his voice is made of filters:** the first sample added up to sixty waves for each note. A saw wave through three filters sounds alike for a fraction of the work, and it takes no memory while playing.
+- **Knobs do not change exercises:** guide notes and the clicks for the headphone delay always use plain settings.
+- **Checked:** every sound within 0.15 of a semitone at three heights, and silent again afterwards; more keys than voices; a tune sung by the synth is written down as its notes; mouse, computer keys, and losing the keyboard while holding a key. 130 core and 57 app tests.
+- **Not tested:** by ear, a real hummed voice, and how quickly a key is heard on real devices.
+- **Known limits:** the same note hummed twice needs a short gap. The letters on the keys are those of an English keyboard.
+
 ### Delete a profile
 - **Why:** asked for by the owner.
 - **What:** Settings, Profile, Delete lists the others by name; one more click deletes, as with playlists. The folder goes to the recycle bin, because recordings cannot be made again.

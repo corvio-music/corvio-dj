@@ -12,6 +12,7 @@ use corvio_core::audio::decode::{decode_file, guess_from_filename, TrackMeta};
 use corvio_core::audio::devices::{self, Names};
 use corvio_core::audio::engine::{Command, Engine, Region, RegionMode, VocalMode};
 use corvio_core::audio::input::Recorder;
+use corvio_core::dsp::synth::Sound;
 use corvio_core::dsp::{fingerprint, karaoke};
 use corvio_core::learn::dictionary::{tokenize, Dictionary};
 use corvio_core::learn::srs;
@@ -53,6 +54,7 @@ mod screen;
 mod shell;
 mod sing;
 mod sync;
+mod synth;
 mod vocabulary;
 mod voices;
 mod wall;
@@ -274,6 +276,7 @@ pub struct App {
     climb: Option<f64>,
     dub: dub::Dub,
     warm: warm::Warm,
+    synth: synth::Synth,
     /// The part to sing in Karaoke, and whether it is hummed along.
     part: corvio_core::practice::harmony::Part,
     hum: bool,
@@ -613,6 +616,7 @@ impl App {
             climb: None,
             dub: Default::default(),
             warm: Default::default(),
+            synth: Default::default(),
             part: Default::default(),
             hum: false,
             hummed: None,
@@ -1309,9 +1313,10 @@ impl App {
         self.apply_loop();
     }
 
-    fn hear_note(&mut self, midi: i32) {
-        let hz = 440.0 * 2f32.powf((midi - 69) as f32 / 12.0);
-        self.send(Command::Strike(hz));
+    /// A note to sing or tap to, whatever the synth is set to.
+    fn hear_note(&mut self, midi: i32, sound: Sound, secs: f32) {
+        self.send(Command::Knobs(Default::default()));
+        self.send(Command::Press(midi, sound, Some(secs)));
     }
 
     fn select_line(&mut self, i: usize, seek: bool) {
@@ -2004,6 +2009,10 @@ impl App {
         if ui.button("Open song...").clicked() {
             ui.close_menu();
             self.open_song_dialog();
+        }
+        if ui.button("Synth").clicked() {
+            ui.close_menu();
+            self.pop_out(panes::Pane::Synth);
         }
         if ui.button("Load dictionary...").clicked() {
             ui.close_menu();

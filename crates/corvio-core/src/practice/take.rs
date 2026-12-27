@@ -29,6 +29,23 @@ const TIMING_SLACK: f64 = 0.12;
 /// The melody of the whole song, as notes. Slow (about a second per song);
 /// run it in the background. `envelope` is `align::vocal_envelope`.
 pub fn melody(guide: &[f32], sr: u32, envelope: &[f32]) -> Vec<Note> {
+    let mut out = steady(guide, sr);
+    keep_the_singer(&mut out, envelope);
+    out
+}
+
+/// The notes of someone humming alone, the first of them at 0.
+/// shortcut: the same note twice needs a gap of a tenth of a second between.
+pub fn hummed(rec: &[f32], sr: u32) -> Vec<Note> {
+    let mut out = steady(rec, sr);
+    let from = out.first().map_or(0.0, |n| n.start);
+    for n in &mut out {
+        (n.start, n.end) = (n.start - from, n.end - from);
+    }
+    out
+}
+
+fn steady(guide: &[f32], sr: u32) -> Vec<Note> {
     let cfg = YinConfig {
         fmin: 85.0,
         fmax: 1000.0,
@@ -67,7 +84,6 @@ pub fn melody(guide: &[f32], sr: u32, envelope: &[f32]) -> Vec<Note> {
         }
         run = now.map(|n| (i, n));
     }
-    keep_the_singer(&mut out, envelope);
     out
 }
 
@@ -575,6 +591,27 @@ mod tests {
 
     const TUNE: [(f32, f64); 4] = [(60.0, 1.0), (64.0, 1.0), (67.0, 1.0), (62.0, 1.0)];
     const LINES: [(f64, f64); 2] = [(0.0, 2.0), (2.0, 4.0)];
+
+    #[test]
+    fn a_tune_of_the_synth_is_heard_as_its_notes() {
+        use crate::dsp::synth::{Sound, Synth};
+        let mut synth = Synth::new(48_000);
+        let mut rec = vec![0.0; 24_000];
+        let tune = [55, 57, 59, 60, 60, 52];
+        for midi in tune {
+            synth.press(midi, Sound::Crow, Some(0.35));
+            rec.extend((0..24_000).map(|_| 0.2 * synth.next()));
+        }
+        let got = hummed(&rec, 48_000);
+        let long: Vec<i32> = got
+            .iter()
+            .filter(|n| n.end - n.start > 0.2)
+            .map(|n| n.midi)
+            .collect();
+        assert_eq!(long, tune, "{got:?}");
+        assert_eq!(got[0].start, 0.0);
+        assert!(hummed(&[0.0; 48_000], 48_000).is_empty());
+    }
 
     #[test]
     fn melody_becomes_notes() {

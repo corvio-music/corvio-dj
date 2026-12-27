@@ -23,6 +23,7 @@ use cpal::{FromSample, SizedSample};
 use super::buffer::{AudioBuffer, Quiet, SharedTrack, Track};
 use crate::dsp::eq::Equaliser;
 use crate::dsp::karaoke::Cancel;
+use crate::dsp::synth::{Knobs, Sound, Synth};
 use crate::dsp::wsola::Wsola;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,9 +115,11 @@ pub enum Command {
     SetPitch(f64),
     SetVocal(VocalMode),
     SetVolume(f32),
-    /// Strike a note of this many hertz, like a key on a piano. It is heard
-    /// over the song, or without one, and fades by itself.
-    Strike(f32),
+    /// Press a key of the synth, which is heard over the song, or without
+    /// one. It is let go after so many seconds, or by `Release`.
+    Press(i32, Sound, Option<f32>),
+    Release(i32),
+    Knobs(Knobs),
     /// Hum these notes along with the song, in its key and at its speed, until
     /// told otherwise or another song begins.
     Hum(Option<Tones>),
@@ -304,13 +307,10 @@ pub struct Renderer {
     status: Arc<EngineStatus>,
     device_rate: u32,
 
-    // The struck note: how far through its wave, how far per sample, how loud.
-    note_at: f32,
-    note_step: f32,
-    note: f32,
-    note_want: f32,
+    synth: Synth,
 
-    // The hummed part: the notes, the next one to end, and the same as above.
+    // The hummed part: the notes, the next one to end; then how far through
+    // its wave, how far per sample, how loud.
     tones: Option<Tones>,
     tone: usize,
     hum_at: f32,
@@ -364,10 +364,7 @@ impl Renderer {
             garbage,
             status,
             device_rate,
-            note_at: 0.0,
-            note_step: 0.0,
-            note: 0.0,
-            note_want: 0.0,
+            synth: Synth::new(device_rate),
             tones: None,
             tone: 0,
             hum_at: 0.0,
@@ -450,10 +447,9 @@ impl Renderer {
                     self.apply_rate();
                 }
                 Command::SetVocal(v) => self.vocal = v,
-                Command::Strike(hz) => {
-                    self.note_step = hz.clamp(20.0, 5000.0) / self.device_rate as f32;
-                    self.note_want = 0.22 * self.volume.min(1.0);
-                }
+                Command::Press(midi, sound, secs) => self.synth.press(midi, sound, secs),
+                Command::Release(midi) => self.synth.release(midi),
+                Command::Knobs(k) => self.synth.turn(k),
                 Command::SetVolume(v) => self.volume = v.clamp(0.0, 2.0),
             }
         }
@@ -701,20 +697,6 @@ impl Renderer {
         [f[0] * g, f[1] * g]
     }
 
-    /// The next sample of the struck note.
-    fn strike(&mut self) -> f32 {
-        if self.note_want < 1e-4 && self.note < 1e-4 {
-            return 0.0;
-        }
-        // Rises in a few milliseconds, so it does not click; then dies away
-        // in about a second.
-        self.note += (self.note_want - self.note) * (400.0 / self.device_rate as f32);
-        self.note_want *= 1.0 - 3.5 / self.device_rate as f32;
-        self.note_at = (self.note_at + self.note_step).fract();
-        let w = self.note_at * std::f32::consts::TAU;
-        self.note * (w.sin() + 0.35 * (2.0 * w).sin() + 0.12 * (3.0 * w).sin())
-    }
-
     /// `delay`: seconds until the first sample of `out` is heard.
     fn render<T: SizedSample + FromSample<f32>>(
         &mut self,
@@ -733,9 +715,10 @@ impl Renderer {
             self.tone = t.partition_point(|t| t.1 <= pos);
         }
         let hurry = self.steer_beside(pos);
+        let keys = 0.22 * self.volume.min(1.0);
         for frame in out.chunks_mut(channels) {
             let (v, under) = self.sing_beside(hurry);
-            let n = self.strike() + self.hum(pos) + v;
+            let n = self.synth.next() * keys + self.hum(pos) + v;
             pos += along;
             let s = [
                 (self.a[0] + (self.b[0] - self.a[0]) * self.phase as f32) * under + n,
@@ -1001,7 +984,7 @@ mod tests {
         let (mut tx, rx) = rtrb::RingBuffer::new(16);
         let (gtx, _grx) = rtrb::RingBuffer::new(4);
         let mut r = Renderer::new(48_000, rx, gtx, Default::default());
-        let _ = tx.push(Command::Strike(440.0));
+        let _ = tx.push(Command::Press(69, Sound::Keys, Some(1.5)));
         let mut out = vec![0.0f32; 48_000 * 4 * 2];
         r.render(&mut out, 2, 0.0);
         let left: Vec<f32> = out.chunks(2).map(|f| f[0]).collect();

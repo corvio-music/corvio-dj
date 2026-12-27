@@ -12,14 +12,16 @@ pub enum Pane {
     Lyrics,
     Queue,
     Eq,
+    Synth,
 }
 
-const ALL: [(Pane, &str, [f32; 2], [f32; 2]); 4] = [
+const ALL: [(Pane, &str, [f32; 2], [f32; 2]); 5] = [
     // Name, first size, smallest size.
     (Pane::Song, "Player", [470.0, 166.0], [430.0, 166.0]),
     (Pane::Lyrics, "Lyrics", [470.0, 260.0], [200.0, 90.0]),
     (Pane::Queue, "Queue", [320.0, 446.0], [200.0, 90.0]),
     (Pane::Eq, "Equaliser", [470.0, 156.0], [430.0, 156.0]),
+    (Pane::Synth, "Synth", [560.0, 330.0], [520.0, 270.0]),
 ];
 
 const BAR: f32 = 24.0;
@@ -45,9 +47,10 @@ pub fn read(text: &str) -> Vec<Win> {
     for (pane, _, size, _) in ALL {
         let place = match pane {
             Pane::Queue => pos2(120.0 + 470.0, 120.0),
+            Pane::Synth => pos2(200.0, 160.0),
             _ => at,
         };
-        if pane != Pane::Queue {
+        if !matches!(pane, Pane::Queue | Pane::Synth) {
             at.y += size[1];
         }
         let rect = Rect::from_min_size(place, size.into());
@@ -199,6 +202,7 @@ impl App {
                 let inside = rest.shrink(8.0);
                 let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(inside));
                 match pane {
+                    Pane::Synth => self.synth_body(&mut ui),
                     _ if self.song.is_none() => {
                         if ui.key("Open file").clicked() {
                             self.open_song_dialog();
@@ -213,6 +217,8 @@ impl App {
                     }
                 }
                 self.pane_grip(&mut ui, i, all);
+            } else if pane == Pane::Synth {
+                self.synth_quiet();
             }
         });
         self.place_panes(ctx);
@@ -253,6 +259,9 @@ impl App {
         ui.reset_style();
         if closed || ui.input(|x| x.viewport().close_requested()) {
             self.panes[i].open = false;
+            if self.panes[i].pane == Pane::Synth {
+                self.synth_quiet();
+            }
             self.set.panes = write(&self.panes);
             // The main window takes it back, but gets no frames while it is
             // minimised, so the small one is hidden first.
