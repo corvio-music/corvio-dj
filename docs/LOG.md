@@ -4,6 +4,13 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Tricky parts, slowly at first
+- **Why:** one tricky part was the hardest thing for 5 of 7 in the form, and slowing down and repeating is how they learn it.
+- **What:** Parts, in the Player beside the lyrics. Keep loop saves a loop with the song, named after its line of lyrics or "Part 1"; the name can be changed. It begins at 60%. Got it goes 10% faster up to 100%, Again 5% slower down to 50%, and both start the part over. The list shows the fastest speed that went well; a click goes on where it was left. No loop goes back to full speed. It works without lyrics and without a microphone.
+- **How it is stored:** name, times and speeds only, nothing about the recording, so that Band can send it later.
+- **Checked:** two core tests (the speeds, bad data) and one that clicks through the Player and reads the parts back. All tests pass. Pictures in Black and Dusk at 150%.
+- **Not tested:** by ear, and with a real player. The steps of 10% and 5% are a guess.
+
 ### What is put off has its own document
 - **Why:** the owner wants the plan to show only what comes next, and an Android app soon after playing together.
 - **What:** the section Postponed is now [LATER.md](LATER.md), unchanged. 7.6 no longer depends on the talks. The order is: trainer, chords and words, follow mode, Band, Android.

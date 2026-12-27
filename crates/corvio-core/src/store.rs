@@ -396,7 +396,7 @@ impl Store {
             "DELETE FROM line_progress WHERE song_id = ?1",
             "DELETE FROM lamps WHERE song_id = ?1",
             "UPDATE cards SET song_id = NULL WHERE song_id = ?1",
-            "DELETE FROM settings WHERE key IN ('dub_' || ?1, 'pads_' || ?1)",
+            "DELETE FROM settings WHERE key IN ('dub_' || ?1, 'pads_' || ?1, 'parts_' || ?1)",
             "UPDATE songs SET hidden = 1, title = '', artist = '', path = '', lrc = NULL
              WHERE id = ?1",
         ] {

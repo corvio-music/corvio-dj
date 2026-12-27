@@ -214,3 +214,10 @@ The rendered keys were rough at 150% screen scaling and did not suit the panels.
 <a href="20-sharp-synth.webp"><img src="20-sharp-synth.webp" width="49%" alt="Sharp keys: synth"></a>
 <a href="20-sharp-cream.webp"><img src="20-sharp-cream.webp" width="49%" alt="Sharp keys: cream"></a>
 <a href="20-sharp-dusk.webp"><img src="20-sharp-dusk.webp" width="49%" alt="Sharp keys: dusk"></a>
+
+## Tricky parts, 27 December
+
+A loop can be kept with the song under a name. It starts at 60%; the player's own answer decides the next speed.
+
+<a href="21-parts-player.webp"><img src="21-parts-player.webp" width="49%" alt="Tricky parts: player"></a>
+<a href="21-parts-dusk.webp"><img src="21-parts-dusk.webp" width="49%" alt="Tricky parts: dusk"></a>

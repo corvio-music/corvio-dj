@@ -55,6 +55,7 @@ mod shell;
 mod sing;
 mod sync;
 mod synth;
+mod trainer;
 mod vocabulary;
 mod voices;
 mod wall;
@@ -276,6 +277,7 @@ pub struct App {
     recall: recall::Recall,
     /// The loop gets faster each time round: where the song was just now.
     climb: Option<f64>,
+    trainer: trainer::Trainer,
     dub: dub::Dub,
     warm: warm::Warm,
     synth: synth::Synth,
@@ -617,6 +619,7 @@ impl App {
             big_lyrics: false,
             recall: Default::default(),
             climb: None,
+            trainer: Default::default(),
             dub: Default::default(),
             warm: Default::default(),
             synth: Default::default(),
@@ -977,6 +980,8 @@ impl App {
             self.lyrics.artist = Some(artist);
         }
         self.ab = [None; 2];
+        self.leave_part();
+        self.load_parts();
         self.reload_song_data();
         self.apply_loop();
     }

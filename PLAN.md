@@ -206,9 +206,9 @@ Decided on 27 December 2026 after the first form and a look at other apps. Corvi
 ### 7.2 Tricky part trainer, for any instrument
 - [x] A loop starts slow and gets faster each time round (Build up)
 - [x] Loop any part by hand, without lyrics or a microphone
-- [ ] Give a loop a name and keep it with the song
-- [ ] "Got it" and "Again" decide the speed, in place of a score
-- [ ] A list of your marked parts with the speed reached, to go on the next day
+- [x] Give a loop a name and keep it with the song
+- [x] "Got it" and "Again" decide the speed, in place of a score
+- [x] A list of your marked parts with the speed reached, to go on the next day
 
 **Check:** three of five players use it again without being asked.
 

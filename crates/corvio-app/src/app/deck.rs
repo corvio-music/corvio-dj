@@ -314,6 +314,9 @@ impl App {
             self.sync_key(&mut k);
             self.about_key(&mut k);
         }
+        if !queue || wide {
+            self.parts_key(&mut k);
+        }
         if !wide {
             k.pick(&mut queue, true, "Queue");
             k.pick(&mut queue, false, "Lyrics");
@@ -323,6 +326,8 @@ impl App {
         if queue && !wide {
             let mut own = ui.new_child(egui::UiBuilder::new().max_rect(words));
             self.queue_list(&mut own);
+        } else if self.trainer.open {
+            self.parts_view(ui, words);
         } else if !lyrics_out {
             if self.lyrics.lines.is_empty() {
                 let c = words.center();
@@ -469,7 +474,7 @@ impl App {
     }
 
     /// What is being repeated: from A to B, or the line.
-    fn looped(&self) -> Option<(f64, f64)> {
+    pub(super) fn looped(&self) -> Option<(f64, f64)> {
         match self.ab {
             [Some(a), Some(b)] if !self.loop_line => Some((a, b)),
             _ if self.loop_line => self.selected.and_then(|i| self.lyrics.span(i)),
@@ -583,11 +588,7 @@ impl App {
                             self.selected = self.lyrics.line_at(self.position_secs());
                             self.apply_loop();
                         }
-                        _ => {
-                            self.loop_line = false;
-                            self.ab = [None; 2];
-                            self.apply_loop();
-                        }
+                        _ => self.no_loop(),
                     }
                 }
             });

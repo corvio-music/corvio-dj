@@ -7,3 +7,4 @@ pub mod routine;
 pub mod score;
 pub mod session;
 pub mod take;
+pub mod trainer;
