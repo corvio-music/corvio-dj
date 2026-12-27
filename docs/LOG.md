@@ -4,6 +4,11 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Three samples of Crovious's voice
+- **Why:** he is to sing the notes in Warm-up, but only if a caw in tune sounds good. The owner judges that first.
+- **What:** `tools/caw.py` makes do to sol in two octave ranges, in three ways: soft, crow and rough. It is calculated; no recording of a bird is used.
+- **Checked:** a held note is 220.2 Hz where 220.0 was asked for. **Not done:** nobody has listened to them yet, and nothing in Corvio uses them.
+
 ### Where to read about a song
 - **Why:** the owner wants to get from the lyrics to their meaning, context and inspiration.
 - **What:** About, beside Sync. It opens Genius, Wikipedia, a search for interviews, or MusicBrainz in the browser, with artist and title filled in. Corvio itself fetches and shows nothing, since what others wrote about songs is protected.
