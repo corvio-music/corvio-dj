@@ -46,6 +46,7 @@ mod deck;
 mod dub;
 mod keep;
 mod library;
+mod looks;
 mod options;
 pub mod panes;
 mod player;
@@ -91,6 +92,7 @@ struct Cover {
     large: egui::ColorImage,
     art: egui::ColorImage,
     back: egui::ColorImage,
+    tint: Color32,
 }
 
 struct Song {
@@ -115,6 +117,8 @@ struct Song {
     cover: Option<egui::TextureHandle>,
     large: Option<egui::TextureHandle>,
     backdrop: Option<egui::TextureHandle>,
+    /// The colour of its cover.
+    tint: Option<Color32>,
     /// "FLAC  44.1 kHz  stereo  912 kbps"
     format: String,
 }
@@ -490,6 +494,22 @@ fn decode_picture(bytes: &[u8]) -> Option<image::DynamicImage> {
     reader.decode().ok()
 }
 
+/// The colour a cover is remembered by: strong colours count for more than
+/// grey, black and white.
+fn tint_of(pic: &image::RgbImage) -> Color32 {
+    let (mut sum, mut all) = ([0.0f32; 3], 0.0);
+    for p in pic.pixels() {
+        let (most, least) = (p.0.iter().max().unwrap(), p.0.iter().min().unwrap());
+        let weight = 1.0 + (most - least) as f32;
+        for (s, c) in sum.iter_mut().zip(p.0) {
+            *s += c as f32 * weight;
+        }
+        all += weight;
+    }
+    let [r, g, b] = sum.map(|s| (s / all) as u8);
+    Color32::from_rgb(r, g, b)
+}
+
 fn read_cover(bytes: &[u8]) -> Option<Cover> {
     use image::imageops::{blur, FilterType};
     let pic = decode_picture(bytes)?;
@@ -501,6 +521,7 @@ fn read_cover(bytes: &[u8]) -> Option<Cover> {
     let art = pic.resize_to_fill(256, 256, FilterType::Triangle).to_rgb8();
     let small = pic.resize_to_fill(96, 96, FilterType::Triangle).to_rgb8();
     Some(Cover {
+        tint: tint_of(&small),
         large: to_egui(&large),
         art: to_egui(&art),
         back: to_egui(&blur(&small, 3.0)),
@@ -888,6 +909,7 @@ impl App {
         self.send(Command::SetVolume(self.set.volume as f32));
         self.hearing_take = false;
         let (mut art, mut back, mut large) = (None, None, None);
+        let tint = r.cover.as_ref().map(|c| c.tint);
         if let Some(c) = r.cover {
             let load = |n: &str, i| self.ctx.load_texture(n, i, egui::TextureOptions::LINEAR);
             art = Some(load("cover", c.art));
@@ -915,6 +937,7 @@ impl App {
             cover: art,
             large,
             backdrop: back,
+            tint,
             format: r.format,
         });
         self.start_song_map();
@@ -1358,10 +1381,7 @@ impl App {
                 return;
             }
         }
-        let region = match (
-            self.loop_line,
-            self.selected.and_then(|i| self.sung(i)),
-        ) {
+        let region = match (self.loop_line, self.selected.and_then(|i| self.sung(i))) {
             (true, Some((s, e))) => Some(Region {
                 start: self.secs_to_frame(s),
                 end: self.secs_to_frame(e),

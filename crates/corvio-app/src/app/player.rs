@@ -480,9 +480,7 @@ impl App {
     pub(super) fn order_keys(&mut self, ui: &mut egui::Ui, side: Vec2) {
         let shuffle = Key::icon(Icon::Shuffle, "Shuffle").on(self.set.shuffle);
         if ui.add(shuffle.min_size(side)).clicked() {
-            self.set.shuffle ^= true;
-            let on = self.set.shuffle;
-            self.playing.state().queue.shuffle(on, seed());
+            self.turn_shuffle();
         }
         let (icon, name) = match self.set.repeat.as_str() {
             "One" => (Icon::RepeatOne, "Repeat song"),
@@ -491,14 +489,25 @@ impl App {
         };
         let repeat = Key::icon(icon, name).on(self.set.repeat != "Off");
         if ui.add(repeat.min_size(side)).clicked() {
-            let (to, name) = match self.set.repeat.as_str() {
-                "Off" => (Repeat::All, "All"),
-                "All" => (Repeat::One, "One"),
-                _ => (Repeat::Off, "Off"),
-            };
-            self.set.repeat = name.into();
-            self.playing.state().queue.repeat = to;
+            self.turn_repeat();
         }
+    }
+
+    pub(super) fn turn_shuffle(&mut self) {
+        self.set.shuffle ^= true;
+        let on = self.set.shuffle;
+        self.playing.state().queue.shuffle(on, seed());
+    }
+
+    /// Off, all, one, off.
+    pub(super) fn turn_repeat(&mut self) {
+        let (to, name) = match self.set.repeat.as_str() {
+            "Off" => (Repeat::All, "All"),
+            "All" => (Repeat::One, "One"),
+            _ => (Repeat::Off, "Off"),
+        };
+        self.set.repeat = name.into();
+        self.playing.state().queue.repeat = to;
     }
 
     /// Ten faders in `tall` points of height.

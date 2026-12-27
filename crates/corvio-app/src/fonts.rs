@@ -123,5 +123,16 @@ pub fn install(ctx: &egui::Context, interface: &str, lyrics: &str) {
         }
         fonts.families.insert(family, list);
     }
+    // Titles are set in a light, narrow face, or in the usual one.
+    let mut list = base;
+    if let Some(data) =
+        read(&format!("{DIR}GIL_____.TTF")).or_else(|| read(&format!("{DIR}segoeuisl.ttf")))
+    {
+        fonts.font_data.insert("title".into(), data);
+        list.insert(0, "title".into());
+    }
+    fonts
+        .families
+        .insert(FontFamily::Name("title".into()), list);
     ctx.set_fonts(fonts);
 }

@@ -237,3 +237,12 @@ A way back from every screen. Karaoke opens the line being sung in Learn. Learn 
 <a href="23-back-practise.webp"><img src="23-back-practise.webp" width="49%" alt="Back, and Learn goes on: practise"></a>
 <a href="23-back-stay.webp"><img src="23-back-stay.webp" width="49%" alt="Back, and Learn goes on: stay"></a>
 <a href="23-back-sync.webp"><img src="23-back-sync.webp" width="49%" alt="Back, and Learn goes on: sync"></a>
+
+## Looks to choose from, 27 December
+
+Names like film titles, the library as a carousel or in even rows, and the Player as a cover beside its lyrics.
+
+<a href="24-looks-names.webp"><img src="24-looks-names.webp" width="49%" alt="Looks to choose from: names"></a>
+<a href="24-looks-carousel.webp"><img src="24-looks-carousel.webp" width="49%" alt="Looks to choose from: carousel"></a>
+<a href="24-looks-scroll.webp"><img src="24-looks-scroll.webp" width="49%" alt="Looks to choose from: scroll"></a>
+<a href="24-looks-cover.webp"><img src="24-looks-cover.webp" width="49%" alt="Looks to choose from: cover"></a>

@@ -20,6 +20,9 @@ pub(super) fn key_text(k: i32) -> String {
 
 impl App {
     pub(super) fn deck_screen(&mut self, ctx: &egui::Context) {
+        if self.song.is_some() && self.set.player_look == "Cover and lyrics" {
+            return self.cover_screen(ctx);
+        }
         let gap = if th().simple { 10.0 } else { 6.0 };
         let frame = egui::Frame::new().fill(th().back()).inner_margin(gap);
         egui::CentralPanel::default().frame(frame).show(ctx, |ui| {

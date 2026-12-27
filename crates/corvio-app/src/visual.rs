@@ -266,7 +266,7 @@ fn wear() -> egui::ColorImage {
     }
 }
 
-fn mixed(a: Color32, b: Color32, f: f32) -> Color32 {
+pub fn mixed(a: Color32, b: Color32, f: f32) -> Color32 {
     let m = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * f).round() as u8;
     Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
 }

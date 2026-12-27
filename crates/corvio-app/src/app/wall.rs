@@ -118,7 +118,7 @@ pub(super) struct Wall {
     pub(super) kinds: Kinds,
     tiles: Vec<Tile>,
     /// What the tiles were laid out for.
-    made_for: Option<(u32, u64)>,
+    made_for: Option<(u32, u64, bool)>,
     tall: f32,
     /// Goes up when the songs change.
     pub(super) edition: u64,
@@ -241,6 +241,29 @@ fn rows(heads: &[bool], width: f32) -> Vec<Rect> {
     out
 }
 
+/// Covers of one size in even rows.
+fn even(heads: &[bool], width: f32) -> Vec<Rect> {
+    let across = ((width + GAP) / (168.0 + GAP)).floor().max(2.0);
+    let side = (width + GAP) / across - GAP;
+    let (mut x, mut y) = (0.0, 0.0);
+    let mut out = Vec::with_capacity(heads.len());
+    for (i, head) in heads.iter().enumerate() {
+        let w = if *head { CARD } else { side };
+        // A divider belongs to what comes after it.
+        let need = w + if *head && i + 1 < heads.len() {
+            GAP + side
+        } else {
+            0.0
+        };
+        if x > 0.0 && x + need > width + 0.5 {
+            (x, y) = (0.0, y + side + NAME + 6.0);
+        }
+        out.push(Rect::from_min_size(pos2(x, y), vec2(w, side)));
+        x += w + GAP;
+    }
+    out
+}
+
 /// Text of one line in this width, with dots if there is more.
 pub(super) fn one_line(
     p: &egui::Painter,
@@ -260,7 +283,7 @@ impl App {
     /// The tiles, laid out once for each width and choice of songs.
     fn lay_out(&mut self, width: f32) {
         let w = &self.shelf.wall;
-        let key = (width as u32, w.edition);
+        let key = (width as u32, w.edition, self.set.library_look == "Scroll");
         if w.made_for == Some(key) {
             return;
         }
@@ -301,7 +324,10 @@ impl App {
             }
         }
         let heads: Vec<bool> = list.iter().map(|l| matches!(l.0, What::Head(..))).collect();
-        let places = rows(&heads, width);
+        let places = match self.set.library_look.as_str() {
+            "Scroll" => even(&heads, width),
+            _ => rows(&heads, width),
+        };
         let w = &mut self.shelf.wall;
         w.tall = places
             .iter()
@@ -314,6 +340,18 @@ impl App {
 
     /// The front page.
     pub(super) fn wall_view(&mut self, ui: &mut egui::Ui) {
+        if self.set.library_look == "Carousel" {
+            if let Some((i, play)) = self.carousel(ui) {
+                let a = self.shelf.albums[i].clone();
+                if play {
+                    self.play_tracks(&a.tracks, 0);
+                } else {
+                    self.go_to(Tab::Library);
+                    self.shelf.page = Some(library::Page::Album(a));
+                }
+            }
+            return;
+        }
         let width = ui.available_width() - 14.0;
         self.lay_out(width);
         let tiles = std::mem::take(&mut self.shelf.wall.tiles);
@@ -483,7 +521,8 @@ impl App {
         let id = ui.id().with(("tile", i));
         let (i, whose) = match &tile.what {
             What::Head(name, leads) => {
-                return divider(ui, id, r, name, *leads, tile.color).then_some(false)
+                let titles = self.set.names_look != "Spines";
+                return divider(ui, id, r, (name, *leads, titles), tile.color).then_some(false);
             }
             What::Album(i, whose) => (*i, *whose),
         };
@@ -954,8 +993,7 @@ fn divider(
     ui: &mut egui::Ui,
     id: egui::Id,
     r: Rect,
-    name: &str,
-    leads: bool,
+    (name, leads, title): (&str, bool, bool),
     color: Color32,
 ) -> bool {
     let t = th();
@@ -970,6 +1008,10 @@ fn divider(
     }
     let near = leads && (resp.hovered() || resp.has_focus());
     let p = ui.painter();
+    if title {
+        looks::title_strip(p, r, name, color, near);
+        return resp.clicked();
+    }
     let ink = if t.simple {
         p.rect_filled(r, 8, if near { t.key } else { shade(t.panel, 0.04) });
         let tab = Rect::from_min_size(r.min, vec2(r.width(), 4.0));

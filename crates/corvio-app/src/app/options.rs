@@ -823,6 +823,18 @@ impl App {
             self.set.custom = t.to_text();
             self.set.theme = "Custom".into();
         }
+        let s = &mut self.set;
+        for (name, v, all) in [
+            ("Library", &mut s.library_look, &looks::LIBRARY[..]),
+            ("Names in the library", &mut s.names_look, &looks::NAMES),
+            ("Player", &mut s.player_look, &looks::PLAYER),
+        ] {
+            row(ui, name, |ui| {
+                for x in all {
+                    ui.pick(v, x.to_string(), *x);
+                }
+            });
+        }
         row(ui, "Picture behind the window", |ui| {
             if ui.key("Choose").clicked() {
                 let ask = rfd::FileDialog::new().add_filter("Pictures", &["png", "jpg", "jpeg"]);

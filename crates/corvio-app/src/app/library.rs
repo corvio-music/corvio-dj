@@ -42,6 +42,8 @@ pub(super) struct Shelf {
     pub(super) view: View,
     pub(super) page: Option<Page>,
     pub(super) wall: wall::Wall,
+    /// The album in the middle of the carousel.
+    pub(super) at: f32,
     /// The filters are shown at the right.
     pub(super) filter: bool,
     sort: Option<(Column, bool)>,
@@ -61,6 +63,7 @@ impl Shelf {
             view: View::Covers,
             page: None,
             wall: Default::default(),
+            at: 0.0,
             filter: false,
             sort: None,
             albums: Vec::new(),

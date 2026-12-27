@@ -31,6 +31,10 @@ pub struct Settings {
     pub board_secs: f64,
     /// What moves in the header; see `visual::KINDS`.
     pub visual: String,
+    /// How the library, the names in it and the Player look; see `looks.rs`.
+    pub library_look: String,
+    pub names_look: String,
+    pub player_look: String,
     // Start
     pub crovious: bool,
     pub crovious_box: bool,
@@ -124,6 +128,9 @@ impl Default for Settings {
             note_names: true,
             board_secs: 7.2,
             visual: crate::visual::KINDS[0].into(),
+            library_look: "Wall".into(),
+            names_look: "Titles".into(),
+            player_look: "Record player".into(),
             crovious: true,
             crovious_box: true,
             crow_sings: true,
@@ -201,6 +208,9 @@ impl Settings {
             ("backdrop_dark", Num(&mut self.backdrop_dark, 0.4, 0.95)),
             ("board_secs", Num(&mut self.board_secs, 2.0, 24.0)),
             ("visual", Text(&mut self.visual)),
+            ("library_look", Text(&mut self.library_look)),
+            ("names_look", Text(&mut self.names_look)),
+            ("player_look", Text(&mut self.player_look)),
             ("note_names", Yes(&mut self.note_names)),
             ("crovious", Yes(&mut self.crovious)),
             ("crovious_box", Yes(&mut self.crovious_box)),

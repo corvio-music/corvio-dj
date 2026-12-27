@@ -4,6 +4,19 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Processor use, measured again after a restart
+- **Result:** a song opened from cold uses 135% of a core for 2 s and 45% for the next 2, then 5 to 8% while it plays, and about 5% paused. Hidden desktop, Player screen.
+- **Why the start is busy:** that is when the song is read and its words, tune and harmony are found, once per opening. The high figure measured before the restart came from a test program that had hung.
+
+### First versions of other looks, chosen in Settings, Look
+- **Why:** the owner wants to change how the library looks, found the names of artists like book binders, and sent a picture of a player with a large cover and lyrics beside it.
+- **Library:** Wall (as before), Carousel (records to leaf through by wheel, dragging or clicking) and Scroll (covers of one size in even rows).
+- **Names in the library:** Titles, now the default, are thin capitals set wide apart with a fine line in the artist's colour, like the titles of a film. Spines are the old ones.
+- **Player:** Record player, or Cover and lyrics: the background takes its colour from the cover, with the controls in one slim bar.
+- **Changed while building:** the arrow keys turned the carousel and moved the song at once. They belong to the song.
+- **Checked:** pictures in Black, Dusk and Cream, one in a narrow window, and a test.
+- **Left for after the owner has seen them:** the carousel has no shelf and no Crovious; Cover and lyrics has no queue or equaliser; filters are not tried with the carousel. The title font is Gill Sans, which not every Windows has; Segoe UI Light stands in.
+
 ### What was wrong after the owner's first long try
 - **Lines and words:** the word finder may start a line up to 0.2 s before its written time, but the big line took its words by time. So the first words of a line showed at the end of the line before. Lines now own their words, and the big line, Learn, loops and Sync all ask the same function which line is sung.
 - **Learn did not go on:** a line lasted until the next one began, up to 86 s across a solo, and then a missed line was repeated. A line now ends 0.6 s after its last word, and Learn goes on after every try. **Stay on line** repeats one until it is switched off; missing it three times slows it down.
