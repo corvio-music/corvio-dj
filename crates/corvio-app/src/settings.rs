@@ -73,6 +73,8 @@ pub struct Settings {
     pub voice_high: f64,
     /// A pass goes on to the next line.
     pub auto_next: bool,
+    /// In Karaoke the singer is silent in lines that were learned.
+    pub leave_known: bool,
     /// Start each line at the slowest speed.
     pub slow_first: bool,
     pub pass_score: f64,
@@ -136,6 +138,7 @@ impl Default for Settings {
             voice_low: 0.0,
             voice_high: 0.0,
             auto_next: true,
+            leave_known: false,
             slow_first: false,
             pass_score: 65.0,
             tries: 3.0,
@@ -205,6 +208,7 @@ impl Settings {
             ("voice_low", Num(&mut self.voice_low, 0.0, 96.0)),
             ("voice_high", Num(&mut self.voice_high, 0.0, 96.0)),
             ("auto_next", Yes(&mut self.auto_next)),
+            ("leave_known", Yes(&mut self.leave_known)),
             ("slow_first", Yes(&mut self.slow_first)),
             ("pass_score", Num(&mut self.pass_score, 30.0, 95.0)),
             ("tries", Num(&mut self.tries, 1.0, 20.0)),

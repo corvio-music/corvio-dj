@@ -498,6 +498,7 @@ impl App {
                 num(ui, tries, &mut s.tries, 1.0..=20.0, 1.0, "");
                 yes(ui, "Start slow", &mut s.slow_first);
                 yes(ui, "Next line after a pass", &mut s.auto_next);
+                yes(ui, "Singer silent in learned lines", &mut s.leave_known);
             }
             "Lyrics" => {
                 row(ui, "Search online automatically", |ui| {

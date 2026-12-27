@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### What helps people learn a song, and the singer who leaves
+- **Why:** the owner asked what would really help in Learn.
+- **What:** the findings are in [DESIGN.md](DESIGN.md), section 6; most were already built. New: **New lines only**, beside Singer in Karaoke once a line is learned. The singer is silent in lines passed in both Timing and Tune, and sings the rest.
+- **Honest about it:** less help over time is supported for movement and mostly for speech. No study was found for singing.
+- **Checked:** a test with the demo song. **Not tested:** by ear.
+
 ### Do re mi in Warm-up
 - **Why:** the owner asked for guided solfege within the singer's range.
 - **What:** four exercises: do to sol, the whole scale, skips, and one where only do is given. A phrase is heard first and then sung back; the name of the note is shown large and under the notes. What lies above the singer's highest note is left out.

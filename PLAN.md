@@ -170,7 +170,7 @@ Asked for on 26 December 2026 after using the deck.
 - [x] One Sync window: push the words along the voice by hand, all lines or some; match, tap, undo, headphone delay
 - [x] Recall goes on by itself from line to line, and shows no lyrics beside it
 - [x] Warm-up: solfege (do re mi fa) within your range, guided
-- [ ] Learn: find out what helps people learn songs, write it down, add the most useful
+- [x] Learn: find out what helps people learn songs, write it down, add the most useful
 - [ ] A place for what a song is about: links to its meaning, context and inspiration; nothing fetched until asked
 ### 6c.2 Looking better
 - [x] Bottom panel: modern hardware, slimmer, with larger Library, Karaoke and Learn in the bar at the top

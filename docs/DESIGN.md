@@ -207,6 +207,20 @@ Two exercises, never mixed:
 
 The research does not show that rhythm-first beats learning both together. Established methods such as [Kodály and Orff do teach them separately](https://mramusicplace.net/2022/02/02/why-teaching-pitches-is-so-difficult-and-what-to-do-about-it/). So both exercises are open from the start and neither locks the other.
 
+### What helps people learn a song
+
+Looked up on 27 December 2026. Search summaries were read, not every paper in full, and most studies are small.
+
+| Finding | What Corvio does with it |
+|---|---|
+| Fewer words were remembered when [a new song was sung than when its words were spoken](https://link.springer.com/article/10.3758/BF03193445): words and tune at once are two tasks | Timing, Tune and Recall stay apart, and Recall needs no singing |
+| Practice spread over days [helped with lyrics; for the melody it was less clear](https://pmc.ncbi.nlm.nih.gov/articles/PMC8665960) | Missed lines come back on later days, and lie in the nest |
+| Remembering without looking helps with words; [for music it has hardly been studied](https://symposium.music.org/61-2/item/11525-does-retrieval-practice-enhance-memorization-of-piano-melodies.html) | Recall hides more each round and shows no lyrics beside it |
+| Hearing a phrase and singing it back [helped adults to remember foreign phrases](https://pubmed.ncbi.nlm.nih.gov/23860945/) | "After the song" in Learn; do re mi in Warm-up |
+| Constant help can become a crutch in learning movements; for speech less feedback mostly helped. Not shown for singing | **New lines only**: the singer is silent in lines you have learned |
+
+"New lines only" is therefore an idea with support from other fields, not a proven method.
+
 ## 7. Song header and cover art
 
 - Sources, in order: picture inside the file, `cover` or `folder` image beside it, a letter tile in the album's own colour. No downloads by default.

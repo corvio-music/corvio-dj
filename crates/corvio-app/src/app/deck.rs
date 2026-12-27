@@ -544,6 +544,8 @@ impl App {
         let mut singer = self.vocal == VocalMode::Original;
         let fits = self.key_for_voice().filter(|b| *b != self.pitch);
         let mut fit = false;
+        let learned = self.tab == Tab::Practice && self.lamps.values().any(|l| l.timing && l.tune);
+        let mut leave = self.set.leave_known;
         section(
             ui,
             "Sound",
@@ -551,7 +553,11 @@ impl App {
                 ui.add_enabled_ui(quiet_ok, |ui| {
                     ui.switch(&mut singer, "Singer")
                         .on_hover_text(tip)
-                        .on_disabled_hover_text("Mono recording: the singer can't be separated")
+                        .on_disabled_hover_text("Mono recording: the singer can't be separated");
+                    if learned && singer {
+                        ui.switch(&mut leave, "New lines only")
+                            .on_hover_text("The singer is silent in lines you have learned");
+                    }
                 });
                 if let Some(best) = fits {
                     let k = ui.key(format!("Fits {}", key_text(best)));
@@ -568,7 +574,35 @@ impl App {
         if fit {
             self.change_key(fits.unwrap());
         }
+        self.set.leave_known = leave;
         self.set_singer(singer);
+    }
+
+    /// The singer sings what you do not know yet and leaves you the rest.
+    pub(super) fn leave_known(&mut self) {
+        if self.practice.is_some() || self.hearing_take {
+            // Those have their own sound, and bring the usual one back.
+            self.hushed = false;
+            return;
+        }
+        let leave = self.set.leave_known
+            && self.tab == Tab::Practice
+            && self.way == Way::Along
+            && self.vocal == VocalMode::Original
+            && self.song.as_ref().is_some_and(|s| s.karaoke_ok)
+            && self
+                .lyrics
+                .line_at(self.position_secs())
+                .and_then(|i| self.lamps.get(&(i as i64)))
+                .is_some_and(|l| l.timing && l.tune);
+        if leave != self.hushed {
+            self.hushed = leave;
+            self.send(Command::SetVocal(if leave {
+                VocalMode::Karaoke
+            } else {
+                self.vocal
+            }));
+        }
     }
 
     pub(super) fn set_singer(&mut self, on: bool) {
@@ -652,5 +686,37 @@ impl App {
         if size.x > size.y {
             r.on_hover_text(shown);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::look::Look;
+    use corvio_core::audio::engine::VocalMode;
+    use std::path::PathBuf;
+
+    #[test]
+    fn the_singer_leaves_only_learned_lines() {
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let demo = demo.join("Corvio Demo - Line by Line.wav");
+        let mut look = Look::new();
+        look.run(&format!("open:{};click:Karaoke;wait:0.2", demo.display()));
+        let mut at = |line: usize, on: bool| {
+            {
+                let state = look.app.state_mut();
+                let mut app = state.app();
+                let l = app.lamps.entry(1).or_default();
+                (l.timing, l.tune) = (true, true);
+                app.set.leave_known = on;
+                app.vocal = VocalMode::Original;
+                let t = app.lyrics.lines[line].start.unwrap() + 0.5;
+                app.seek_secs(t);
+            }
+            look.run("wait:0.2");
+            look.app.state().app().hushed
+        };
+        assert!(at(1, true));
+        assert!(!at(2, true));
+        assert!(!at(1, false));
     }
 }

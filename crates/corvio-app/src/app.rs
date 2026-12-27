@@ -308,6 +308,8 @@ pub struct App {
     board: Option<crate::scene::Board>,
     /// The same for the choices in Learn.
     learn_extras: bool,
+    /// The singer was taken out for a line that is known.
+    hushed: bool,
     talk: crate::mascot::Talk,
     /// Themes the user has saved.
     themes: Vec<(String, Theme)>,
@@ -608,6 +610,7 @@ impl App {
             picture_rx: None,
             board: None,
             learn_extras: false,
+            hushed: false,
             talk: crate::mascot::Talk::new(0, true, 12),
             themes: theme::saved(&options::themes_dir()),
             theme_name: String::new(),
@@ -700,6 +703,7 @@ impl App {
         }
         self.playing.set_engine(new.link());
         self.engine = Some(new);
+        self.hushed = false;
         self.send(Command::SetVolume(self.set.volume as f32));
         self.send_sound();
         self.send(Command::SetSpeed(self.speed));
@@ -831,6 +835,7 @@ impl App {
         // It may have begun by itself.
         self.cut_singing();
         self.leave_song();
+        self.hushed = false;
         self.send(Command::SetSpeed(self.speed));
         self.send(Command::SetPitch(self.pitch as f64));
         self.send(Command::SetVocal(self.vocal));
@@ -1807,6 +1812,7 @@ impl App {
         }
         self.update_lane();
         self.tick_practice();
+        self.leave_known();
         self.handle_keys(ctx);
         self.apply_look(ctx);
         // The song may only change by itself while someone just listens.
