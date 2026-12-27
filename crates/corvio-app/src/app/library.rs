@@ -30,6 +30,8 @@ pub(super) struct Shelf {
     pub(super) view: View,
     pub(super) page: Option<Page>,
     pub(super) wall: wall::Wall,
+    /// The filters are shown at the right.
+    pub(super) filter: bool,
     sort: Option<(Column, bool)>,
     pub(super) albums: Vec<Album>,
     artists: Vec<(String, usize)>,
@@ -47,6 +49,7 @@ impl Shelf {
             view: View::Covers,
             page: None,
             wall: Default::default(),
+            filter: false,
             sort: None,
             albums: Vec::new(),
             artists: Vec::new(),
@@ -278,6 +281,10 @@ impl App {
                 import = ui.key("Import").clicked();
             }
             if self.shelf.has_rail() {
+                let on = self.shelf.filter || self.shelf.wall.sieve.any();
+                if ui.add(Key::new("Filter").on(on)).clicked() {
+                    self.shelf.filter ^= true;
+                }
                 self.search_box(ui);
             }
             if self.scan_rx.is_some() {

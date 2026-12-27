@@ -299,7 +299,9 @@ impl App {
                 _ if now == Some(i) => t.lit,
                 _ if lit => t.you,
                 _ if known => t.you.gamma_multiply(0.5),
-                _ => t.weak.gamma_multiply(if hit.hovered() { 0.6 } else { 0.25 }),
+                _ => t
+                    .weak
+                    .gamma_multiply(if hit.hovered() { 0.6 } else { 0.25 }),
             };
             let tall = if now == Some(i) { 8.0 } else { 5.0 };
             let gap = (step * 0.12).min(2.0);
@@ -383,18 +385,12 @@ mod tests {
         let mut look = Look::new();
         look.run(&format!("open:{};click:Learn", demo.display()));
         look.run("click:Recall;wait:0.1;click:Line 2;wait:0.1;click:Whole line;wait:0.1");
-        assert!(
-            !look.shows("Slowly line by line"),
-            "the answer can be read"
-        );
+        assert!(!look.shows("Slowly line by line"), "the answer can be read");
         for word in ["slowly", "line", "by", "line"] {
             assert!(look.click(word), "no key for {word}");
             look.wait(0.05);
         }
-        assert!(
-            look.app.state().app().lamps[&1].words,
-            "the lamp is off"
-        );
+        assert!(look.app.state().app().lamps[&1].words, "the lamp is off");
         // Space right after the last word, and once more later.
         for _ in 0..2 {
             look.run("key:Space;wait:0.8");

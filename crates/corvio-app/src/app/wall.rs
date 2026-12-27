@@ -1,5 +1,6 @@
-//! The front page: covers of different sizes in one wall, a coloured block
-//! before each group, filters at the right, and Crovious on top of it.
+//! The front page: a shelf with the last songs, Crovious and his nest, and
+//! below it rows of whole covers, with a divider before each group as in a
+//! record shop.
 
 use super::*;
 use crate::hud;
@@ -23,7 +24,7 @@ pub(super) struct Sieve {
 }
 
 impl Sieve {
-    fn any(&self) -> bool {
+    pub(super) fn any(&self) -> bool {
         *self != Self::default()
     }
 
@@ -79,26 +80,28 @@ impl Kinds {
 
 #[derive(Clone)]
 enum What {
-    /// The block before a group: its name, what is in it, and whether it
-    /// leads anywhere.
-    Head(String, String, bool),
-    /// Position in the list of albums.
-    Album(usize),
-    /// Position in the list of opened songs.
-    Song(usize),
-    Open,
-    Demo,
-    Folder,
-    /// Where Crovious lives.
-    Perch,
+    /// The divider before a group, and whether it leads anywhere.
+    Head(String, bool),
+    /// Position in the list of albums, and whether to say whose it is.
+    Album(usize, bool),
 }
 
 #[derive(Clone)]
 struct Tile {
     what: What,
     color: Color32,
-    /// Column, row, and how many of each.
-    at: [usize; 4],
+    /// The cover or the divider; the name goes below it.
+    at: Rect,
+}
+
+/// What was clicked on the shelf.
+enum Shelved {
+    Song(usize),
+    Pick(usize),
+    Line(usize),
+    Open,
+    Folder,
+    Demo,
 }
 
 #[derive(Default)]
@@ -108,7 +111,8 @@ pub(super) struct Wall {
     pub(super) kinds: Kinds,
     tiles: Vec<Tile>,
     /// What the tiles were laid out for.
-    made_for: Option<(usize, u64, Color32, [bool; 2])>,
+    made_for: Option<(u32, u64)>,
+    tall: f32,
     /// Goes up when the songs change.
     pub(super) edition: u64,
     /// When Crovious last jumped.
@@ -137,83 +141,68 @@ pub(super) fn hue(h: f32) -> Color32 {
     egui::ecolor::HsvaGamma { h, s, v, a: 1.0 }.into()
 }
 
-/// Fill a grid from the top left without holes. Each tile gets the size it
-/// wants, or the largest one that fits where its turn comes.
-fn pack(wanted: &[(usize, usize)], columns: usize) -> Vec<[usize; 4]> {
-    let mut full: Vec<Vec<bool>> = Vec::new();
-    let mut out = Vec::with_capacity(wanted.len());
-    let mut from = 0;
-    for &(w, h) in wanted {
-        let (x, y) = loop {
-            if full.len() <= from {
-                full.push(vec![false; columns]);
+const GAP: f32 = 12.0;
+/// A divider is this wide.
+const CARD: f32 = 30.0;
+/// Room for the name below a cover.
+const NAME: f32 = 38.0;
+/// How far the shelf's board is below the top of the page.
+const BOARD: f32 = 158.0;
+
+/// Rows of squares that end at both edges, `heads` being dividers. Rows
+/// differ in height, so that it does not look like a table.
+fn rows(heads: &[bool], width: f32) -> Vec<Rect> {
+    const TALL: [f32; 5] = [188.0, 136.0, 160.0, 124.0, 172.0];
+    let mut out = Vec::with_capacity(heads.len());
+    let (mut y, mut from, mut row) = (0.0, 0, 0);
+    while from < heads.len() {
+        let want = TALL[row % TALL.len()].min(width * 0.45);
+        let (mut to, mut covers, mut fixed) = (from, 0, -GAP);
+        while to < heads.len() && fixed + covers as f32 * want < width {
+            fixed += GAP;
+            match heads[to] {
+                true => fixed += CARD,
+                false => covers += 1,
             }
-            match full[from].iter().position(|f| !f) {
-                Some(x) => break (x, from),
-                None => from += 1,
-            }
-        };
-        while full.len() < y + 2 {
-            full.push(vec![false; columns]);
+            to += 1;
         }
-        let free = |w: usize, h: usize| {
-            x + w <= columns && (y..y + h).all(|r| full[r][x..x + w].iter().all(|f| !f))
-        };
-        let sizes = [(w, h), (1, h), (w, 1), (1, 1)];
-        let (w, h) = sizes.into_iter().find(|s| free(s.0, s.1)).unwrap();
-        for r in &mut full[y..y + h] {
-            r[x..x + w].fill(true);
+        let full = fixed + covers as f32 * want >= width;
+        // A divider belongs to what comes after it.
+        while to < heads.len() && to - from > 1 && heads[to - 1] {
+            to -= 1;
+            fixed -= CARD + GAP;
         }
-        out.push([x, y, w, h]);
-    }
-    // What is over at the end of a row goes to its last tile.
-    for (y, row) in full.iter().enumerate() {
-        let Some(x) = row.iter().rposition(|f| *f).map(|x| x + 1) else {
-            continue;
-        };
-        let room = columns - x;
-        let last = out
-            .iter_mut()
-            .find(|t| t[1] == y && t[3] == 1 && t[0] + t[2] == x);
-        if let Some(t) = last.filter(|_| room > 0) {
-            t[2] += room.min(2);
+        let fits = (width - fixed) / (covers as f32).max(1.0);
+        let tall = if full { fits.min(want * 1.3) } else { want };
+        let mut x = 0.0;
+        for &head in &heads[from..to] {
+            let w = if head { CARD } else { tall };
+            out.push(Rect::from_min_size(pos2(x, y), vec2(w, tall)));
+            x += w + GAP;
         }
+        y += tall + NAME + 6.0;
+        (from, row) = (to, row + 1);
     }
     out
 }
 
-/// The part of a square picture that fills a rectangle.
-fn part(r: Rect) -> Rect {
-    let s = r.size() / r.width().max(r.height());
-    let m = pos2(0.5, 0.5);
-    Rect::from_min_max(m - s * 0.5, m + s * 0.5)
+/// Text of one line in this width, with dots if there is more.
+fn one_line(p: &egui::Painter, at: egui::Pos2, wide: f32, text: &str, size: f32, ink: Color32) {
+    let font = FontId::proportional(size);
+    let mut job = egui::text::LayoutJob::simple_singleline(text.into(), font, ink);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(wide);
+    p.galley(at, p.layout_job(job), ink);
 }
 
 impl App {
     /// The tiles, laid out once for each width and choice of songs.
-    fn lay_out(&mut self, columns: usize) {
+    fn lay_out(&mut self, width: f32) {
         let w = &self.shelf.wall;
-        let him = [self.set.crovious, self.set.crovious_box];
-        let key = (columns, w.edition, th().key, him);
+        let key = (width as u32, w.edition);
         if w.made_for == Some(key) {
             return;
         }
-        let mut list: Vec<(What, Color32, (usize, usize))> = Vec::new();
-        let narrowed = w.sieve.any() || !self.search.is_empty();
-        if !self.recent.is_empty() && !narrowed {
-            list.push((
-                What::Head("Recent".into(), String::new(), false),
-                th().key,
-                (1, 1),
-            ));
-            for (n, &i) in self.recent.iter().take(7).enumerate() {
-                let Some(s) = self.library.get(i) else {
-                    continue;
-                };
-                let size = if n == 0 { (2, 2) } else { (1, 1) };
-                list.push((What::Song(i), colour_of(&s.artist), size));
-            }
-        }
+        let by_artist = w.group == Group::Artist;
         let albums = &self.shelf.albums;
         let name = |a: &library::Album| {
             let t = &self.index.tracks[a.tracks[0]];
@@ -229,110 +218,66 @@ impl App {
         for (i, a) in albums.iter().enumerate() {
             groups.entry(name(a)).or_default().push(i);
         }
-        // Those with one album would be as many blocks as covers.
+        // Those with one album would be as many dividers as covers.
         let (mut groups, alone): (Vec<_>, Vec<_>) = groups.into_iter().partition(|g| g.1.len() > 1);
         let alone: Vec<usize> = alone.into_iter().flat_map(|g| g.1).collect();
         if !alone.is_empty() {
             groups.push((String::new(), alone));
         }
         let only = groups.len() == 1;
+        let mut list = Vec::new();
         for (name, all) in groups {
-            let c = colour_of(&name);
-            let n = library::count(all.len(), "album");
+            let whose = !by_artist || name.is_empty();
             if !name.is_empty() {
-                list.push((What::Head(name, n, true), c, (1, 1)));
+                let c = colour_of(&name);
+                list.push((What::Head(name, true), c));
             } else if !only {
-                list.push((What::Head("More".into(), n, false), th().key, (1, 1)));
+                list.push((What::Head("More".into(), false), th().weak));
             }
-            for (k, i) in all.iter().enumerate() {
-                let a = &albums[*i];
-                let h = hash(&a.name) >> 5;
-                // The first of a larger group is big; some others are tall or
-                // wide, always the same ones.
-                let size = match (k, h % 6) {
-                    (0, _) if all.len() > 2 => (2, 2),
-                    (_, 0) => (1, 2),
-                    (_, 1) => (2, 1),
-                    (0, 2) => (2, 2),
-                    _ => (1, 1),
-                };
-                list.push((What::Album(*i), colour_of(&a.artist), size));
+            for i in all {
+                list.push((What::Album(i, whose), colour_of(&albums[i].artist)));
             }
         }
-        if list.is_empty() && !narrowed {
-            let t = th();
-            list = vec![
-                (What::Open, t.song, (2, 2)),
-                (What::Folder, t.key, (1, 1)),
-                (What::Demo, t.you, (2, 1)),
-            ];
-        }
-        let mut sizes: Vec<_> = list.iter().map(|l| l.2).collect();
-        let mut places = pack(&sizes, columns);
-        if him[0] {
-            // Elsewhere each time Corvio starts, but always near the top, and
-            // where there is room for what he says.
-            let wide = match him[1] {
-                true if columns >= 5 => 3,
-                true => 2,
-                false => 1,
-            };
-            let near = sizes.len().min(7) + 1;
-            let first = self.talk.start();
-            for k in 0..near {
-                let at = (first + k) % near;
-                sizes.insert(at, (wide, 1));
-                places = pack(&sizes, columns);
-                if places[at][2] >= wide || k + 1 == near {
-                    list.insert(at, (What::Perch, th().key, (wide, 1)));
-                    break;
-                }
-                sizes.remove(at);
-            }
-        }
+        let heads: Vec<bool> = list.iter().map(|l| matches!(l.0, What::Head(..))).collect();
+        let places = rows(&heads, width);
+        let w = &mut self.shelf.wall;
+        w.tall = places.last().map_or(0.0, |r| r.bottom() + NAME);
         let tiles = list.into_iter().zip(places);
-        let tiles = tiles.map(|((what, color, _), at)| Tile { what, color, at });
-        self.shelf.wall.tiles = tiles.collect();
-        self.shelf.wall.made_for = Some(key);
+        let tiles = tiles.map(|((what, color), at)| Tile { what, color, at });
+        w.tiles = tiles.collect();
+        w.made_for = Some(key);
     }
 
     /// The front page.
     pub(super) fn wall_view(&mut self, ui: &mut egui::Ui) {
-        const GAP: f32 = 8.0;
-        let room = ui.available_rect_before_wrap();
-        let width = room.width() - 12.0;
-        // Few covers are large, many are small.
-        let many = self.shelf.albums.len() * 2 + self.recent.len().min(8) + 2;
-        let side = (width * room.height() / many as f32).sqrt();
-        let side = side.clamp(112.0, 190.0);
-        let columns = ((width + GAP) / (side + GAP)).round().max(2.0) as usize;
-        let side = (width + GAP) / columns as f32 - GAP;
-        self.lay_out(columns);
+        let width = ui.available_width() - 14.0;
+        self.lay_out(width);
         let tiles = std::mem::take(&mut self.shelf.wall.tiles);
-        let rows = tiles.iter().map(|t| t.at[1] + t.at[3]).max().unwrap_or(0);
-        let mut did = None;
+        let tall = self.shelf.wall.tall;
+        // Looking for something, the shelf would be in the way.
+        let narrowed = self.shelf.wall.sieve.any() || !self.search.is_empty();
+        let (mut did, mut took) = (None, None);
         egui::ScrollArea::vertical()
             .id_salt("wall")
             .auto_shrink([false; 2])
             .show(ui, |ui| {
-                let size = vec2(width, rows as f32 * (side + GAP));
+                if !narrowed {
+                    let size = vec2(width, BOARD + 58.0);
+                    let (r, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+                    if ui.is_rect_visible(r) {
+                        // Its keys must not move what comes below.
+                        let own = egui::UiBuilder::new().max_rect(r).id_salt("shelf");
+                        took = self.shelf_board(&mut ui.new_child(own), r);
+                    }
+                }
+                let size = vec2(width, tall);
                 let (all, _) = ui.allocate_exact_size(size, egui::Sense::hover());
-                let place = |t: &Tile| {
-                    let [x, y, w, h] = t.at.map(|n| n as f32);
-                    let step = side + GAP;
-                    let at = all.min + vec2(x * step, y * step);
-                    Rect::from_min_size(at, vec2(w * step - GAP, h * step - GAP))
-                };
                 for (i, t) in tiles.iter().enumerate() {
-                    let r = place(t);
-                    if !ui.is_rect_visible(r) {
+                    let at = t.at.translate(all.min.to_vec2());
+                    if !ui.is_rect_visible(at.with_max_y(at.bottom() + NAME)) {
                         continue;
                     }
-                    if matches!(t.what, What::Perch) {
-                        self.crovious(ui, r);
-                        continue;
-                    }
-                    if let Some(k) = self.tile(ui, i, r, t) {
+                    if let Some(k) = self.tile(ui, i, at, t) {
                         did = Some((i, k));
                     }
                 }
@@ -341,32 +286,7 @@ impl App {
         // A new layout may have been asked for meanwhile.
         self.shelf.wall.tiles = tiles;
         match what {
-            Some((What::Open, _)) => {
-                self.open_song_dialog();
-                if self.tab == Tab::Library && self.playing.opening() {
-                    self.go_to(Tab::Player);
-                }
-            }
-            Some((What::Demo, _)) => {
-                self.open_demo();
-                if self.tab == Tab::Library {
-                    self.go_to(Tab::Player);
-                }
-            }
-            Some((What::Folder, _)) => self.add_folder(),
-            Some((What::Perch, _)) => {}
-            Some((What::Song(i), _)) => {
-                let p = PathBuf::from(&self.library[i].path);
-                if !p.exists() {
-                    self.status = format!("File not found: {}", p.display());
-                } else if self.tab == Tab::Library {
-                    self.go_to(Tab::Player);
-                    self.open_list(vec![p], 0, true);
-                } else {
-                    self.open_song(p);
-                }
-            }
-            Some((What::Album(i), play)) => {
+            Some((What::Album(i, _), play)) => {
                 let a = self.shelf.albums[i].clone();
                 if play {
                     self.play_tracks(&a.tracks, 0);
@@ -375,7 +295,7 @@ impl App {
                     self.shelf.page = Some(library::Page::Album(a));
                 }
             }
-            Some((What::Head(name, ..), _)) => match self.shelf.wall.group {
+            Some((What::Head(name, _), _)) => match self.shelf.wall.group {
                 Group::Artist => {
                     self.go_to(Tab::Library);
                     self.shelf.page = Some(library::Page::Artist(name));
@@ -393,166 +313,327 @@ impl App {
             },
             None => {}
         }
+        match took {
+            Some(Shelved::Song(i)) => {
+                let p = PathBuf::from(&self.library[i].path);
+                if !p.exists() {
+                    self.status = format!("File not found: {}", p.display());
+                } else if self.tab == Tab::Library {
+                    self.go_to(Tab::Player);
+                    self.open_list(vec![p], 0, true);
+                } else {
+                    self.open_song(p);
+                }
+            }
+            Some(Shelved::Pick(i)) => {
+                let tracks = self.shelf.albums[i].tracks.clone();
+                self.play_tracks(&tracks, 0);
+            }
+            Some(Shelved::Line(i)) => {
+                let d = &self.due_lines[i];
+                let (song, line) = (d.song.clone(), d.line as usize);
+                self.go_way(Way::Learn);
+                self.practise_line(&song, line);
+            }
+            Some(Shelved::Folder) => self.add_folder(),
+            Some(k @ (Shelved::Open | Shelved::Demo)) => {
+                match k {
+                    Shelved::Open => self.open_song_dialog(),
+                    _ => self.open_demo(),
+                }
+                if self.tab == Tab::Library && self.playing.opening() {
+                    self.go_to(Tab::Player);
+                }
+            }
+            None => {}
+        }
+    }
+
+    /// A cover to click, leaning towards the mouse. The name is for those
+    /// who cannot see it.
+    fn sleeve(
+        &mut self,
+        ui: &mut egui::Ui,
+        id: egui::Id,
+        r: Rect,
+        (name, title, song): (&str, &str, &str),
+        color: Color32,
+    ) -> egui::Response {
+        let t = th();
+        let resp = ui.interact(r, id, egui::Sense::click());
+        let kind = egui::WidgetType::Button;
+        resp.widget_info(|| egui::WidgetInfo::labeled(kind, true, name));
+        let art = self.shelf.covers.get(song).map(|a| a.id());
+        let lean = hud::lean(ui, id, &resp);
+        let near = resp.hovered() || resp.has_focus();
+        let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+        // Without a picture: a plain sleeve with its title.
+        let plain = shade(color, -0.62);
+        let p = ui.painter();
+        if t.simple {
+            let round = t.corner.min(14);
+            p.rect_filled(r, round, plain);
+            if let Some(a) = art {
+                let s = egui::epaint::RectShape::filled(r, round, Color32::WHITE);
+                p.add(s.with_texture(a, whole));
+            }
+        } else {
+            let low = r.translate(vec2(0.0, 3.0));
+            p.rect_filled(low, 1.0, t.edge.gamma_multiply(0.7));
+            let face = art.map(|a| (a, whole)).ok_or(plain);
+            let corners = hud::plate(p, r.shrink(lean.length() * 3.0), lean, face);
+            if near {
+                hud::outline(p, corners, Stroke::new(1.5, t.lit));
+            }
+        }
+        if art.is_none() {
+            let font = FontId::proportional((r.height() * 0.12).clamp(11.0, 18.0));
+            let ink = shade(color, 0.35);
+            let inner = r.shrink(r.height() * 0.09);
+            let g = p.layout(title.into(), font, ink, inner.width());
+            p.with_clip_rect(inner)
+                .galley(inner.min + lean * 4.0, g, ink);
+        }
+        resp
     }
 
     /// One tile. Some(true) to play it, Some(false) to open it.
     fn tile(&mut self, ui: &mut egui::Ui, i: usize, r: Rect, tile: &Tile) -> Option<bool> {
         let t = th();
         let id = ui.id().with(("tile", i));
-        let head = matches!(tile.what, What::Head(_, _, false));
-        let sense = if head {
-            egui::Sense::hover()
-        } else {
-            egui::Sense::click()
-        };
-        let resp = ui.interact(r, id, sense);
-        let (name, sub, song) = match &tile.what {
-            What::Head(name, n, _) => (name.clone(), n.clone(), None),
-            What::Album(i) => {
-                let a = &self.shelf.albums[*i];
-                let first = self.index.tracks[a.tracks[0]].path.clone();
-                (a.name.clone(), a.artist.clone(), Some(first))
+        let (i, whose) = match &tile.what {
+            What::Head(name, leads) => {
+                return divider(ui, id, r, name, *leads, tile.color).then_some(false)
             }
-            What::Song(i) => {
-                let s = &self.library[*i];
-                (s.title.clone(), s.artist.clone(), Some(s.path.clone()))
-            }
-            What::Open => ("Open file".into(), String::new(), None),
-            What::Demo => ("Demo song".into(), String::new(), None),
-            What::Folder => ("Add folder".into(), String::new(), None),
-            What::Perch => return None,
+            What::Album(i, whose) => (*i, *whose),
         };
-        if !head {
-            let kind = egui::WidgetType::Button;
-            resp.widget_info(|| egui::WidgetInfo::labeled(kind, true, &name));
-        }
+        let a = &self.shelf.albums[i];
+        let first = self.index.tracks[a.tracks[0]].path.clone();
+        let (name, artist) = (a.name.clone(), a.artist.clone());
+        let resp = self.sleeve(ui, id, r, (&name, &name, &first), tile.color);
         let near = resp.hovered() || resp.has_focus();
-        let art = song.as_ref().and_then(|s| self.shelf.covers.get(s));
-        let art = art.map(|a| a.id());
         let p = ui.painter();
-        let lean = if head {
-            Vec2::ZERO
-        } else {
-            hud::lean(ui, id, &resp)
-        };
-        let block = song.is_none();
-        let plain = if block {
-            tile.color
-        } else {
-            shade(tile.color, -0.62)
-        };
-        if t.simple {
-            let round = t.corner.min(14);
-            p.rect_filled(r, round, plain);
-            if let Some(a) = art {
-                let s = egui::epaint::RectShape::filled(r, round, Color32::WHITE);
-                p.add(s.with_texture(a, part(r)));
-            }
-        } else {
-            p.rect_filled(r, 0.0, t.well);
-            let face = art.map(|a| (a, part(r))).ok_or(plain);
-            let corners = hud::plate(p, r.shrink(lean.length() * 3.0), lean, face);
-            if near && !head {
-                hud::outline(p, corners, Stroke::new(1.5, tile.color));
-            }
+        let ink = if near { t.lit } else { t.text };
+        let below = r.left_bottom() + vec2(0.0, 7.0);
+        one_line(p, below, r.width(), &name, 12.5, ink);
+        if whose {
+            let at = below + vec2(0.0, 15.0);
+            one_line(p, at, r.width(), &artist, 11.0, t.weak);
         }
-        let large = r.height() > 220.0;
-        let shift = lean * 5.0;
-        let clip = p.with_clip_rect(r);
-        if art.is_none() && !block {
-            let first = name.chars().next().unwrap_or(' ').to_uppercase();
-            let font = FontId::proportional(r.height() * 0.42);
-            let at = r.center() - vec2(0.0, 12.0) + shift;
-            let ink = shade(tile.color, -0.15);
-            clip.text(at, Align2::CENTER_CENTER, first.to_string(), font, ink);
+        if !near {
+            return None;
         }
-        let write = |y: f32, text: &str, size: f32, ink: Color32| {
-            let font = FontId::proportional(size);
-            let mut job = egui::text::LayoutJob::simple_singleline(text.into(), font, ink);
-            job.wrap = egui::text::TextWrapping::truncate_at_width(r.width() - 20.0);
-            clip.galley(pos2(r.left() + 10.0, y) + shift, clip.layout_job(job), ink);
-        };
-        if block {
-            let ink = on(tile.color);
-            let size = if large { 24.0 } else { 17.0 };
-            let font = FontId::proportional(size);
-            let g = clip.layout(name.clone(), font, ink, r.width() - 20.0);
-            let at = r.left_top() + vec2(10.0, 10.0) + shift;
-            clip.with_clip_rect(r.with_max_y(r.bottom() - 26.0))
-                .galley(at, g, ink);
-            write(r.bottom() - 24.0, &sub, 12.0, ink);
-        } else {
-            let (a, b) = if large { (18.0, 13.0) } else { (13.5, 11.5) };
-            let tall = a + b + 20.0;
-            let foot = r.with_min_y(r.bottom() - tall - 24.0);
-            let dark = Color32::from_black_alpha(215);
-            if !t.simple {
-                hud::fade(&clip, foot, Color32::TRANSPARENT, dark);
-            } else {
-                let c = t.corner.min(14);
-                let low = egui::CornerRadius {
-                    sw: c,
-                    se: c,
-                    ..Default::default()
-                };
-                let foot = r.with_min_y(r.bottom() - tall);
-                clip.rect_filled(foot, low, dark);
+        let c = r.right_bottom() - vec2(22.0, 22.0);
+        let over = ui.input(|x| x.pointer.hover_pos());
+        let over = over.is_some_and(|m| m.distance(c) < 17.0);
+        let fill = if over { t.lit } else { t.song };
+        p.circle_filled(c, 15.0, fill);
+        crate::controls::symbol(ui, Icon::Play, c, 12.0, on(fill));
+        let tracks = self.shelf.albums[i].tracks.clone();
+        let (mut did, mut to) = (None, None);
+        resp.context_menu(|ui| {
+            if ui.button("Play").clicked() {
+                did = Some(true);
+                ui.close_menu();
             }
-            write(r.bottom() - tall + 4.0, &name, a, Color32::WHITE);
-            let pale = Color32::from_gray(200);
-            write(r.bottom() - b - 9.0, &sub, b, pale);
-            // The artist's colour, always at the same place.
-            let bar = Rect::from_min_size(
-                r.left_bottom() - vec2(0.0, tall - 6.0),
-                vec2(4.0, tall - 14.0),
-            );
-            clip.rect_filled(bar.translate(shift), 0.0, tile.color);
+            to = self.track_menu(ui, &tracks);
+        });
+        if let Some(to) = to {
+            self.keep(to, &tracks);
         }
-        let mut did = None;
-        if let (true, What::Album(i)) = (near, &tile.what) {
-            let c = r.right_top() + vec2(-24.0, 24.0);
-            let over = ui.input(|x| x.pointer.hover_pos());
-            let over = over.is_some_and(|m| m.distance(c) < 17.0);
-            let fill = if over { t.lit } else { t.song };
-            clip.circle_filled(c, 16.0, fill);
-            crate::controls::symbol(ui, Icon::Play, c, 12.0, on(fill));
-            let tracks = self.shelf.albums[*i].tracks.clone();
-            let mut to = None;
-            resp.context_menu(|ui| {
-                if ui.button("Play").clicked() {
-                    did = Some(true);
-                    ui.close_menu();
-                }
-                to = self.track_menu(ui, &tracks);
-            });
-            if let Some(to) = to {
-                self.keep(to, &tracks);
-            }
-            if resp.clicked() && over {
-                return Some(true);
-            }
-        }
-        if resp.double_clicked() && matches!(tile.what, What::Album(_)) {
+        if resp.clicked() && over || resp.double_clicked() {
             return Some(true);
         }
         did.or(resp.clicked().then_some(false))
     }
 
-    /// He stands at the right of a place of his own among the covers, and
-    /// jumps when clicked.
-    fn crovious(&mut self, ui: &mut egui::Ui, place: Rect) {
+    /// The shelf at the top: the last songs at the left, at the right
+    /// Crovious, the record he picked and his nest.
+    fn shelf_board(&mut self, ui: &mut egui::Ui, r: Rect) -> Option<Shelved> {
+        let t = th();
+        let top = r.top() + BOARD;
+        let p = ui.painter().clone();
+        let mut took = None;
+        // A name under what stands on the board, as on a shop's shelf.
+        let label = |x: f32, wide: f32, name: &str, sub: &str| {
+            let at = pos2(x, top + 14.0);
+            one_line(&p, at, wide, name, 12.5, t.text);
+            one_line(&p, at + vec2(0.0, 15.0), wide, sub, 11.0, t.weak);
+        };
+        let board = Rect::from_min_max(pos2(r.left(), top), pos2(r.right(), top + 8.0));
+        p.add(hud::slab(board, 2));
+
+        // From the right.
+        let mut x = r.right() - 6.0;
+        let lines = self.due_lines.iter().filter(|d| !d.text.is_empty()).count();
+        if lines > 0 {
+            let wide = 104.0;
+            x -= wide;
+            let at = Rect::from_min_max(pos2(x, top - 46.0), pos2(x + wide, top));
+            if let Some(i) = self.nest(ui, at, lines) {
+                took = Some(Shelved::Line(i));
+            }
+            label(x, wide, "Nest", &library::count(lines, "line"));
+            x -= 14.0;
+        }
+        if self.set.crovious {
+            if let Some(i) = self.his_pick() {
+                let side = 96.0;
+                x -= side;
+                let at = Rect::from_min_size(pos2(x, top - side), Vec2::splat(side));
+                let a = &self.shelf.albums[i];
+                let (name, artist) = (a.name.clone(), a.artist.clone());
+                let song = self.index.tracks[a.tracks[0]].path.clone();
+                let id = ui.id().with("pick");
+                let said = format!("Play {name}");
+                let c = colour_of(&artist);
+                if self
+                    .sleeve(ui, id, at, (&said, &name, &song), c)
+                    .on_hover_text(&said)
+                    .clicked()
+                {
+                    took = Some(Shelved::Pick(i));
+                }
+                label(x, side, &name, &artist);
+                x -= 8.0;
+            }
+            let size = crate::mascot::size(138.0);
+            x -= size.x;
+            let seat = Rect::from_min_size(pos2(x, top - size.y + 1.0), size);
+            let left = (x - 340.0).max(r.left() + 160.0);
+            self.crovious(ui, seat, r.with_min_x(left));
+            if self.set.crovious_box && x - left > 110.0 {
+                x = left;
+            }
+        }
+
+        // From the left, as many as there is room for.
+        let mut at = r.left();
+        if self.recent.is_empty() {
+            for (name, what) in [
+                ("Open file", Shelved::Open),
+                ("Add folder", Shelved::Folder),
+                ("Demo song", Shelved::Demo),
+            ] {
+                let main = matches!(what, Shelved::Open);
+                let key = Rect::from_min_size(pos2(at, top - 56.0), vec2(104.0, 40.0));
+                let k = Key::new(name).min_size(key.size());
+                let k = if main { k.fill(t.song) } else { k };
+                if ui.put(key, k).clicked() {
+                    took = Some(what);
+                }
+                at += 112.0;
+            }
+        }
+        for (n, i) in self.recent.clone().into_iter().take(9).enumerate() {
+            let side = if n == 0 { 146.0 } else { 96.0 };
+            if n > 0 && at + side > x - 8.0 {
+                break;
+            }
+            let Some(s) = self.library.get(i) else {
+                continue;
+            };
+            let (title, artist, path) = (s.title.clone(), s.artist.clone(), s.path.clone());
+            let cover = Rect::from_min_size(pos2(at, top - side), Vec2::splat(side));
+            let id = ui.id().with(("last", n));
+            let c = colour_of(&artist);
+            if self
+                .sleeve(ui, id, cover, (&title, &title, &path), c)
+                .clicked()
+            {
+                took = Some(Shelved::Song(i));
+            }
+            label(at, side, &title, &artist);
+            at += side + 10.0;
+        }
+        took
+    }
+
+    /// An album that was not opened lately; another one at each click on him.
+    fn his_pick(&self) -> Option<usize> {
+        let albums = &self.shelf.albums;
+        let start = self.talk.start() + self.talk.turn() * 7;
+        let lately = |i: &usize| {
+            let own = |t: &usize| &self.index.tracks[*t].path;
+            let last = self.recent.iter().take(40);
+            let last: Vec<_> = last.filter_map(|&k| self.library.get(k)).collect();
+            albums[*i]
+                .tracks
+                .iter()
+                .any(|t| last.iter().any(|s| s.path == *own(t)))
+        };
+        let all = (0..albums.len().min(50)).map(|k| (start + k) % albums.len());
+        all.into_iter().find(|i| !lately(i))
+    }
+
+    /// Lines to sing again lie in it like things a crow has found.
+    fn nest(&mut self, ui: &mut egui::Ui, r: Rect, lines: usize) -> Option<usize> {
+        let t = th();
+        let id = ui.id().with("nest");
+        let resp = ui.interact(r, id, egui::Sense::click());
+        let kind = egui::WidgetType::Button;
+        resp.widget_info(|| egui::WidgetInfo::labeled(kind, true, "Nest"));
+        let near = resp.hovered() || resp.has_focus();
+        let p = ui.painter();
+        let c = pos2(r.center().x, r.bottom());
+        // Always the same twigs.
+        let mut seed = 7_u32;
+        let mut any = move || {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 16) as f32 / 65_536.0
+        };
+        let shown = lines.min(7);
+        for k in 0..shown {
+            let u = (k as f32 + 0.5) / shown as f32 * 2.0 - 1.0;
+            let at = c + vec2(u * 30.0, -20.0 - 5.0 * (1.0 - u * u) - 3.0 * any());
+            let ink = if near { shade(t.song, 0.25) } else { t.song };
+            p.circle_filled(at, 6.5, shade(t.song, -0.35));
+            p.circle_filled(at - vec2(0.5, 1.0), 5.5, ink);
+            p.circle_filled(at - vec2(2.0, 2.8), 1.6, shade(ink, 0.6));
+        }
+        let wood = Color32::from(
+            egui::ecolor::Rgba::from(t.beak) * 0.5 + egui::ecolor::Rgba::from(t.key) * 0.5,
+        );
+        for k in 0..64 {
+            let deep = k as f32 / 64.0;
+            // A bowl: wide at the rim, narrower below, round in front.
+            let y = -29.0 + 21.0 * deep + 3.0 * any();
+            let half = 48.0 - 22.0 * deep.powf(1.6);
+            let from = -half + any() * half * 1.3;
+            let to = (from + 22.0 + 26.0 * any()).min(half + 4.0 * any() * (1.0 - deep));
+            let tilt = (any() - 0.5) * 5.0;
+            let point = |x: f32| {
+                let sag = 6.0 * (1.0 - (x / 50.0).powi(2));
+                c + vec2(x, (y + sag + tilt * x / 50.0).min(-1.0))
+            };
+            let line: Vec<_> = (0..=6)
+                .map(|i| point(from + (to - from) * i as f32 / 6.0))
+                .collect();
+            let ink = shade(wood, any() * 0.6 - 0.5);
+            p.line(line, Stroke::new(1.2 + any(), ink));
+        }
+        let mut took = None;
+        let open = ui.make_persistent_id("nest lines");
+        if resp.clicked() {
+            ui.memory_mut(|m| m.toggle_popup(open));
+        }
+        let close = egui::PopupCloseBehavior::CloseOnClick;
+        egui::popup_below_widget(ui, open, &resp, close, |ui| {
+            ui.set_width(330.0);
+            let all = self.due_lines.iter().enumerate();
+            for (i, d) in all.filter(|d| !d.1.text.is_empty()).take(10) {
+                if widgets::row(ui, &d.text, &d.song.title, false).clicked() {
+                    took = Some(i);
+                }
+            }
+        });
+        took
+    }
+
+    /// He jumps when clicked. `view` is what his box may take.
+    fn crovious(&mut self, ui: &mut egui::Ui, seat: Rect, view: Rect) {
         let t = th();
         let now = ui.input(|i| i.time);
-        if t.simple {
-            // He is as dark as the panel there.
-            ui.painter().rect_filled(place, t.corner, t.key);
-        }
-        let tall = (place.height() - 8.0).min(132.0);
-        let size = crate::mascot::size(tall);
-        let shelf = place.with_min_y(place.bottom() - 4.0);
-        ui.painter().rect_filled(shelf, 1.0, shade(t.key, 0.12));
-        let at = pos2(place.right() - size.x - 10.0, shelf.top() - size.y + 1.0);
-        let seat = Rect::from_min_size(at, size);
         let mut at = seat;
         if let Some(since) = self.shelf.wall.jumped {
             let f = ((now - since) / 0.35) as f32;
@@ -567,9 +648,7 @@ impl App {
         let r = ui.interact(seat, ui.id().with("crovious"), egui::Sense::click());
         r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Crovious"));
         if r.clicked() {
-            if self.set.crovious_box {
-                self.talk.poke();
-            }
+            self.talk.poke();
             self.shelf.wall.jumped = Some(now);
             self.set.crovious_box = true;
         }
@@ -579,8 +658,8 @@ impl App {
         if let Some(crow) = &self.crow {
             crate::mascot::sit(ui, at, crow);
         }
-        if self.set.crovious_box && place.width() > size.x + 110.0 {
-            self.bubble(ui, seat, place);
+        if self.set.crovious_box && seat.left() - view.left() > 110.0 {
+            self.bubble(ui, seat, view);
         }
     }
 
@@ -716,8 +795,50 @@ impl App {
     }
 }
 
+/// The card before a group, with its name running up it.
+fn divider(
+    ui: &mut egui::Ui,
+    id: egui::Id,
+    r: Rect,
+    name: &str,
+    leads: bool,
+    color: Color32,
+) -> bool {
+    let t = th();
+    let sense = match leads {
+        true => egui::Sense::click(),
+        false => egui::Sense::hover(),
+    };
+    let resp = ui.interact(r, id, sense);
+    if leads {
+        let kind = egui::WidgetType::Button;
+        resp.widget_info(|| egui::WidgetInfo::labeled(kind, true, name));
+    }
+    let near = leads && (resp.hovered() || resp.has_focus());
+    let p = ui.painter();
+    let round = if t.simple { 8 } else { 2 };
+    p.rect_filled(r, round, if near { t.key } else { shade(t.panel, 0.04) });
+    let tab = Rect::from_min_size(r.min, vec2(r.width(), 4.0));
+    p.rect_filled(tab, 1.0, color);
+    let font = FontId::proportional(15.0);
+    let ink = if near { t.lit } else { t.text };
+    let mut job = egui::text::LayoutJob::simple_singleline(name.into(), font, ink);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(r.height() - 20.0);
+    let g = p.layout_job(job);
+    let at = pos2(r.center().x - g.size().y * 0.5, r.bottom() - 8.0);
+    let text = egui::epaint::TextShape::new(at, g, ink);
+    p.add(text.with_angle(-std::f32::consts::FRAC_PI_2));
+    resp.clicked()
+}
+
 /// A row of the rail: a lamp, a name and a number.
-fn choice(ui: &mut egui::Ui, name: &str, n: &str, on: bool, color: Option<Color32>) -> bool {
+pub(super) fn choice(
+    ui: &mut egui::Ui,
+    name: &str,
+    n: &str,
+    on: bool,
+    color: Option<Color32>,
+) -> bool {
     let t = th();
     let size = vec2(ui.available_width(), 22.0);
     let (r, resp) = ui.allocate_exact_size(size, egui::Sense::click());
@@ -758,22 +879,44 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_wall_has_no_holes_and_nothing_overlaps() {
-        for columns in 2..9 {
-            let sizes = [(2, 2), (1, 1), (1, 2), (2, 1), (1, 1)];
-            let wanted: Vec<_> = (0..40).map(|i| sizes[(i * 7 + i / 3) % 5]).collect();
-            let all = pack(&wanted, columns);
-            let rows = all.iter().map(|t| t[1] + t[3]).max().unwrap();
-            let mut seen = vec![vec![0; columns]; rows];
-            for [x, y, w, h] in all {
-                for row in &mut seen[y..y + h] {
-                    row[x..x + w].iter_mut().for_each(|c| *c += 1);
+    fn a_missed_line_lies_in_the_nest() {
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let demo = demo.join("Corvio Demo - Line by Line.wav");
+        let mut look = crate::look::Look::new();
+        look.run(&format!("open:{};wait:0.2", demo.display()));
+        assert!(!look.shows("Nest"));
+        {
+            let state = look.app.state();
+            let app = state.app();
+            let id = app.song.as_ref().unwrap().id.unwrap();
+            let st = app.store.as_ref().unwrap();
+            st.record_line_result(id, 1, 20.0, 0).unwrap();
+        }
+        look.run("click:Player;click:Library;wait:0.2;click:Nest;wait:0.2;shot:nest;click:Slowly line by line;wait:0.2");
+        let state = look.app.state();
+        let app = state.app();
+        assert!(app.tab == Tab::Practice && app.way == Way::Learn);
+        assert_eq!(app.selected, Some(1));
+    }
+
+    #[test]
+    fn rows_are_full_and_no_divider_ends_one() {
+        for width in [420.0, 806.0, 1172.0, 1900.0] {
+            let heads: Vec<bool> = (0..70).map(|i| i % 9 == 0 || i % 13 == 0).collect();
+            let all = rows(&heads, width);
+            assert_eq!(all.len(), heads.len());
+            for (i, r) in all.iter().enumerate() {
+                assert!(r.right() <= width + 0.5, "{width}: {i} sticks out");
+                assert!(heads[i] || (r.width() - r.height()).abs() < 0.1);
+                let Some(next) = all.get(i + 1) else { continue };
+                if next.top() > r.top() {
+                    assert!(!heads[i], "{width}: divider {i} ends a row");
+                    assert!(r.right() > width * 0.75, "{width}: a gap after {i}");
+                } else {
+                    assert!(next.left() > r.right());
                 }
             }
-            assert!(seen.iter().flatten().all(|&c| c <= 1));
-            // Only the end may be ragged.
-            let whole = seen[..rows - 2].iter().flatten();
-            assert!(whole.into_iter().all(|&c| c == 1), "{columns} columns");
         }
+        assert!(rows(&[], 800.0).is_empty());
     }
 }

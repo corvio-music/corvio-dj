@@ -1472,6 +1472,21 @@ impl App {
 
     // ---- review ------------------------------------------------------------------
 
+    fn practise_line(&mut self, song: &SongRow, line: usize) {
+        self.tab = Tab::Practice;
+        if self.song.as_ref().and_then(|s| s.id) == Some(song.id) {
+            self.select_line(line, true);
+        } else if Path::new(&song.path).exists() {
+            self.pending_select = Some(line);
+            self.open_song(PathBuf::from(&song.path));
+        } else {
+            self.status = format!(
+                "File not found: {}. Open it again from its new location.",
+                song.path
+            );
+        }
+    }
+
     fn refresh_review(&mut self) {
         let Some(st) = &self.store else { return };
         let now = srs::now();
@@ -1874,7 +1889,7 @@ impl App {
                     .show(ctx, |ui| self.settings_view(ui));
             }
             Tab::Library => {
-                if self.shelf.has_rail() {
+                if self.shelf.has_rail() && self.shelf.filter {
                     egui::SidePanel::right("rail")
                         .exact_width(188.0)
                         .resizable(false)
@@ -1892,10 +1907,8 @@ impl App {
                         .show(ctx, |ui| section(ui, "Filter", |_| {}, |ui| self.rail(ui)));
                 }
                 egui::CentralPanel::default()
-                    .frame(egui::Frame::new().fill(th().back()).inner_margin(6))
-                    .show(ctx, |ui| {
-                        section(ui, "Library", |_| {}, |ui| self.library_view(ui))
-                    });
+                    .frame(egui::Frame::new().fill(th().back()).inner_margin(12))
+                    .show(ctx, |ui| self.library_view(ui));
             }
         }
         self.windows(ctx);
@@ -2506,18 +2519,7 @@ impl App {
                 },
             );
             if let Some((song, line)) = open {
-                self.tab = Tab::Practice;
-                if self.song.as_ref().and_then(|s| s.id) == Some(song.id) {
-                    self.select_line(line, true);
-                } else if Path::new(&song.path).exists() {
-                    self.pending_select = Some(line);
-                    self.open_song(PathBuf::from(&song.path));
-                } else {
-                    self.status = format!(
-                        "File not found: {}. Open it again from its new location.",
-                        song.path
-                    );
-                }
+                self.practise_line(&song, line);
             }
 
             section(

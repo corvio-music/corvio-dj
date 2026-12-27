@@ -176,13 +176,14 @@ Asked for on 26 December 2026 after using the deck.
 - [x] Bottom panel: modern hardware, slimmer, with larger Library, Karaoke and Learn in the bar at the top
 - [x] A volume control like no other in the app
 - [x] The small bar, and a quieter way to it and back
-- [ ] Front page: calmer, the same character; Crovious has a place of his own
+- [x] Front page: calmer, the same character; Crovious has a place of his own
 - [ ] Player: a record with real grooves, edge and light; a little more control
 - [ ] Theme choices that are pictures of the app, not drawings; nothing looks generated
 - [ ] Settings: every section and control gone over
 - [ ] Try a few effects from [PixelFX](https://github.com/patch-gg/pixelfx) (MIT) in the scenes behind the notes: rain, falling leaves, fireflies. As picture strips; off in Black; keep only what does not look generated
 ### 6c.3 Crovious, a bandmate (design 3)
-- [ ] With the front page: his shelf, a record he picks, and his nest with missed lines to practise and best recordings
+- [x] With the front page: his shelf, a record he picks, and his nest with missed lines to practise
+- [ ] Best recordings in the nest too
 - [ ] A short sample of his caw in tune, for the owner to judge
 - [ ] With solfege in Warm-up: he sings the note first, you sing it back; or a plain tone
 - [ ] Synth in a small window: two octaves, four sounds, tone, attack, release, echo; mouse and computer keyboard

@@ -36,7 +36,7 @@ pub fn fade(p: &Painter, r: Rect, top: Color32, bottom: Color32) {
 }
 
 /// A disc lit from the upper left.
-fn dome(p: &Painter, c: Pos2, r: f32, face: Color32) {
+pub fn dome(p: &Painter, c: Pos2, r: f32, face: Color32) {
     const N: u32 = 36;
     let mut m = Mesh::default();
     m.vertices
@@ -309,7 +309,12 @@ pub fn roller(ui: &mut Ui, v: &mut f64, d: &Dial, size: Vec2) -> Response {
     let home = 0.03 + 0.94 * ((d.home - d.range.0) / (d.range.1 - d.range.0)) as f32;
     p.line_segment([at(home, 0.80), at(home, 0.98)], Stroke::new(1.0, t.weak));
     if r.has_focus() {
-        p.rect_stroke(rect, 3.0, Stroke::new(1.0, t.lit), egui::StrokeKind::Outside);
+        p.rect_stroke(
+            rect,
+            3.0,
+            Stroke::new(1.0, t.lit),
+            egui::StrokeKind::Outside,
+        );
     }
     r
 }
@@ -524,7 +529,9 @@ pub fn tab(ui: &mut Ui, tab: &Tab) -> Response {
             cap.top() + 0.5,
             Stroke::new(1.0, shade(t.key, 0.30)),
         );
-        let line = top.with_min_y(cap.bottom() - 4.0).with_max_y(cap.bottom() - 1.5);
+        let line = top
+            .with_min_y(cap.bottom() - 4.0)
+            .with_max_y(cap.bottom() - 1.5);
         let light = line.with_min_y(line.top() - 9.0).with_max_y(line.top());
         fade(p, light, Color32::TRANSPARENT, c.gamma_multiply(0.20));
         p.rect_filled(line, 1.0, c);

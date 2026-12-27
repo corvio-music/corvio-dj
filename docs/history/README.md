@@ -135,3 +135,14 @@ One large key in Learn, more room for the notes, a list of recordings, and a pla
 <a href="15-critic-recordings.webp"><img src="15-critic-recordings.webp" width="49%" alt="After a critic: recordings"></a>
 <a href="15-critic-dusk-library.webp"><img src="15-critic-dusk-library.webp" width="49%" alt="After a critic: dusk library"></a>
 <a href="15-critic-dusk-learn.webp"><img src="15-critic-dusk-learn.webp" width="49%" alt="After a critic: dusk learn"></a>
+
+## A second look, 27 December
+
+Calmer rows and a shelf with a nest, a record with real grooves, words pushed into time in one window, and Recall without the answers beside it.
+
+<a href="16-second-look-library.webp"><img src="16-second-look-library.webp" width="49%" alt="A second look: library"></a>
+<a href="16-second-look-nest.webp"><img src="16-second-look-nest.webp" width="49%" alt="A second look: nest"></a>
+<a href="16-second-look-player.webp"><img src="16-second-look-player.webp" width="49%" alt="A second look: player"></a>
+<a href="16-second-look-dusk-library.webp"><img src="16-second-look-dusk-library.webp" width="49%" alt="A second look: dusk-library"></a>
+<a href="16-second-look-sync.webp"><img src="16-second-look-sync.webp" width="49%" alt="A second look: sync"></a>
+<a href="16-second-look-recall.webp"><img src="16-second-look-recall.webp" width="49%" alt="A second look: recall"></a>

@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### A calmer front page, with a shelf for Crovious
+- **Why:** the owner liked the wall of covers but found it cluttered, and wanted Crovious to have a place that means something.
+- **What:** whole covers in straight rows that fill the width, with a narrow divider for each artist. Filters are behind a key. Above them a shelf: the last songs, Crovious, a song he picks from those not played lately, and his nest. Each egg is a line that was missed; click one to practise it.
+- **Checked:** two new tests; pictures in Black and Dusk, and at 820 wide.
+- **Not built yet:** best recordings in the nest. **Not tested:** a very large library.
+
 ### A record with grooves, an edge and a paper label
 - **Why:** the old one was flat rings. The owner asked for real material, texture and edge.
 - **What:** the grooves are drawn once for each song from its loudness: loud parts catch more light, as on a real record. The light stays where it is while the record turns. A raised rim, a dead groove, a paper label with title and artist, and a metal pin. The picture is kept, so turning costs no more than before.

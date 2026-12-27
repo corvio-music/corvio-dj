@@ -1,4 +1,4 @@
-//! Crovious, the crow. He sits on the start screen and nowhere else, and
+//! Crovious, the crow. He sits on the shelf of the front page, and
 //! holds still. His parts and joints for moving later are in `art/crovious`.
 
 use egui::{Color32, Pos2, Rect, TextureHandle, Ui, Vec2};
@@ -164,6 +164,11 @@ impl Talk {
     /// Different each time the app starts.
     pub fn start(&self) -> usize {
         self.seed
+    }
+
+    /// How often he was clicked.
+    pub fn turn(&self) -> usize {
+        self.turn
     }
 
     /// Someone clicked him.
