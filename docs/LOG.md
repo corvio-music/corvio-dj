@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Everything a band may need, in one list
+- **Why:** the owner wants all that SheetScroll does in Corvio: Band, and a full list of needs, ways to connect and what other apps do.
+- **What:** [BAND_FEATURES.md](BAND_FEATURES.md): each need with who has it, whether it belongs to Corvio or Band, and one of six steps. Sheet music is decided, as step 3; the first version stays small.
+- **Found:** alphaTab draws notes and tabs and says it can move them with a real recording; its licence can be used. For the dark phone screen there may be a way: a secure page that talks straight to the computer.
+- **Not tested:** any of the ways to connect, alphaTab, and the other apps, which were only read about.
+
 ### Where the processor time goes
 - **Why:** the check of a new build showed 1 to 4 cores while playing and 30 to 40% of one while paused. On 23 December it was 14% and 4%.
 - **Found:** the builds before and after the sharp keys use the same. The audio engine needs 0.5% of a core paused and 0.8% playing, measured alone. The busy thread belongs to the graphics driver (`atio6axx.dll`), and almost all its time is spent inside Windows. Corvio's own code took 2 to 7% in those samples.

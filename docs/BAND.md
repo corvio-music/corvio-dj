@@ -6,9 +6,7 @@ First draft 26 December 2026. Rewritten 27 December 2026 after the first form an
 - Playing together comes before 1.0 (Phase 7 in [PLAN.md](../PLAN.md)). It was planned for after 1.0.
 - First comes learning the own part at home, and chords and words that move with the song.
 - The name is **Corvio: Band**.
-
-## Still open
-- **Notes for instruments such as flute and violin?** They were in the first idea. Suggested: leave them to SheetScroll, which does them for free. The owner has not decided.
+- Notes for instruments belong to it, and in time all that SheetScroll does. Not in the first version. The full list, with ways to connect and the order: [BAND_FEATURES.md](BAND_FEATURES.md).
 
 Everything below is a suggestion.
 
@@ -33,8 +31,8 @@ Everything below is a suggestion.
 | "Not ready yet" on a part | Marks it | Shows it only if that person allows it |
 
 - **Written once, used by both:** a song's words, chords, named parts and their times.
-- **Open:** sheet music (see above).
-- **In neither:** page turning, dates and money, playing from different houses, recording and mixing, chat, accounts. Other apps do these well.
+- **Later in Band:** sheet music, tabs, page turning and pens.
+- **In neither:** money, chat, accounts, playing from different houses, mixing. Dates only if a group asks.
 - **The bridge:** a part marked at rehearsal is in everyone's trainer at home. Bandmates get words, chords and marks, never the recording; Corvio puts them on their own copy.
 
 ## When it becomes a program of its own
@@ -129,7 +127,7 @@ The screens themselves cannot agree within 10 ms: most draw 60 pictures a second
 | Words | Lyrics already in Corvio, with their times | First version |
 | Chords | Typed, or a [ChordPro](https://www.chordpro.org/chordpro/chordpro-introduction/) file; put in time by hand (7.3) | First version |
 | Second voice | Corvio's harmony part, marked as a guess | Later |
-| Notes | MusicXML or MIDI. SheetScroll does this for free | Open |
+| Notes | MusicXML or MIDI. Own part, moving with the recording | Step 3 of the [full list](BAND_FEATURES.md#the-order) |
 | Tabs | Guitar Pro files | Only if asked for |
 | PDF | Pages have no times. Other apps do this well | Not planned |
 

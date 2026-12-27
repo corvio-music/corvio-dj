@@ -231,7 +231,7 @@ Looked up on 27 December 2026. Search summaries were read, not every paper in fu
 
 [Ableton Link](https://github.com/Ableton/link) keeps tempo and beat aligned across devices and is widely supported, but it is GPL or a paid licence, which does not fit an MIT app. It also shares beats, not a position in a recording. Corvio needs its own small protocol over the local network: one leader sends song, position and clock; followers correct their drift. Link support can be a separate add-on.
 
-**Rooms.** One person opens a room and the others on the same Wi-Fi join it. Everyone sees the same moment of the same song, each with what they need: the singer the words, the guitar the chords. Whether notes for flute or violin belong here is [open](BAND.md#still-open).
+**Rooms.** One person opens a room and the others on the same Wi-Fi join it. Everyone sees the same moment of the same song, each with what they need: the singer the words, the guitar the chords. Notes for flute or violin come later ([order](BAND_FEATURES.md#the-order)).
 
 **About zero delay.** Nothing sent over a network arrives in no time, but it does not have to. Every device keeps the same clock and is told a little ahead what to do, so all of them act at the same moment. The aim is under 10 ms between screens on one Wi-Fi, which nobody can see. The players hear each other through the air, so their own sound is not sent at all. Playing together live from different houses is another matter: the internet takes 30 to 100 ms, and players notice 20 to 30.
 

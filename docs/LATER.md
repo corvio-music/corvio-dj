@@ -17,7 +17,7 @@ Put off, not dropped. Each comes back only when people ask for it or Phase 7 in 
 - [ ] Today's songs in order; own key and capo; the second voice for one singer
 - [ ] "Not ready yet" shown to the group, only if that person allows it
 - [ ] A program of its own, only when the [three conditions](BAND.md#when-it-becomes-a-program-of-its-own) are met
-- [ ] Open: parts from MusicXML and MIDI, for flute or violin. SheetScroll does it for free, so the suggestion is to leave it out; the owner decides
+- [ ] Steps 2 to 6 of the [full list](BAND_FEATURES.md#the-order): notes for each instrument moving with the recording, pens, pedals, and pages that turn by listening
 
 **Lesson packs (design 9):** a teacher or player who wants to write one comes first
 - [ ] Open file format: steps with notes, tabs, loops, target speed and what counts as passed; one folder per pack

@@ -224,7 +224,7 @@ Decided on 27 December 2026 after the first form and a look at other apps. Corvi
 **Check:** keep it only if words stay in time and people use it although it cannot slow down.
 
 ### 7.5 Corvio: Band, first version
-Words and chords on the real recording, slowed and looped together. Sheet music is not in this version. Only if CueTracks or SheetScroll is not enough for the same people.
+Words and chords on the real recording, slowed and looped together. This is step 1 of the [full list](docs/BAND_FEATURES.md). Sheet music is step 3.
 - [ ] First: does a phone stay awake on a page from the computer? If not, find a way or stop here
 - [ ] One computer plays, two phones on the same Wi-Fi open a page: one song, one leader, no account, joined by QR code
 - [ ] Everyone picks words or chords; the page only shows, because browsers allow the microphone only on secure pages
