@@ -84,6 +84,9 @@ pub struct Settings {
     pub check_timing: bool,
     // Library
     pub scan: bool,
+    /// Kept at the front of the shelf: a line for each, "song" or "album",
+    /// a space and the path of a track.
+    pub pins: String,
     // Performance
     pub fps: f64,
     pub fps_sing: f64,
@@ -145,6 +148,7 @@ impl Default for Settings {
             auto_lyrics: true,
             check_timing: true,
             scan: true,
+            pins: String::new(),
             fps: 30.0,
             fps_sing: 60.0,
             fps_away: 10.0,
@@ -215,6 +219,7 @@ impl Settings {
             ("auto_lyrics_online", Yes(&mut self.auto_lyrics)),
             ("check_timing", Yes(&mut self.check_timing)),
             ("scan_on_start", Yes(&mut self.scan)),
+            ("pins", Text(&mut self.pins)),
             ("fps", Num(&mut self.fps, 10.0, 60.0)),
             ("fps_sing", Num(&mut self.fps_sing, 20.0, 60.0)),
             ("fps_away", Num(&mut self.fps_away, 1.0, 30.0)),

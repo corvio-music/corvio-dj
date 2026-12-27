@@ -20,7 +20,7 @@ if not os.path.exists(voice):
 
 # In this order, in one program: starting one can take half a minute.
 PARTS = {
-    "library": (f"music:{music};click:Library;wait:1.5;shot:{{t}}_wall;click:Songs;wait:.5;shot:{{t}}_songs;"
+    "library": (f"music:{music};click:Library;wait:1.5;shot:{{t}}_wall;right:Red Clay;wait:.1;click:Pin;wait:.2;right:Tidal;wait:.1;click:Pin;wait:.3;shot:{{t}}_pins;click:Songs;wait:.5;shot:{{t}}_songs;"
                 "click:Playlists;wait:.2;shot:{t}_playlists;") if music else "",
     "start": "click:Library;wait:.3;shot:{t}_start;",
     "player": f"open:{demo};click:Player;wait:4;shot:{{t}}_player;size:1600,900;wait:.3;shot:{{t}}_player_large;size:1200,760;",
@@ -41,7 +41,7 @@ PARTS = {
              "wait:.1;shot:{t}_recall2;click:by;wait:.05;click:line;wait:.3;shot:{t}_recall3;"
              "click:Player;wait:.1;click:Sync;wait:.3;shot:{t}_sync;click:Sync;wait:.1;click:About;wait:.2;shot:{t}_about;key:Escape;",
     "mini": f"open:{demo};click:Player;wait:1;click:Small bar;size:430,44;wait:.3;shot:{{t}}_mini;tap:150,20;wait:.2;shot:{{t}}_mini_hand;key:M;size:1200,760;wait:.2;",
-    "rest": f"open:{demo};click:Library;wait:.1;click:Recordings;wait:.2;shot:{{t}}_recordings;click:Songs;wait:.3;shot:{{t}}_songs_playing;click:Settings;wait:.3;shot:{{t}}_settings;"
+    "rest": f"open:{demo};click:Library;wait:.1;click:Recordings;wait:.2;shot:{{t}}_recordings;click:Songs;wait:.3;shot:{{t}}_songs_playing;click:Settings;wait:.2;click:Look;wait:.3;shot:{{t}}_settings;click:Profile;wait:.2;click:Add profile;wait:.3;shot:{{t}}_profile;"
             "click:Sound;wait:.2;shot:{t}_settings_sound;click:Keys;wait:.2;shot:{t}_settings_keys;"
             "click:Library;wait:.1;click:Covers;wait:.3;shot:{t}_start_song;",
     "small": f"size:820,560;open:{demo};click:Karaoke;wait:1;shot:{{t}}_small_sing;click:Player;wait:.3;"

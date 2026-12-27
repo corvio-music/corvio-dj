@@ -286,6 +286,10 @@ pub struct App {
     /// The part of Settings to go to, the one that shows, what is searched
     /// for, and whether the theme is being edited.
     settings_go: Option<&'static str>,
+    /// Everyone who has a profile, with their picture.
+    people: Vec<(crate::people::Person, Option<egui::TextureHandle>)>,
+    /// The name being written.
+    my_name: String,
     settings_here: &'static str,
     settings_find: String,
     theme_edit: bool,
@@ -330,11 +334,29 @@ pub struct App {
 /// `CorvioData` (or a file named `portable`) sits next to the executable,
 /// everything is kept there, so the app runs from a USB stick or any folder
 /// without touching the user profile.
-fn data_dir() -> PathBuf {
+/// Set for a Corvio that takes over from one that is ending.
+pub const AGAIN: &str = "CORVIO_AGAIN";
+/// Someone else wants to use Corvio, so it starts anew after closing.
+pub static CHANGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The folder of everyone together; the first person's as well.
+fn root_dir() -> PathBuf {
     #[cfg(test)]
     return crate::look::data_dir();
     #[cfg(not(test))]
     own_data_dir()
+}
+
+/// The folder of whoever uses Corvio. It does not change while it runs.
+fn data_dir() -> PathBuf {
+    #[cfg(test)]
+    return crate::people::current(&root_dir());
+    #[cfg(not(test))]
+    {
+        static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        DIR.get_or_init(|| crate::people::current(&root_dir()))
+            .clone()
+    }
 }
 
 #[cfg_attr(test, allow(dead_code))]
@@ -363,7 +385,10 @@ fn db_path() -> PathBuf {
 
 /// Libraries saved while the app was still called Echoline.
 fn old_db_paths() -> Vec<PathBuf> {
-    let dir = data_dir();
+    let dir = root_dir();
+    if data_dir() != dir {
+        return Vec::new();
+    }
     let Some(parent) = dir.parent() else {
         return Vec::new();
     };
@@ -596,6 +621,8 @@ impl App {
             set: Settings::default(),
             saved: Settings::default(),
             settings_go: None,
+            people: Vec::new(),
+            my_name: String::new(),
             settings_here: options::PARTS[0],
             settings_find: String::new(),
             theme_edit: false,
@@ -663,6 +690,7 @@ impl App {
         {
             app.start_dict_load(PathBuf::from(path));
         }
+        app.read_people();
         app.refresh_review();
         app.reload_tracks();
         if app.set.scan {

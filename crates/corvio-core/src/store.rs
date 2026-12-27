@@ -213,6 +213,27 @@ impl Store {
         Ok(true)
     }
 
+    /// A new library at `to` with the same folders and tracks, and nothing
+    /// that says who listened to what.
+    pub fn only_music(&self, to: &Path) -> Result<()> {
+        self.conn
+            .execute("VACUUM INTO ?1", [to.to_string_lossy()])?;
+        let new = Connection::open(to)?;
+        let mut ask = new.prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table'
+             AND name NOT IN ('folders', 'tracks') AND name NOT LIKE 'sqlite_%'",
+        )?;
+        let names: Vec<String> = ask
+            .query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        for n in names {
+            new.execute(&format!("DELETE FROM \"{n}\""), [])?;
+        }
+        // Deleted rows can still be read in the file until it is packed.
+        new.execute_batch("VACUUM")?;
+        Ok(())
+    }
+
     /// The hour on the user's clock, 0 to 23.
     pub fn local_hour(&self) -> Option<u32> {
         let ask = "SELECT CAST(strftime('%H','now','localtime') AS INTEGER)";

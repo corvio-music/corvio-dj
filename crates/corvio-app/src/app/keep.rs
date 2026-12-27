@@ -651,6 +651,10 @@ impl App {
         } else if asked && matches!(self.closing, Closing::Saving(..)) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         }
+        if asked && matches!(self.closing, Closing::Now) && CHANGED.load(Relaxed) {
+            // Starting the next one can take a while; this one is over.
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+        }
         if let Closing::Saving(rx, _) = &self.closing {
             ctx.request_repaint_after(Duration::from_millis(500));
             if let Ok(done) = rx.try_recv() {
@@ -704,6 +708,10 @@ impl App {
             });
         if stay {
             self.closing = Closing::No;
+            // Nor does it go on as someone else.
+            if CHANGED.swap(false, Relaxed) {
+                let _ = crate::people::choose(&root_dir(), &data_dir());
+            }
         }
         if go {
             self.closing = Closing::Now;

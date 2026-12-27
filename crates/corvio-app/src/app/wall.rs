@@ -98,6 +98,10 @@ struct Tile {
 enum Shelved {
     Song(usize),
     Pick(usize),
+    /// A pinned song, by its path.
+    Track(String),
+    /// A pinned album.
+    Album(usize),
     Line(usize),
     Open,
     Folder,
@@ -325,6 +329,14 @@ impl App {
                     self.open_song(p);
                 }
             }
+            Some(Shelved::Track(path)) => {
+                self.go_to(Tab::Player);
+                self.open_list(vec![path.into()], 0, true);
+            }
+            Some(Shelved::Album(i)) => {
+                self.go_to(Tab::Library);
+                self.shelf.page = Some(library::Page::Album(self.shelf.albums[i].clone()));
+            }
             Some(Shelved::Pick(i)) => {
                 let tracks = self.shelf.albums[i].tracks.clone();
                 self.play_tracks(&tracks, 0);
@@ -420,7 +432,8 @@ impl App {
             let at = below + vec2(0.0, 15.0);
             one_line(p, at, r.width(), &artist, 11.0, t.weak);
         }
-        if !near {
+        // The mouse leaves the cover for its menu.
+        if !near && !resp.context_menu_opened() {
             return None;
         }
         let c = r.right_bottom() - vec2(22.0, 22.0);
@@ -525,9 +538,49 @@ impl App {
                 at += 112.0;
             }
         }
+        // Pinned ones first; what is gone from the library is passed over.
+        let pins = self.set.pins.clone();
+        for (n, pin) in pins.lines().enumerate() {
+            let side = 96.0;
+            if at + side > x - 8.0 {
+                break;
+            }
+            let Some((kind, path)) = pin.split_once(' ') else {
+                continue;
+            };
+            let Some(&i) = self.by_path.get(Path::new(path)) else {
+                continue;
+            };
+            let own = |a: &library::Album| a.tracks.contains(&i);
+            let album = self.shelf.albums.iter().position(own);
+            let t = &self.index.tracks[i];
+            let (name, artist) = (&t.title, t.artist.clone());
+            let (name, to) = match album.filter(|_| kind == "album") {
+                Some(a) => (self.shelf.albums[a].name.clone(), Shelved::Album(a)),
+                None => (name.clone(), Shelved::Track(path.to_string())),
+            };
+            let cover = Rect::from_min_size(pos2(at, top - side), Vec2::splat(side));
+            let id = ui.id().with(("pin", n));
+            let said = format!("Pinned: {name}");
+            let r = self.sleeve(ui, id, cover, (&said, &name, path), colour_of(&artist));
+            let c = cover.right_top() + vec2(-9.0, 9.0);
+            hud::dome(ui.painter(), c, 5.0, th().song);
+            if r.clicked() {
+                took = Some(to);
+            }
+            r.context_menu(|ui| {
+                if ui.button("Unpin").clicked() {
+                    let rest: Vec<&str> = pins.lines().filter(|p| *p != pin).collect();
+                    self.set.pins = rest.join("\n");
+                    ui.close_menu();
+                }
+            });
+            label(at, side, &name, &artist);
+            at += side + 10.0;
+        }
         for (n, i) in self.recent.clone().into_iter().take(9).enumerate() {
             let side = if n == 0 { 146.0 } else { 96.0 };
-            if n > 0 && at + side > x - 8.0 {
+            if (n > 0 || !pins.is_empty()) && at + side > x - 8.0 {
                 break;
             }
             let Some(s) = self.library.get(i) else {
@@ -897,6 +950,22 @@ mod tests {
         let app = state.app();
         assert!(app.tab == Tab::Practice && app.way == Way::Learn);
         assert_eq!(app.selected, Some(1));
+    }
+
+    #[test]
+    fn what_is_pinned_stands_on_the_shelf() {
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let mut look = crate::look::Look::new();
+        look.run(&format!("music:{};click:Library;wait:0.3", demo.display()));
+        let name = look.app.state().app().shelf.albums[0].name.clone();
+        look.run(&format!("right:{name};wait:0.1;click:Pin;wait:0.2"));
+        let kept = look.app.state().app().set.pins.clone();
+        assert!(kept.starts_with("song ") && kept.lines().count() == 1);
+        assert!(!look.names(|n| n.starts_with("Pinned: ")).is_empty());
+        look.app.state().app().set.pins += "\nsong C:/gone.mp3";
+        look.run(&format!("right:{name};wait:0.1;click:Unpin;wait:0.2"));
+        assert_eq!(look.app.state().app().set.pins, "song C:/gone.mp3");
+        assert!(look.names(|n| n.starts_with("Pinned: ")).is_empty());
     }
 
     #[test]

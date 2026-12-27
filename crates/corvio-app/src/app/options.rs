@@ -9,8 +9,9 @@ use crate::{fonts, hud, settings::Settings};
 
 const SOURCE: &str = "https://github.com/pranavshantagiri/corvio";
 
-pub(super) const PARTS: [&str; 10] = [
-    "Look", "Text", "Sound", "Playing", "Singing", "Lyrics", "Library", "Keys", "System", "About",
+pub(super) const PARTS: [&str; 11] = [
+    "Profile", "Look", "Text", "Sound", "Playing", "Singing", "Lyrics", "Library", "Keys",
+    "System", "About",
 ];
 
 /// Where the controls begin, from the left of a row.
@@ -195,6 +196,55 @@ fn theme_card(
         widgets::lamp(p, pos2(r.right() - 7.0, at.y), true);
     }
     resp.clicked()
+}
+
+fn shown_name(name: &str, i: usize) -> String {
+    if name.is_empty() {
+        format!("Profile {}", i + 1)
+    } else {
+        name.to_string()
+    }
+}
+
+/// A round picture, or the first letter of the name on a colour of its own.
+fn face(
+    ui: &mut egui::Ui,
+    size: f32,
+    name: &str,
+    pic: Option<&egui::TextureHandle>,
+    on: bool,
+) -> egui::Response {
+    use egui::{pos2, Rect, Stroke};
+    let t = th();
+    let (r, resp) = ui.allocate_exact_size(Vec2::splat(size), egui::Sense::click());
+    let kind = egui::WidgetType::Button;
+    resp.widget_info(|| egui::WidgetInfo::selected(kind, true, on, name));
+    let p = ui.painter();
+    let round = (size * 0.5) as u8;
+    match pic {
+        Some(x) => {
+            let all = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+            let s = egui::epaint::RectShape::filled(r, round, Color32::WHITE);
+            p.add(s.with_texture(x.id(), all));
+        }
+        None => {
+            let c = wall::colour_of(name);
+            hud::dome(p, r.center(), size * 0.5, c);
+            let mark = name.strip_prefix("Profile ").unwrap_or(name);
+            let first: String = mark.chars().take(1).flat_map(char::to_uppercase).collect();
+            let font = egui::FontId::proportional(size * 0.46);
+            let mid = egui::Align2::CENTER_CENTER;
+            p.text(r.center(), mid, first, font, theme::on(c));
+        }
+    }
+    let near = resp.hovered() || resp.has_focus();
+    let line = match (on, near) {
+        (true, _) => Stroke::new(3.0, t.song),
+        (_, true) => Stroke::new(2.0, t.lit),
+        _ => Stroke::new(1.0, t.edge),
+    };
+    p.circle_stroke(r.center(), size * 0.5, line);
+    resp
 }
 
 /// The page for a report opens in the browser. Nothing is sent by the app;
@@ -425,9 +475,140 @@ impl App {
         r.top()
     }
 
+    /// Look again who there is.
+    pub(super) fn read_people(&mut self) {
+        let me = data_dir();
+        self.people = crate::people::all(&root_dir())
+            .into_iter()
+            .map(|p| {
+                let pic = std::fs::read(p.face()).ok().and_then(|b| read_picture(&b));
+                let own = p.dir == me;
+                if own {
+                    self.my_name.clone_from(&p.name);
+                }
+                let options = egui::TextureOptions::LINEAR;
+                let tex = pic.map(|x| self.ctx.load_texture("face", x, options));
+                (p, tex)
+            })
+            .collect();
+    }
+
+    /// Close, and open again for someone else.
+    fn change_person(&mut self, dir: &Path) {
+        if let Err(e) = crate::people::choose(&root_dir(), dir) {
+            self.status = format!("Could not change profile: {e}");
+            return;
+        }
+        if let Some(st) = &self.store {
+            self.set.save(&mut self.saved, st);
+        }
+        CHANGED.store(true, std::sync::atomic::Ordering::Relaxed);
+        self.ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+    }
+
+    /// The own picture, round, in the bar at the top.
+    pub(super) fn face_key(&mut self, ui: &mut egui::Ui) {
+        let me = data_dir();
+        let Some(i) = self.people.iter().position(|(p, _)| p.dir == me) else {
+            return;
+        };
+        let (p, tex) = &self.people[i];
+        let name = shown_name(&p.name, i);
+        if face(ui, 26.0, &name, tex.as_ref(), false)
+            .on_hover_text(&name)
+            .clicked()
+        {
+            self.go_to(Tab::Settings);
+            self.settings_go = Some("Profile");
+        }
+    }
+
+    fn profile_part(&mut self, ui: &mut egui::Ui) {
+        let me = data_dir();
+        let mut to = None;
+        if whole() {
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.x = 18.0;
+                for (i, (p, tex)) in self.people.iter().enumerate() {
+                    let own = p.dir == me;
+                    ui.allocate_ui(Vec2::new(84.0, 104.0), |ui| {
+                        ui.vertical_centered(|ui| {
+                            let name = shown_name(&p.name, i);
+                            let r = face(ui, 76.0, &name, tex.as_ref(), own);
+                            if r.clicked() && !own {
+                                to = Some(p.dir.clone());
+                            }
+                            ui.add(egui::Label::new(name).truncate().selectable(false));
+                        });
+                    });
+                }
+            });
+            ui.add_space(6.0);
+        }
+        // Singing would be cut off, and a recording with it.
+        let busy = self.singing.is_some() || self.practice.is_some();
+        if let Some(dir) = to.filter(|_| !busy) {
+            self.change_person(&dir);
+        }
+        row(ui, "Name", |ui| {
+            let r = ui.add(
+                egui::TextEdit::singleline(&mut self.my_name)
+                    .char_limit(24)
+                    .desired_width(240.0),
+            );
+            if r.lost_focus() {
+                match crate::people::rename(&me, &self.my_name) {
+                    Ok(()) => self.read_people(),
+                    Err(e) => self.status = format!("Could not save the name: {e}"),
+                }
+            }
+        });
+        row(ui, "Your picture", |ui| {
+            if ui.key("Choose").clicked() {
+                let ask = rfd::FileDialog::new().add_filter("Pictures", &["png", "jpg", "jpeg"]);
+                if let Some(p) = ask.pick_file() {
+                    self.take_face(&p);
+                }
+            }
+            let there = self.people.iter().any(|(p, t)| p.dir == me && t.is_some());
+            if there && ui.key("Remove").clicked() {
+                let _ = std::fs::remove_file(me.join("face.png"));
+                self.read_people();
+            }
+        });
+        row(ui, "Someone else", |ui| {
+            if ui.key("Add profile").clicked() {
+                if let Some(st) = &self.store {
+                    match crate::people::add(&root_dir(), st) {
+                        Ok(_) => self.read_people(),
+                        Err(e) => self.status = format!("Could not add a profile: {e:#}"),
+                    }
+                }
+            }
+            let what = "Own settings, pins and recordings, on this computer. No password";
+            ui.label(RichText::new(what).small().weak());
+        });
+    }
+
+    /// Keep a small copy of the picture; the file itself is only read.
+    pub(super) fn take_face(&mut self, file: &Path) {
+        let pic = std::fs::read(file).ok().and_then(|b| decode_picture(&b));
+        let filter = image::imageops::FilterType::Triangle;
+        let kept = pic.is_some_and(|p| {
+            let small = p.resize_to_fill(192, 192, filter).to_rgb8();
+            small.save(data_dir().join("face.png")).is_ok()
+        });
+        if kept {
+            self.read_people();
+        } else {
+            self.status = format!("Could not open picture: {}", file.display());
+        }
+    }
+
     fn settings_part(&mut self, ui: &mut egui::Ui, part: &str) {
         let s = &mut self.set;
         match part {
+            "Profile" => self.profile_part(ui),
             "Look" => self.look_part(ui),
             "Text" => {
                 for (name, v) in [
@@ -890,5 +1071,28 @@ mod tests {
         look.app.state().app().settings_find = "singing".into();
         look.wait(0.1);
         assert!(look.shows("Pass score") && !look.shows("Voice delay"));
+    }
+
+    #[test]
+    fn someone_else_gets_a_profile_and_a_picture() {
+        use super::*;
+        let mut look = crate::look::Look::new();
+        look.run("click:Settings;wait:0.1;click:Add profile;wait:0.2");
+        let (first, two) = {
+            let state = look.app.state();
+            let mut app = state.app();
+            assert_eq!(app.people.len(), 2);
+            let file = root_dir().join("large.png");
+            image::RgbImage::new(500, 300).save(&file).unwrap();
+            app.take_face(&file);
+            assert!(app.people[0].1.is_some() && app.people[1].1.is_none());
+            let dirs = (app.people[0].0.dir.clone(), app.people[1].0.dir.clone());
+            assert_eq!(data_dir(), dirs.0);
+            app.change_person(&dirs.1);
+            dirs
+        };
+        assert_eq!(data_dir(), two);
+        assert!(first.join("corvio.db").exists());
+        crate::people::choose(&root_dir(), &first).unwrap();
     }
 }

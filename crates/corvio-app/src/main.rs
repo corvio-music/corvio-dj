@@ -13,6 +13,7 @@ mod look;
 mod mascot;
 #[cfg(windows)]
 mod one;
+mod people;
 mod playing;
 mod practice;
 mod scene;
@@ -26,8 +27,10 @@ mod widgets;
 fn main() -> eframe::Result<()> {
     // "Open with", or a file dropped on the exe.
     let song = std::env::args_os().nth(1).map(std::path::PathBuf::from);
+    // Started by a copy that is just ending, for someone else.
+    let again = std::env::var_os(app::AGAIN).is_some();
     #[cfg(windows)]
-    let Some(bell) = one::first(&app::own_data_dir(), song.as_deref()) else {
+    let Some(bell) = one::first(&app::own_data_dir(), song.as_deref(), again) else {
         return Ok(());
     };
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
@@ -41,7 +44,7 @@ fn main() -> eframe::Result<()> {
             .with_maximized(true),
         ..Default::default()
     };
-    eframe::run_native(
+    let done = eframe::run_native(
         "Corvio",
         options,
         Box::new(move |cc| {
@@ -58,5 +61,12 @@ fn main() -> eframe::Result<()> {
             }
             Ok(Box::new(shared::Shared::new(app)))
         }),
-    )
+    );
+    // By now everything of the last person is saved and closed.
+    if app::CHANGED.load(std::sync::atomic::Ordering::Relaxed) {
+        if let Ok(exe) = std::env::current_exe() {
+            let _ = std::process::Command::new(exe).env(app::AGAIN, "1").spawn();
+        }
+    }
+    done
 }

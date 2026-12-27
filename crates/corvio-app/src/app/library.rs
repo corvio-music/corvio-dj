@@ -532,7 +532,24 @@ impl App {
 
     /// Menu entries for some tracks. Gives the playlist to add them to; None
     /// in it means a new one.
-    pub(super) fn track_menu(&self, ui: &mut egui::Ui, tracks: &[usize]) -> Option<Option<i64>> {
+    pub(super) fn track_menu(
+        &mut self,
+        ui: &mut egui::Ui,
+        tracks: &[usize],
+    ) -> Option<Option<i64>> {
+        if let Some(&first) = tracks.first() {
+            let kind = if tracks.len() == 1 { "song" } else { "album" };
+            let pin = format!("{kind} {}", self.index.tracks[first].path);
+            let there = self.set.pins.lines().any(|p| p == pin);
+            if ui.button(if there { "Unpin" } else { "Pin" }).clicked() {
+                let mut all: Vec<&str> = self.set.pins.lines().filter(|p| *p != pin).collect();
+                if !there {
+                    all.push(&pin);
+                }
+                self.set.pins = all.join("\n");
+                ui.close_menu();
+            }
+        }
         for (name, soon) in [("Play next", true), ("Add to queue", false)] {
             if ui.button(name).clicked() {
                 let mut s = self.playing.state();

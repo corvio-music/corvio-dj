@@ -165,3 +165,11 @@ Hear a phrase, then sing it back.
 Meaning, story, interviews and versions, opened in the browser.
 
 <a href="16-second-look-about.webp"><img src="16-second-look-about.webp" width="49%" alt="About a song: about"></a>
+
+## Profiles and pins, 27 December
+
+A round picture for each person, pinned songs and albums first on the shelf, and keys for the length of a loop.
+
+<a href="17-profiles-profile.webp"><img src="17-profiles-profile.webp" width="49%" alt="Profiles and pins: profile"></a>
+<a href="17-profiles-pins.webp"><img src="17-profiles-pins.webp" width="49%" alt="Profiles and pins: pins"></a>
+<a href="17-profiles-player.webp"><img src="17-profiles-player.webp" width="49%" alt="Profiles and pins: player"></a>

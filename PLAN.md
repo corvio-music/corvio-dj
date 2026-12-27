@@ -177,7 +177,7 @@ Asked for on 26 December 2026 after using the deck.
 - [x] A volume control like no other in the app
 - [x] The small bar, and a quieter way to it and back
 - [x] Front page: calmer, the same character; Crovious has a place of his own
-- [ ] Player: a record with real grooves, edge and light; a little more control
+- [x] Player: a record with real grooves, edge and light; a little more control
 - [x] Theme choices that are pictures of the app, not drawings; nothing looks generated
 - [x] Settings: every section and control gone over
 - [ ] Try a few effects from [PixelFX](https://github.com/patch-gg/pixelfx) (MIT) in the scenes behind the notes: rain, falling leaves, fireflies. As picture strips; off in Black; keep only what does not look generated
@@ -191,7 +191,7 @@ Asked for on 26 December 2026 after using the deck.
 - [ ] Trading phrases over a song, in its key
 - [ ] Everything but him still works when he is hidden
 ### 6c.4 People
-- [ ] Profiles on this computer: round pictures, own settings, pinned albums and songs, own progress; nothing is sent anywhere
+- [x] Profiles on this computer: round pictures, own settings, pinned albums and songs, own progress; nothing is sent anywhere
 
 ## Phase 7: Band, an app of its own after 1.0 ([docs/BAND.md](docs/BAND.md), design 8, R9)
 - [ ] Rooms: one person opens a room, the others on the same Wi-Fi see it and join; no account

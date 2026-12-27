@@ -4,6 +4,20 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Half and double loops
+- **Why:** the owner asked for a little more control in the Player.
+- **What:** Half and Double beside shuffle and repeat change where a loop ends. They stay off when it would pass the end of the song or be too short to hear.
+- **Checked:** a test, and a picture. Also repaired: a test that moved in a song before that had finished opening, and so failed on a busy computer.
+
+### Profiles, and pins on the shelf
+- **Why:** the owner wants several people to use one Corvio, each with a round picture, own preferences and pinned albums and songs.
+- **What:** Settings begins with Profile: the people as round pictures, name, picture, Add profile. Another person's picture closes Corvio and opens it for them. Everything is theirs alone: settings, pins, lyrics, progress, playlists, recordings. Someone new finds the same music folders and nothing else; the copy is packed again, so nothing of the first person can be read out of the file. **Pin** is in the menu of songs and albums and puts them first on the shelf.
+- **How:** each person has a folder. The first person's is the main folder, as before, so nothing was moved. Corvio starts anew instead of changing everything while it runs, so nothing of one person can stay behind for the next.
+- **Not a login:** there is no password and no account, and nothing is sent anywhere. Whoever uses this Windows account can open every profile. Deleting a profile is not built; its folder is in `People`.
+- **Checked:** tests for the folders, the picture, the pins and the handing over; and the real program on a desktop nobody sees: it closed, came back as the second person and opened their library. On this computer the security software holds a program it has not seen before for about 25 seconds, the older build too, so a first switch can be slow. The window is hidden at once.
+- **Not tested:** switching while a recording is being saved.
+- **Found on the way:** the menu of a cover on the front page closed when the mouse moved into it, so nothing in it could be used. Fixed.
+
 ### Three samples of Crovious's voice
 - **Why:** he is to sing the notes in Warm-up, but only if a caw in tune sounds good. The owner judges that first.
 - **What:** `tools/caw.py` makes do to sol in two octave ranges, in three ways: soft, crow and rough. It is calculated; no recording of a bird is used.

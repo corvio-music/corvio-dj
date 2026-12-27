@@ -111,6 +111,8 @@ impl App {
                         if named(hud::tab(ui, &gear), "Settings").clicked() {
                             self.go_to(Tab::Settings);
                         }
+                        self.face_key(ui);
+                        ui.add_space(4.0);
                         let busy = self.singing.is_some() || self.practice.is_some();
                         ui.add_enabled_ui(self.song.is_some() && !busy, |ui| {
                             let small = tab("", Some(Icon::Small), false, None, 15.0);
