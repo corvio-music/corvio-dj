@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Do re mi in Warm-up
+- **Why:** the owner asked for guided solfege within the singer's range.
+- **What:** four exercises: do to sol, the whole scale, skips, and one where only do is given. A phrase is heard first and then sung back; the name of the note is shown large and under the notes. What lies above the singer's highest note is left out.
+- **Checked:** a test that nothing sounds while you sing, and that small voices are asked for nothing too high; pictures with a made-up voice.
+- **Not tested:** by ear, and with a real microphone. A teacher has not looked at the exercises.
+
 ### Settings on one page, with a search
 - **Why:** the owner asked for every section to be gone over, and said the theme choices looked like generated polygon art.
 - **What:** all settings on one page in ten parts, an index at the left and a search. A choice of theme is a small piece of the app itself, drawn with that theme's own colours, keys and knob. Every row has the same shape.

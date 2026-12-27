@@ -434,7 +434,11 @@ fn make_room(line: &mut [Placed], sizes: &[f64], end: f64, room: f64) {
         }
         // The word after them starts late enough itself; it takes part when
         // it is only there because the others were pushed against it.
-        let to = if i < line.len() && line[i].sure < 0.5 { i + 1 } else { i };
+        let to = if i < line.len() && line[i].sure < 0.5 {
+            i + 1
+        } else {
+            i
+        };
         let limit = line.get(to).map_or(end, |w| w.start);
         let size: f64 = sizes[from..to].iter().sum();
         let mut start = line[from].start;

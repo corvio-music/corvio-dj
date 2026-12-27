@@ -3,8 +3,19 @@
 use super::*;
 use corvio_core::practice::coach::note_name;
 use corvio_core::practice::range::{self, RangeFinder};
-use corvio_core::practice::routine::{self, Plan, EXERCISES};
+use corvio_core::practice::routine::{self, Exercise, Plan, EXERCISES, SOLFEGE};
 use corvio_core::practice::take::{self, Note, Point};
+
+/// The routine and, after it, do re mi.
+const ALL: usize = EXERCISES.len() + SOLFEGE.len();
+
+fn exercise(i: usize) -> &'static Exercise {
+    static ROUTINE: [Exercise; EXERCISES.len()] = EXERCISES;
+    static NAMES: [Exercise; SOLFEGE.len()] = SOLFEGE;
+    ROUTINE
+        .get(i)
+        .unwrap_or_else(|| &NAMES[i - EXERCISES.len()])
+}
 
 pub(super) struct Warm {
     began: std::time::Instant,
@@ -16,7 +27,7 @@ pub(super) struct Warm {
     step: Option<usize>,
     plan: Plan,
     /// The exercises that were gone through.
-    done: [bool; EXERCISES.len()],
+    done: [bool; ALL],
     /// How many of them were struck, and are over.
     struck: usize,
     over: usize,
@@ -206,7 +217,7 @@ impl App {
         let (low, high) = self.voice().unwrap_or(USUAL);
         let first = routine::first_note(low, high);
         // Time to read what comes, and longer the first time.
-        let plan = EXERCISES[i].plan(first, high, 4.0);
+        let plan = exercise(i).plan(first, high, 4.0);
         self.warm = Warm {
             done: self.warm.done,
             step: Some(i),
@@ -274,7 +285,7 @@ impl App {
                 return self.stop_warm();
             };
             self.warm.done[i] = true;
-            if i + 1 < EXERCISES.len() {
+            if i + 1 != EXERCISES.len() && i + 1 < ALL {
                 self.start_step(i + 1);
             } else {
                 self.stop_warm();
@@ -288,48 +299,54 @@ impl App {
         let now = self.warm.step;
         let mut go = None;
         let mut stop = false;
+        let done = self.warm.done;
+        let list = |ui: &mut egui::Ui, which: std::ops::Range<usize>| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            let mut go = None;
+            for i in which {
+                let e = exercise(i);
+                let on = now == Some(i);
+                let size = Vec2::new(ui.available_width(), 27.0);
+                let (r, resp) = ui.allocate_exact_size(size, egui::Sense::click());
+                let kind = egui::WidgetType::SelectableLabel;
+                resp.widget_info(|| egui::WidgetInfo::selected(kind, true, on, e.name));
+                widgets::row_back(ui, r, i, on, resp.hovered() || resp.has_focus());
+                let p = ui.painter();
+                let mid = r.left_center();
+                widgets::lamp(p, mid + Vec2::new(12.0, 0.0), done[i]);
+                let ink = if on { t.lit } else { t.text };
+                let font = egui::FontId::proportional(14.0);
+                let at = mid + Vec2::new(26.0, 0.0);
+                p.text(at, egui::Align2::LEFT_CENTER, e.name, font, ink);
+                let at = r.right_center() - Vec2::new(8.0, 0.0);
+                let font = egui::FontId::proportional(13.0);
+                p.text(at, egui::Align2::RIGHT_CENTER, e.sound, font, t.weak);
+                if resp.clicked() {
+                    go = Some(i);
+                }
+            }
+            go
+        };
         section(
             ui,
             "Routine, 6 minutes",
             |_| {},
             |ui| {
-                ui.spacing_mut().item_spacing.y = 2.0;
-                for (i, e) in EXERCISES.iter().enumerate() {
-                    let on = now == Some(i);
-                    let size = Vec2::new(ui.available_width(), 27.0);
-                    let (r, resp) = ui.allocate_exact_size(size, egui::Sense::click());
-                    let kind = egui::WidgetType::SelectableLabel;
-                    resp.widget_info(|| egui::WidgetInfo::selected(kind, true, on, e.name));
-                    widgets::row_back(ui, r, i, on, resp.hovered() || resp.has_focus());
-                    let p = ui.painter();
-                    let mid = r.left_center();
-                    widgets::lamp(p, mid + Vec2::new(12.0, 0.0), self.warm.done[i]);
-                    let ink = if on { t.lit } else { t.text };
-                    let font = egui::FontId::proportional(14.0);
-                    let at = mid + Vec2::new(26.0, 0.0);
-                    p.text(at, egui::Align2::LEFT_CENTER, e.name, font, ink);
-                    let at = r.right_center() - Vec2::new(8.0, 0.0);
-                    let font = egui::FontId::proportional(13.0);
-                    p.text(at, egui::Align2::RIGHT_CENTER, e.sound, font, t.weak);
-                    if resp.clicked() {
-                        go = Some(i);
-                    }
-                }
+                go = list(ui, 0..EXERCISES.len());
                 ui.add_space(8.0);
                 let size = Vec2::new(ui.available_width(), 40.0);
                 if now.is_some() {
                     let k = Key::new("Stop routine").fill(t.miss).text(16.0);
                     stop = ui.add(k.min_size(size)).clicked();
                 } else {
-                    let all = self.warm.done.iter().all(|d| *d);
-                    let next = self.warm.done.iter().position(|d| !d);
+                    let next = done[..EXERCISES.len()].iter().position(|d| !d);
                     let name = match next {
                         Some(i) if i > 0 => "Continue routine",
                         _ => "Start routine",
                     };
                     let k = Key::new(name).fill(t.you).text(16.0);
                     if ui.add(k.min_size(size)).clicked() {
-                        if all {
+                        if next.is_none() {
                             self.warm.done = Default::default();
                         }
                         go = Some(next.unwrap_or(0));
@@ -344,32 +361,37 @@ impl App {
         ui.add_space(6.0);
         section(
             ui,
+            "Do re mi",
+            |_| {},
+            |ui| go = list(ui, EXERCISES.len()..ALL).or(go),
+        );
+        ui.add_space(6.0);
+        section(
+            ui,
             "Read more",
             |_| {},
             |ui| {
-                egui::ScrollArea::vertical()
-                    .auto_shrink([false; 2])
-                    .show(ui, |ui| {
-                        ui.spacing_mut().item_spacing.y = 0.0;
-                        for (name, who, link) in LINKS {
-                            let size = Vec2::new(ui.available_width(), 40.0);
-                            let (r, resp) = ui.allocate_exact_size(size, egui::Sense::click());
-                            let kind = egui::WidgetType::Link;
-                            resp.widget_info(|| egui::WidgetInfo::labeled(kind, true, name));
-                            let near = resp.hovered() || resp.has_focus();
-                            widgets::row_back(ui, r, 0, false, near);
-                            let ink = if near { t.lit } else { t.text };
-                            let p = ui.painter().with_clip_rect(r);
-                            let left = egui::Align2::LEFT_CENTER;
-                            let at = r.left_top() + Vec2::new(8.0, 12.0);
-                            p.text(at, left, name, egui::FontId::proportional(14.0), ink);
-                            let at = r.left_top() + Vec2::new(8.0, 29.0);
-                            p.text(at, left, who, egui::FontId::proportional(11.5), t.weak);
-                            if resp.on_hover_text("Opens in the browser").clicked() {
-                                ui.ctx().open_url(egui::OpenUrl::new_tab(link));
-                            }
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    for (name, who, link) in LINKS {
+                        let size = Vec2::new(ui.available_width(), 40.0);
+                        let (r, resp) = ui.allocate_exact_size(size, egui::Sense::click());
+                        let kind = egui::WidgetType::Link;
+                        resp.widget_info(|| egui::WidgetInfo::labeled(kind, true, name));
+                        let near = resp.hovered() || resp.has_focus();
+                        widgets::row_back(ui, r, 0, false, near);
+                        let ink = if near { t.lit } else { t.text };
+                        let p = ui.painter().with_clip_rect(r);
+                        let left = egui::Align2::LEFT_CENTER;
+                        let at = r.left_top() + Vec2::new(8.0, 12.0);
+                        p.text(at, left, name, egui::FontId::proportional(14.0), ink);
+                        let at = r.left_top() + Vec2::new(8.0, 29.0);
+                        p.text(at, left, who, egui::FontId::proportional(11.5), t.weak);
+                        if resp.on_hover_text("Opens in the browser").clicked() {
+                            ui.ctx().open_url(egui::OpenUrl::new_tab(link));
                         }
-                    });
+                    }
+                });
             },
         );
         if stop {
@@ -386,19 +408,28 @@ impl App {
         let (r, _) = ui.allocate_exact_size(size, egui::Sense::hover());
         crate::hud::glass(ui.painter(), r);
         let Some(i) = self.warm.step else { return };
-        let e = &EXERCISES[i];
+        let e = exercise(i);
         let p = ui.painter().with_clip_rect(r);
         let left = egui::Align2::LEFT_CENTER;
         let at = r.left_center() + Vec2::new(20.0, 0.0);
-        let c = crate::hud::glow(&p, at, left, e.sound, 38.0, t.you);
-        let x = c.right() + 24.0;
+        let now = self.warm.began.elapsed().as_secs_f64();
+        let plan = &self.warm.plan;
+        // The note to sing now, by its name, or the one that comes.
+        let word = plan.words.iter().find(|w| w.end > now);
+        let sound = word.map_or(e.sound, |w| &w.text);
+        let c = crate::hud::glow(&p, at, left, sound, 38.0, t.you);
+        // Their names differ in width; what follows stays where it is.
+        let x = if word.is_some() {
+            r.left() + 116.0
+        } else {
+            c.right() + 24.0
+        };
         let up = Vec2::new(0.0, -13.0);
         let big = egui::FontId::proportional(20.0);
         let mid = egui::pos2(x, r.center().y);
         p.text(mid + up, left, e.name, big, t.lit);
         let small = egui::FontId::proportional(15.0);
         p.text(mid - up, left, e.tell, small, t.text);
-        let now = self.warm.began.elapsed().as_secs_f64();
         let first = self.warm.plan.strikes.first().map(|s| s.0);
         let first = first.or(self.warm.plan.breaths.first().map(|b| b.0));
         let breath = self
@@ -408,7 +439,8 @@ impl App {
             .iter()
             .find(|b| (b.0..b.1).contains(&now));
         let right = r.right() - 20.0;
-        if self.warm.over > 0 {
+        let listen = plan.listen.iter().find(|l| (l.0..l.1).contains(&now));
+        if self.warm.over > 0 && listen.is_none() {
             let big = egui::FontId::proportional(20.0);
             let small = egui::FontId::proportional(13.0);
             let n = format!("{} of {}", self.warm.hit, self.warm.over);
@@ -418,6 +450,10 @@ impl App {
             p.text(at, egui::Align2::RIGHT_CENTER, "Notes hit", small, t.weak);
         }
         let (word, left, of, color) = match (breath, first) {
+            _ if listen.is_some() => {
+                let l = listen.unwrap();
+                ("Listen", l.1 - now, l.1 - l.0, t.song)
+            }
             (Some(&(a, b, true)), _) => ("Breathe in", b - now, b - a, t.song),
             (Some(&(a, b, false)), _) => ("Hiss", b - now, b - a, t.you),
             (None, Some(f)) if now < f => ("Ready", f - now, 4.0, t.weak),
@@ -452,7 +488,11 @@ impl App {
                 left: 6,
                 ..Default::default()
             }))
-            .show_inside(ui, |ui| self.routine_panel(ui));
+            .show_inside(ui, |ui| {
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false; 2])
+                    .show(ui, |ui| self.routine_panel(ui))
+            });
         // With the range in two rows when there is no room for one.
         let narrow = if ui.available_width() < 620.0 {
             48.0
@@ -512,7 +552,7 @@ impl App {
                         notes: &self.warm.notes,
                         lead: &ends,
                         moves: &[],
-                        words: &[],
+                        words: &self.warm.plan.words,
                         trace: &self.warm.trace,
                         key: 0,
                         pos,

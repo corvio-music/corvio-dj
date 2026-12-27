@@ -2,6 +2,7 @@
 //! read meanwhile. Built from exercises published by voice clinics and music
 //! schools; the sources are in `docs/DESIGN.md`, section 10.
 
+use super::coach::WordTick;
 use super::take::Note;
 
 /// A pause, in place of a note.
@@ -14,6 +15,23 @@ enum Shape {
     Notes(&'static [(i32, f64)]),
     /// The same, but the voice slides there in that many beats.
     Slide(&'static [(i32, f64)]),
+    /// Phrases in semitones above do, a beat each and the last note two.
+    /// Each is heard first and then sung. With `false` only do is heard.
+    Echo(&'static [&'static [i32]], bool),
+}
+
+/// The name of a note so many semitones above do.
+pub fn solfa(step: i32) -> &'static str {
+    match step.rem_euclid(12) {
+        0 => "do",
+        2 => "re",
+        4 => "mi",
+        5 => "fa",
+        7 => "sol",
+        9 => "la",
+        11 => "ti",
+        _ => "",
+    }
 }
 
 pub struct Exercise {
@@ -144,6 +162,73 @@ pub const EXERCISES: [Exercise; 8] = [
     },
 ];
 
+/// Do re mi: the steps of a scale by their names.
+pub const SOLFEGE: [Exercise; 4] = [
+    Exercise {
+        name: "Do re mi fa sol",
+        sound: "do",
+        tell: "Listen, then sing it back",
+        beat: 0.7,
+        shape: Shape::Echo(
+            &[&[0, 2, 4], &[4, 2, 0], &[0, 2, 4, 5, 7], &[7, 5, 4, 2, 0]],
+            true,
+        ),
+        shifts: &[0, 2],
+    },
+    Exercise {
+        name: "Whole scale",
+        sound: "do",
+        tell: "Listen, then sing it back",
+        beat: 0.7,
+        shape: Shape::Echo(
+            &[
+                &[0, 2, 4, 5],
+                &[7, 9, 11, 12],
+                &[0, 2, 4, 5, 7, 9, 11, 12],
+                &[12, 11, 9, 7, 5, 4, 2, 0],
+            ],
+            true,
+        ),
+        shifts: &[0],
+    },
+    Exercise {
+        name: "Skips",
+        sound: "do",
+        tell: "Listen, then sing it back",
+        beat: 0.8,
+        shape: Shape::Echo(
+            &[
+                &[0, 4],
+                &[0, 7],
+                &[0, 4, 7],
+                &[0, 5],
+                &[0, 9],
+                &[7, 0],
+                &[0, 12],
+            ],
+            true,
+        ),
+        shifts: &[0, 2],
+    },
+    Exercise {
+        name: "Only do is given",
+        sound: "do",
+        tell: "Hear do, find the rest yourself",
+        beat: 0.8,
+        shape: Shape::Echo(
+            &[
+                &[0, 2, 4],
+                &[0, 4],
+                &[0, 7, 4, 0],
+                &[0, 5, 4],
+                &[0, 2, 7, 0],
+            ],
+            false,
+        ),
+        shifts: &[0, 2],
+    },
+];
+
 /// An exercise worked out for a voice, in seconds from its start.
 #[derive(Default)]
 pub struct Plan {
@@ -152,6 +237,9 @@ pub struct Plan {
     pub strikes: Vec<(f64, i32)>,
     /// Breathing: from, to, and whether it goes in.
     pub breaths: Vec<(f64, f64, bool)>,
+    /// The names of the notes to sing, and when to listen instead.
+    pub words: Vec<WordTick>,
+    pub listen: Vec<(f64, f64)>,
     pub end: f64,
 }
 
@@ -176,6 +264,10 @@ impl Exercise {
                     t += i + o;
                 }
                 p.end = t;
+                return p;
+            }
+            Shape::Echo(phrases, all) => {
+                self.echo(&mut p, phrases, *all, first, high, t);
                 return p;
             }
             Shape::Notes(n) | Shape::Slide(n) => *n,
@@ -231,6 +323,52 @@ impl Exercise {
         p.end = t;
         p
     }
+
+    fn echo(&self, p: &mut Plan, phrases: &[&[i32]], all: bool, first: i32, high: i32, mut t: f64) {
+        for shift in self.shifts {
+            let low = first + shift;
+            for phrase in phrases {
+                // What is too high for this voice is left out, but never the
+                // first phrase: its low notes are always there to sing.
+                let inside: Vec<i32> = phrase.iter().copied().filter(|s| low + s <= high).collect();
+                let begun = !p.notes.is_empty();
+                if inside.len() < phrase.len() && begun || inside.is_empty() {
+                    continue;
+                }
+                let from = t;
+                if all {
+                    for (k, s) in inside.iter().enumerate() {
+                        p.strikes.push((t + k as f64 * self.beat, low + s));
+                    }
+                    t += (inside.len() + 1) as f64 * self.beat;
+                } else {
+                    p.strikes.push((t, low));
+                    t += 2.0 * self.beat;
+                }
+                p.listen.push((from, t));
+                for (k, s) in inside.iter().enumerate() {
+                    let beats = if k + 1 == inside.len() { 2.0 } else { 1.0 };
+                    let end = t + beats * self.beat;
+                    p.notes.push(Note {
+                        start: t,
+                        end: end - 0.03,
+                        midi: low + s,
+                    });
+                    p.words.push(WordTick {
+                        start: t,
+                        end: end - 0.03,
+                        text: solfa(*s).into(),
+                        estimated: false,
+                        sure: 1.0,
+                        note: Some(low + s),
+                    });
+                    t = end;
+                }
+                t += self.beat;
+            }
+        }
+        p.end = t;
+    }
 }
 
 #[cfg(test)]
@@ -254,11 +392,42 @@ mod tests {
     }
 
     #[test]
+    fn do_re_mi_is_heard_and_then_sung() {
+        let p = SOLFEGE[0].plan(50, 74, 1.0);
+        let names: Vec<_> = p.words[..3].iter().map(|w| w.text.as_str()).collect();
+        assert_eq!(names, ["do", "re", "mi"]);
+        assert_eq!(p.words.len(), p.notes.len());
+        for (i, e) in SOLFEGE.iter().enumerate() {
+            let p = e.plan(50, 74, 1.0);
+            assert!(p.words.iter().all(|w| !w.text.is_empty()));
+            // Nothing sounds while you sing, and nothing is sung meanwhile.
+            for n in &p.notes {
+                assert!(
+                    p.listen.iter().all(|l| n.end <= l.0 || n.start >= l.1),
+                    "{i}"
+                );
+                assert!(
+                    p.strikes.iter().all(|s| s.0 < n.start || s.0 > n.end),
+                    "{i}"
+                );
+            }
+            let heard = p.strikes.len();
+            let all = p.notes.len();
+            assert!(if i < 3 {
+                heard == all
+            } else {
+                heard == p.listen.len()
+            });
+        }
+    }
+
+    #[test]
     fn a_small_voice_is_not_asked_for_more() {
         for (low, high) in [(50, 60), (45, 46), (60, 90)] {
             let first = first_note(low, high);
-            for e in &EXERCISES {
+            for e in EXERCISES.iter().chain(&SOLFEGE) {
                 let p = e.plan(first, high, 2.0);
+                assert!(!p.notes.is_empty() || !p.breaths.is_empty());
                 assert!(p.notes.iter().all(|n| n.midi <= high && n.midi >= low));
             }
         }

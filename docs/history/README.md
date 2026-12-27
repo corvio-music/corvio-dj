@@ -153,3 +153,9 @@ One page with an index and a search. A theme is shown with real parts of the app
 
 <a href="16-second-look-settings.webp"><img src="16-second-look-settings.webp" width="49%" alt="Settings and themes: settings"></a>
 <a href="16-second-look-dusk-settings.webp"><img src="16-second-look-dusk-settings.webp" width="49%" alt="Settings and themes: dusk-settings"></a>
+
+## Do re mi, 27 December
+
+Hear a phrase, then sing it back.
+
+<a href="16-second-look-solfege.webp"><img src="16-second-look-solfege.webp" width="49%" alt="Do re mi: solfege"></a>
