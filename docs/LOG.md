@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Where the processor time goes
+- **Why:** the check of a new build showed 1 to 4 cores while playing and 30 to 40% of one while paused. On 23 December it was 14% and 4%.
+- **Found:** the builds before and after the sharp keys use the same. The audio engine needs 0.5% of a core paused and 0.8% playing, measured alone. The busy thread belongs to the graphics driver (`atio6axx.dll`), and almost all its time is spent inside Windows. Corvio's own code took 2 to 7% in those samples.
+- **Not reliable yet:** a test program of mine had been stuck inside Windows since the morning and used a whole core; only a restart ends it. To measure again after that, in a real window too.
+- **Learned:** do not stop a build with a time limit. It broke the build files again, and `cargo clean -p corvio-core` repaired them.
+
 ### Tricky parts, slowly at first
 - **Why:** one tricky part was the hardest thing for 5 of 7 in the form, and slowing down and repeating is how they learn it.
 - **What:** Parts, in the Player beside the lyrics. Keep loop saves a loop with the song, named after its line of lyrics or "Part 1"; the name can be changed. It begins at 60%. Got it goes 10% faster up to 100%, Again 5% slower down to 50%, and both start the part over. The list shows the fastest speed that went well; a click goes on where it was left. No loop goes back to full speed. It works without lyrics and without a microphone.
