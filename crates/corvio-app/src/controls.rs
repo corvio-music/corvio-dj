@@ -3,6 +3,7 @@
 
 use egui::{Align2, Color32, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2, Widget};
 
+use crate::parts::{self, Part};
 use crate::theme::{on, shade, th};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -195,6 +196,21 @@ pub fn raised(ui: &Ui, rect: Rect, face: Color32, down: bool) -> f32 {
         p.rect_filled(top.translate(Vec2::new(0.0, sunk)), round, face);
         return sunk - lip * 0.5;
     }
+    if t.bevel && t.corner <= 4 {
+        let (part, by) = match down {
+            true => (Part::KeyDown, -0.30),
+            false => (Part::Key, 0.0),
+        };
+        let tint = parts::over(shade(face, by), crate::hud::KEY);
+        // It stands in a dark gap, and its upper edge catches the light.
+        p.rect_filled(rect.translate(Vec2::new(0.0, 1.0)), 4.0, t.edge);
+        let own = rect.shrink(1.0);
+        p.add(parts::plate(p, part, own, 7.0, 0.55, tint));
+        let rim = shade(face, if down { -0.45 } else { 0.22 });
+        let x = own.left() + 3.0..=own.right() - 3.0;
+        p.hline(x, own.top() + 0.5, Stroke::new(1.0, rim));
+        return if down { 1.0 } else { 0.0 };
+    }
     p.rect_filled(rect, t.corner, t.edge);
     let inner = rect.shrink(1.0);
     let face = if down { shade(face, -0.28) } else { face };
@@ -205,19 +221,6 @@ pub fn raised(ui: &Ui, rect: Rect, face: Color32, down: bool) -> f32 {
     }
     let inset = t.corner as f32 * 0.5;
     let x = inner.left() + inset..=inner.right() - inset;
-    if t.corner <= 4 {
-        // Light falls from above; a pressed key is lit the other way round.
-        let (top, bottom) = if down { (-0.12, 0.03) } else { (0.09, -0.10) };
-        let body = inner.shrink(1.0);
-        let mut m = egui::Mesh::default();
-        for (y, by) in [(body.top(), top), (body.bottom(), bottom)] {
-            m.colored_vertex(Pos2::new(body.left(), y), shade(face, by));
-            m.colored_vertex(Pos2::new(body.right(), y), shade(face, by));
-        }
-        m.add_triangle(0, 1, 2);
-        m.add_triangle(1, 2, 3);
-        p.add(m);
-    }
     let rim = if down { -0.45 } else { 0.24 };
     p.hline(x, inner.top() + 0.5, Stroke::new(1.0, shade(face, rim)));
     sunk

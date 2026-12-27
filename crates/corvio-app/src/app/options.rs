@@ -143,18 +143,11 @@ fn theme_card(
         p.galley(then, rest, t.text);
         // Play, a knob, a key that is on and one that is off.
         let y = panel.bottom() - 26.0;
-        let disc = |c: egui::Pos2, size: f32, face: Color32| {
-            p.circle_filled(c + vec2(0.0, 2.0), size, t.edge);
-            hud::dome(&p, c, size, theme::shade(face, -0.18));
-            hud::dome(&p, c, size * 0.86, face);
-        };
         let c = pos2(panel.left() + 28.0, y);
-        disc(c, 17.0, t.song);
+        hud::cap(&p, c, 38.0, t.song, false);
         crate::controls::symbol(ui, Icon::Pause, c, 12.0, theme::on(t.song));
         let c = pos2(panel.left() + 70.0, y);
-        disc(c, 14.0, t.key);
-        let to = Vec2::angled(-0.7);
-        p.line_segment([c + to * 4.0, c + to * 10.0], Stroke::new(2.0, t.lit));
+        hud::body(&p, c, 34.0, crate::parts::Part::Knob, 0.75, false);
         for (k, (name, lit)) in [("On", true), ("Off", false)].into_iter().enumerate() {
             let x = panel.right() - 88.0 + 42.0 * k as f32;
             let key = Rect::from_center_size(pos2(x + 18.0, y), vec2(38.0, 24.0));
@@ -275,7 +268,11 @@ fn open_licences() -> std::io::Result<()> {
         "\n\n",
         include_str!("../../../../docs/CREDITS.md"),
         "\n\n",
-        include_str!("../../assets/licences.txt"),
+        concat!(
+            include_str!("../../assets/licences.txt"),
+            "\n\nThe font of the lit display, DotGothic16\n\n",
+            include_str!("../../assets/dots-licence.txt")
+        ),
     );
     std::fs::write(&file, text)?;
     std::process::Command::new("explorer").arg(file).spawn()?;

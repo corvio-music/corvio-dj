@@ -9,9 +9,15 @@ use egui::{
 };
 
 use crate::controls::{symbol, Icon};
+use crate::parts::{self, Part};
 use crate::theme::{on, shade, th};
 
 const TAU: f32 = std::f32::consts::TAU;
+
+/// How bright the pictures are where nothing shines, 0 to 1.
+pub const KEY: f32 = 0.90;
+const CAP: f32 = 0.80;
+const SLAB: f32 = 0.83;
 
 fn flat(pos: Pos2, color: Color32) -> Vertex {
     Vertex {
@@ -72,43 +78,55 @@ pub fn glass(p: &Painter, r: Rect) {
     if t.simple {
         return;
     }
-    let sheen = inner.shrink(1.0).with_max_y(inner.center().y);
-    let c = t.text.gamma_multiply(0.045);
-    fade(p, sheen, c, Color32::TRANSPARENT);
-    let line = Stroke::new(1.0, t.weak.gamma_multiply(0.55));
-    let (a, len) = (inner.shrink(4.0), 9.0f32.min(inner.height() * 0.2));
-    for (at, x, y) in [
-        (a.left_top(), 1.0, 1.0),
-        (a.right_top(), -1.0, 1.0),
-        (a.left_bottom(), 1.0, -1.0),
-        (a.right_bottom(), -1.0, -1.0),
-    ] {
-        p.line_segment([at, at + vec2(x * len, 0.0)], line);
-        p.line_segment([at, at + vec2(0.0, y * len)], line);
+    // Light from above on the glass, and its frame.
+    let sheen = inner.with_max_y(inner.top() + inner.height() * 0.45);
+    fade(
+        p,
+        sheen,
+        t.text.gamma_multiply(0.05),
+        t.text.gamma_multiply(0.015),
+    );
+    p.add(parts::plate(p, Part::Glass, r, 7.0, 0.55, parts::metal()));
+}
+
+/// Letters of dots, as on a player from around 2000. Whole dots stay sharp
+/// only in steps of 16.
+pub fn dots(size: f32) -> FontId {
+    FontId::new(size, egui::FontFamily::Name("dots".into()))
+}
+
+/// Text in a lit display that is wider than its room wanders, by the clock
+/// of the song, so it rests when the song does.
+pub fn wander(p: &Painter, r: Rect, text: &str, font: FontId, ink: Color32, time: f64) {
+    let g = p.layout_no_wrap(text.into(), font.clone(), ink);
+    let p = p.with_clip_rect(r.expand2(vec2(0.0, 2.0)).intersect(p.clip_rect()));
+    let y = r.center().y - g.size().y * 0.5;
+    if g.size().x <= r.width() {
+        p.galley(pos2(r.left(), y), g, ink);
+        return;
+    }
+    let g = p.layout_no_wrap(format!("{text}  *  "), font, ink);
+    let step = (time * 30.0).round() as f32 % g.size().x;
+    for x in [0.0, g.size().x] {
+        p.galley(pos2(r.left() + x - step, y), g.clone(), ink);
     }
 }
 
-/// A plate of dark metal: lit along its upper edge, in shade below.
-pub fn slab(r: Rect, round: u8) -> Shape {
+/// A plate of brushed metal.
+pub fn slab(p: &Painter, r: Rect, round: u8) -> Shape {
     let t = th();
-    let round = round.min((r.height() * 0.5) as u8);
-    let face = |r: Rect, round: u8, c: Color32| Shape::rect_filled(r, round, c);
-    let x = r.shrink2(vec2(round as f32 * 0.8 + 1.0, 0.0)).x_range();
-    let line = |y: f32, by: f32| Shape::hline(x, y, Stroke::new(1.0, shade(t.panel, by)));
+    if t.simple {
+        let round = round.min((r.height() * 0.5) as u8);
+        return Shape::Vec(vec![
+            Shape::rect_filled(r.translate(vec2(0.0, 2.0)), round, t.edge),
+            Shape::rect_filled(r, round, t.over(shade(t.panel, 0.05))),
+        ]);
+    }
+    let low = r.translate(vec2(0.0, 3.0)).expand2(vec2(1.0, 0.0));
+    let tint = parts::over(shade(t.panel, 0.06), SLAB);
     Shape::Vec(vec![
-        face(
-            r.translate(vec2(0.0, 2.0)),
-            round,
-            t.edge.gamma_multiply(0.6),
-        ),
-        face(r, round, t.edge),
-        face(
-            r.shrink(1.0),
-            round.saturating_sub(1),
-            t.over(shade(t.panel, 0.05)),
-        ),
-        line(r.top() + 1.5, 0.22),
-        line(r.bottom() - 1.5, -0.30),
+        Shape::rect_filled(low, 5.0, t.edge.gamma_multiply(0.7)),
+        parts::plate(p, Part::Slab, r, 10.0, 0.5, tint),
     ])
 }
 
@@ -173,148 +191,72 @@ pub struct Dial<'a> {
 
 /// A knob in a ring of lamps. `size` is its width.
 pub fn knob(ui: &mut Ui, v: &mut f64, d: &Dial, size: f32) -> Response {
+    let r = dial(ui, v, d, size, 30.0, Part::Knob);
+    let t = th();
+    let below = pos2(r.rect.center().x, r.rect.top() + size + 2.0);
+    let (p, small) = (ui.painter(), FontId::proportional(11.0));
+    p.text(below, Align2::CENTER_TOP, d.name, small.clone(), t.weak);
+    let at = below + vec2(0.0, 14.0);
+    p.text(at, Align2::CENTER_TOP, d.shown, small, t.text);
+    r
+}
+
+/// The volume: larger, of bright metal, so a hand finds it on every screen.
+pub fn volume(ui: &mut Ui, v: &mut f64, d: &Dial, size: f32) -> Response {
+    dial(ui, v, d, size, 0.0, Part::Volume)
+}
+
+/// The knob itself, turned `far` from 0 to 1.
+pub fn body(p: &Painter, c: Pos2, side: f32, part: Part, far: f32, near: bool) {
+    for k in 1..=3 {
+        let c = c + vec2(0.0, side * (0.05 + 0.03 * k as f32));
+        p.circle_filled(c, side * 0.42, Color32::from_black_alpha(50));
+    }
+    let light = if near { 1.0 } else { 0.88 };
+    // The small ones are dark, so that their pointer stands out.
+    let light = if part == Part::Knob {
+        light * 0.78
+    } else {
+        light
+    };
+    let tint = parts::metal().gamma_multiply(light).to_opaque();
+    let at = Rect::from_center_size(c, Vec2::splat(side));
+    parts::turned_to(p, part, at, far, tint);
+}
+
+/// `below` is room for its name.
+fn dial(ui: &mut Ui, v: &mut f64, d: &Dial, size: f32, below: f32, part: Part) -> Response {
     let t = th();
     let sense = Sense::click_and_drag();
-    let (rect, mut r) = ui.allocate_exact_size(vec2(size, size + 30.0), sense);
+    let (rect, mut r) = ui.allocate_exact_size(vec2(size, size + below), sense);
     if ui.is_enabled() {
         turn(ui, &mut r, v, d.range, d.step, d.home);
     }
     r.widget_info(|| WidgetInfo::slider(ui.is_enabled(), *v, d.name));
     let p = ui.painter();
     let c = rect.center_top() + vec2(0.0, size * 0.5 + 1.0);
-    let part = |v: f64| ((v - d.range.0) / (d.range.1 - d.range.0)) as f32;
-    let angle = |f: f32| (0.375 + 0.75 * f) * TAU;
-    let (now, from) = (part(*v), part(d.from));
-    const LAMPS: usize = 21;
+    let far = |v: f64| ((v - d.range.0) / (d.range.1 - d.range.0)) as f32;
+    let (now, from) = (far(*v), far(d.from));
+    // The lamps lie on the panel around it, seen from the same low seat.
+    const LAMPS: usize = 19;
     for k in 0..LAMPS {
         let f = k as f32 / (LAMPS - 1) as f32;
         // There is always one lit, or it would look switched off.
-        let (a, b) = (now.min(from) - 0.026, now.max(from) + 0.026);
+        let (a, b) = (now.min(from) - 0.029, now.max(from) + 0.029);
         let lit = f >= a && f <= b;
-        let dir = Vec2::angled(angle(f));
-        let ink = if lit {
-            t.song
+        let at = Vec2::angled((0.375 + 0.75 * f) * TAU) * size * 0.47;
+        let at = c + vec2(at.x, at.y * 0.94 + size * 0.02);
+        let dot = (size * 0.021).max(1.0);
+        if lit {
+            p.circle_filled(at, dot * 2.4, t.song.gamma_multiply(0.16));
+            p.circle_filled(at, dot, t.song);
         } else {
-            t.weak.gamma_multiply(0.3)
-        };
-        let (a, b) = (size * 0.42, size * 0.49);
-        p.line_segment([c + dir * a, c + dir * b], Stroke::new(2.0, ink));
+            p.circle_filled(at, dot, t.weak.gamma_multiply(0.35));
+        }
     }
-    let round = size * 0.34;
-    p.circle_filled(
-        c + vec2(0.0, size * 0.045),
-        round,
-        t.edge.gamma_multiply(0.8),
-    );
-    let near = r.hovered() || r.dragged();
-    let face = shade(t.key, if near { 0.10 } else { 0.0 });
-    dome(p, c, round, shade(face, -0.12));
-    dome(p, c, round * 0.80, face);
-    let dir = Vec2::angled(angle(now));
-    let mark = Stroke::new(2.5, if near { t.song } else { t.lit });
-    p.line_segment([c + dir * round * 0.35, c + dir * round * 0.88], mark);
-    let below = pos2(c.x, rect.top() + size + 2.0);
-    let small = FontId::proportional(11.0);
-    p.text(below, Align2::CENTER_TOP, d.name, small.clone(), t.weak);
-    let at = below + vec2(0.0, 14.0);
-    p.text(at, Align2::CENTER_TOP, d.shown, small, t.text);
+    body(p, c, size * 0.84, part, now, r.hovered() || r.dragged());
     if r.has_focus() {
         p.circle_stroke(c, size * 0.5, Stroke::new(1.0, t.lit));
-    }
-    r
-}
-
-/// A ridged roller set into the panel, seen from the side, with a line of
-/// light beside it. It lies when it is wider than tall. Only the volume has
-/// one, so a hand finds it anywhere.
-pub fn roller(ui: &mut Ui, v: &mut f64, d: &Dial, size: Vec2) -> Response {
-    let t = th();
-    let (rect, mut r) = ui.allocate_exact_size(size, Sense::click_and_drag());
-    if ui.is_enabled() {
-        turn(ui, &mut r, v, d.range, d.step, d.home);
-    }
-    r.widget_info(|| WidgetInfo::slider(ui.is_enabled(), *v, d.name));
-    let lies = size.x > size.y;
-    if lies && (r.hovered() || r.dragged()) {
-        ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
-    }
-    let near = r.hovered() || r.dragged() || r.has_focus();
-    let p = ui.painter();
-    let part = ((*v - d.range.0) / (d.range.1 - d.range.0)) as f32;
-    // Along the roller from 0 to 1, and across it.
-    let at = |along: f32, across: f32| match lies {
-        true => pos2(
-            rect.left() + along * rect.width(),
-            rect.top() + across * rect.height(),
-        ),
-        false => pos2(
-            rect.left() + across * rect.width(),
-            rect.bottom() - along * rect.height(),
-        ),
-    };
-    let (from, to) = (at(0.0, 0.0), at(1.0, 0.74));
-    let slot = Rect::from_two_pos(from, to);
-    p.rect_filled(slot, 4.0, t.edge);
-    let round = slot.shrink(2.0);
-    const N: usize = 56;
-    // It turns as far as the hand moves it.
-    let phase = part * 5.2;
-    let mut m = Mesh::default();
-    let place = |a: f32, across: f32| {
-        let k = 0.5 + 0.5 * a.sin();
-        match lies {
-            true => pos2(
-                round.left() + k * round.width(),
-                round.top() + across * round.height(),
-            ),
-            false => pos2(
-                round.left() + across * round.width(),
-                round.bottom() - k * round.height(),
-            ),
-        }
-    };
-    for k in 0..N {
-        let quarter = std::f32::consts::FRAC_PI_2;
-        let a = |k: usize| (k as f32 / N as f32 * 2.0 - 1.0) * quarter;
-        let (a, b) = (a(k), a(k + 1));
-        let mid = (a + b) * 0.5;
-        let ridge = ((mid - phase) * 7.0).rem_euclid(1.0);
-        let light = 0.42 * mid.cos() - 0.40;
-        let by = match ridge {
-            x if x < 0.30 => light - 0.30,
-            x if x < 0.45 => light + 0.22,
-            _ => light,
-        };
-        let by = if near { by + 0.06 } else { by };
-        let c = shade(shade(t.key, 0.10), by.clamp(-0.9, 0.6));
-        let n = m.vertices.len() as u32;
-        let ends = [(a, 0.0), (b, 0.0), (a, 1.0), (b, 1.0)];
-        for (a, across) in ends {
-            m.vertices.push(flat(place(a, across), c));
-        }
-        m.add_triangle(n, n + 1, n + 2);
-        m.add_triangle(n + 1, n + 2, n + 3);
-    }
-    p.add(m);
-    // How far it is, as light in a groove, with a notch at its usual place.
-    let line = |a: f32, b: f32, wide: f32, c: Color32| {
-        p.line_segment([at(a, 0.89), at(b, 0.89)], Stroke::new(wide, c));
-    };
-    line(0.03, 0.97, 4.0, t.edge);
-    line(0.03, 0.97, 2.0, t.weak.gamma_multiply(0.35));
-    if part > 0.0 {
-        let c = if near { shade(t.song, 0.2) } else { t.song };
-        line(0.03, 0.03 + 0.94 * part, 2.5, c);
-    }
-    let home = 0.03 + 0.94 * ((d.home - d.range.0) / (d.range.1 - d.range.0)) as f32;
-    p.line_segment([at(home, 0.80), at(home, 0.98)], Stroke::new(1.0, t.weak));
-    if r.has_focus() {
-        p.rect_stroke(
-            rect,
-            3.0,
-            Stroke::new(1.0, t.lit),
-            egui::StrokeKind::Outside,
-        );
     }
     r
 }
@@ -354,14 +296,13 @@ pub fn fader(ui: &mut Ui, v: &mut f64, d: &Dial, size: Vec2) -> Response {
     let lit = Rect::from_x_y_ranges(slot.x_range(), y.min(rest)..=y.max(rest));
     p.rect_filled(lit, 0.0, t.song);
     let cap = Rect::from_center_size(pos2(x, y), vec2(rect.width().min(26.0) - 2.0, 15.0));
-    p.rect_filled(cap.expand(1.0).translate(vec2(0.0, 2.0)), 3.0, t.edge);
     let near = r.hovered() || r.dragged();
-    let face = shade(t.key, if near { 0.18 } else { 0.08 });
-    let (a, b) = cap.split_top_bottom_at_fraction(0.5);
-    fade(p, a, shade(face, 0.18), shade(face, -0.25));
-    fade(p, b, shade(face, 0.05), shade(face, -0.40));
-    let mark = if near { t.song } else { t.lit };
-    p.hline(cap.x_range(), y, Stroke::new(1.5, mark));
+    for k in 1..=3 {
+        let low = cap.translate(vec2(0.0, 1.5 * k as f32));
+        p.rect_filled(low, 3.0, Color32::from_black_alpha(60));
+    }
+    let light = Color32::from_gray(if near { 255 } else { 225 });
+    parts::draw(p, Part::Fader, cap.expand2(vec2(1.0, 0.8)), light);
     let small = FontId::proportional(11.0);
     let c = Align2::CENTER_CENTER;
     p.text(pos2(x, rect.top() + 6.0), c, d.shown, small.clone(), t.text);
@@ -441,7 +382,15 @@ pub fn rocker(ui: &mut Ui, on: &mut bool, name: &str) -> Response {
     p.rect_filled(rect.shrink(1.0), round, back);
     let grip = Rect::from_min_size(rect.min + vec2(2.0 + way * 24.0, 2.0), vec2(26.0, 20.0));
     let face = shade(t.key, if near { 0.30 } else { 0.18 });
-    p.rect_filled(grip, round.min(10), face);
+    match t.simple {
+        true => {
+            p.rect_filled(grip, round.min(10), face);
+        }
+        false => {
+            let tint = parts::over(face, KEY);
+            p.add(parts::plate(p, Part::Key, grip, 6.0, 0.6, tint));
+        }
+    }
     let lamp = if *on {
         t.you
     } else {
@@ -559,11 +508,23 @@ pub fn divider(ui: &mut Ui, tall: f32) {
     ui.painter().vline(r.center().x, y, Stroke::new(1.0, c));
 }
 
+/// The body of a round key: a cap of coloured metal in its ring.
+pub fn cap(p: &Painter, c: Pos2, size: f32, fill: Color32, down: bool) {
+    for k in 1..=3 {
+        let c = c + vec2(0.0, size * 0.025 * k as f32);
+        p.circle_filled(c, size * 0.47, Color32::from_black_alpha(45));
+    }
+    let all = Rect::from_center_size(c, Vec2::splat(size));
+    parts::draw(p, Part::Ring, all, parts::metal());
+    let part = if down { Part::CapDown } else { Part::Cap };
+    let face = shade(fill, if down { -0.2 } else { 0.0 });
+    parts::draw(p, part, all, parts::over(face, CAP));
+}
+
 /// A large round key with a symbol, for the one thing a screen is for.
 pub fn round_key(ui: &mut Ui, icon: Icon, name: &str, size: f32, fill: Color32) -> Response {
     let (rect, r) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
     r.widget_info(|| WidgetInfo::labeled(WidgetType::Button, ui.is_enabled(), name));
-    let t = th();
     let p = ui.painter();
     let c = rect.center();
     let down = r.is_pointer_button_down_on();
@@ -571,12 +532,8 @@ pub fn round_key(ui: &mut Ui, icon: Icon, name: &str, size: f32, fill: Color32) 
     if near {
         p.circle_filled(c, size * 0.5, fill.gamma_multiply(0.25));
     }
-    let round = size * 0.44;
-    p.circle_filled(c + vec2(0.0, 2.5), round, t.edge);
-    let c = c + vec2(0.0, if down { 1.5 } else { 0.0 });
-    let face = shade(fill, if down { -0.2 } else { 0.0 });
-    dome(p, c, round, shade(face, -0.18));
-    dome(p, c, round * 0.86, face);
+    cap(p, c, size, fill, down);
+    let c = c + vec2(0.0, if down { size * 0.02 } else { 0.0 });
     symbol(ui, icon, c, size * 0.32, on(fill));
     r.on_hover_text(name)
 }

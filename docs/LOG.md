@@ -4,6 +4,16 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Real parts, a pocket player, covers of different sizes
+- **Why:** the owner tried the copy. The knobs, the volume and the arm looked fake; text in the bar below sat badly; the label turned faster than the record; the dividers were flat; covers of different sizes were missed; Learn seemed gone.
+- **What:** 15 parts modelled and rendered in Blender (`tools/render_parts.py`), coloured by theme in `parts.rs`. The volume is a bright metal knob everywhere. The bar below is a lit display with dot letters (DotGothic16). Rows mix large covers with pairs of small ones; artists are cloth spines; the shelf is walnut.
+- **Why the record looked wrong:** only the label turned. The vinyl was a still picture, and the 60 dots on its rim passed at a rate that made them seem to stand. Marks on the vinyl now turn with the label, and the dots are gone.
+- **Why Learn seemed gone:** it remembered the last exercise, so after Recall it opened on the blanks. It now always opens on singing, and Recall is a key below.
+- **Added from the first form:** Build up. A loop or line starts at 60% and gets 5% faster each time round. The album of the song is listed below the queue.
+- **Wrong on the way:** colouring a picture brighter than white made amber turn yellow; now all three channels are changed by the same amount. Cream's bar was too dark to read; the metal was made paler.
+- **Checked:** 56 app tests, five of them new; pictures in Black, Dusk, Cream and Tokyo night. The program grew by about 2 MB.
+- **Not tested:** how it moves in a real window, high scaling, processor use with the new pictures.
+
 ### Crovious's voice is chosen
 - **Decided by the owner:** he sings smoothly, with a caw in between. Also wanted: deleting a profile.
 - **Next:** the owner tries the new copy first; the rest of Phase 6c comes after that.

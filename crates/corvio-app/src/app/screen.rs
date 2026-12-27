@@ -255,6 +255,8 @@ impl App {
                 self.stop_practice();
             }
             self.way = way;
+            // Singing comes first, whatever was left open.
+            self.set.recall = false;
             self.leave_take();
             self.set_checking(false);
             self.send(Command::Pause);
@@ -331,11 +333,10 @@ impl App {
                 if choose {
                     let (recall, tune) = mode;
                     for (name, on, to) in [
-                        ("Recall", recall, (true, tune)),
                         ("Tune", !recall && tune, (false, true)),
                         ("Timing", !recall && !tune, (false, false)),
                     ] {
-                        let k = Key::new(name).on(on).min_size(Vec2::new(72.0, 0.0));
+                        let k = Key::new(name).on(on).min_size(Vec2::new(84.0, 0.0));
                         if ui.add(k).clicked() {
                             mode = to;
                         }
@@ -947,9 +948,16 @@ impl App {
             if ui.add(Key::new("Loop at 50%").min_size(size)).clicked() {
                 self.slow_loop_line(i);
             }
+            self.build_up_key(ui, size);
             ui.add_space(10.0);
             ui.switch(&mut self.set.auto_next, "Auto-next")
                 .on_hover_text("A pass goes on to the next line");
+            ui.add_space(10.0);
+            let k = Key::new("Recall").min_size(size);
+            if ui.add(k).on_hover_text("Fill in hidden words").clicked() {
+                self.set.recall = true;
+                self.send(Command::Pause);
+            }
         });
         if !self.learn_extras || self.set.recall {
             return;

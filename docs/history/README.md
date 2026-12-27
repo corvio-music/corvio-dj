@@ -173,3 +173,15 @@ A round picture for each person, pinned songs and albums first on the shelf, and
 <a href="17-profiles-profile.webp"><img src="17-profiles-profile.webp" width="49%" alt="Profiles and pins: profile"></a>
 <a href="17-profiles-pins.webp"><img src="17-profiles-pins.webp" width="49%" alt="Profiles and pins: pins"></a>
 <a href="17-profiles-player.webp"><img src="17-profiles-player.webp" width="49%" alt="Profiles and pins: player"></a>
+
+## Real parts, 27 December, 27 December
+
+Knobs, keys, plates, the arm and the shelf are modelled in 3D and rendered with real light. Covers have different sizes again, and an artist is the back of a box of records. The bar below is a pocket player.
+
+<a href="18-real-parts-library.webp"><img src="18-real-parts-library.webp" width="49%" alt="Real parts, 27 December: library"></a>
+<a href="18-real-parts-player.webp"><img src="18-real-parts-player.webp" width="49%" alt="Real parts, 27 December: player"></a>
+<a href="18-real-parts-album.webp"><img src="18-real-parts-album.webp" width="49%" alt="Real parts, 27 December: album"></a>
+<a href="18-real-parts-learn.webp"><img src="18-real-parts-learn.webp" width="49%" alt="Real parts, 27 December: learn"></a>
+<a href="18-real-parts-karaoke.webp"><img src="18-real-parts-karaoke.webp" width="49%" alt="Real parts, 27 December: karaoke"></a>
+<a href="18-real-parts-dusk.webp"><img src="18-real-parts-dusk.webp" width="49%" alt="Real parts, 27 December: dusk"></a>
+<a href="18-real-parts-cream.webp"><img src="18-real-parts-cream.webp" width="49%" alt="Real parts, 27 December: cream"></a>

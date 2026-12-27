@@ -270,6 +270,8 @@ pub struct App {
     /// Nothing but the lyrics, over the whole screen.
     big_lyrics: bool,
     recall: recall::Recall,
+    /// The loop gets faster each time round: where the song was just now.
+    climb: Option<f64>,
     dub: dub::Dub,
     warm: warm::Warm,
     /// The part to sing in Karaoke, and whether it is hummed along.
@@ -608,6 +610,7 @@ impl App {
             listed_line: None,
             big_lyrics: false,
             recall: Default::default(),
+            climb: None,
             dub: Default::default(),
             warm: Default::default(),
             part: Default::default(),
@@ -1831,6 +1834,7 @@ impl App {
         self.update_song_map();
         self.tick_singing();
         self.tick_hum();
+        self.tick_climb();
         self.tick_dub();
         self.close_when_kept(ctx);
         self.closing_window(ctx);

@@ -20,8 +20,9 @@ if not os.path.exists(voice):
 
 # In this order, in one program: starting one can take half a minute.
 PARTS = {
-    "library": (f"music:{music};click:Library;wait:1.5;shot:{{t}}_wall;right:Red Clay;wait:.1;click:Pin;wait:.2;right:Tidal;wait:.1;click:Pin;wait:.3;shot:{{t}}_pins;click:Songs;wait:.5;shot:{{t}}_songs;"
+    "library": (f"music:{music};click:Library;wait:1.5;shot:{{t}}_wall;right:Red Clay;wait:.1;click:Pin;wait:.2;right:Signal;wait:.1;click:Pin;wait:.3;shot:{{t}}_pins;click:Songs;wait:.5;shot:{{t}}_songs;"
                 "click:Playlists;wait:.2;shot:{t}_playlists;") if music else "",
+    "album": f"music:{music};click:Covers;wait:.3;click:Signal;wait:.3;click:Play;wait:1.5;click:Player;wait:.5;shot:{{t}}_player_album;" if music else "",
     "start": "click:Library;wait:.3;shot:{t}_start;",
     "player": f"open:{demo};click:Player;wait:4;shot:{{t}}_player;size:1600,900;wait:.3;shot:{{t}}_player_large;size:1200,760;",
     "sing": f"open:{demo};click:Karaoke;wait:4;shot:{{t}}_karaoke;wait:.3;"

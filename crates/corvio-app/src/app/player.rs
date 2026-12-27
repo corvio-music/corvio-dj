@@ -84,7 +84,7 @@ impl App {
         let busy = self.practice.is_some() || self.singing.is_some();
         egui::TopBottomPanel::bottom("strip")
             .frame(egui::Frame::new().fill(t.back()))
-            .exact_height(66.0)
+            .exact_height(70.0)
             .show_separator_line(false)
             .show(ctx, |ui| {
                 if busy {
@@ -95,68 +95,97 @@ impl App {
     }
 
     fn strip_row(&mut self, ui: &mut egui::Ui) {
-        const KEYS: f32 = 56.0 + 2.0 * 44.0 + 2.0 * 6.0;
-        let t = th();
+        const KEYS: f32 = 60.0 + 2.0 * 47.0 + 2.0 * 7.0;
+        const DIAL: f32 = 64.0;
         let all = ui.max_rect();
         let mut plate = all.shrink2(Vec2::new(8.0, 0.0));
-        plate.min.y = all.bottom() - 52.0;
-        plate.max.y = all.bottom() - 8.0;
-        let round = if t.simple { 22 } else { 10 };
-        ui.painter().add(crate::hud::slab(plate, round));
+        plate.min.y = all.bottom() - 62.0;
+        plate.max.y = all.bottom() - 7.0;
+        let slab = crate::hud::slab(ui.painter(), plate, 22);
+        ui.painter().add(slab);
         let part = |r: egui::Rect| {
             let l = egui::Layout::left_to_right(Align::Center);
             egui::UiBuilder::new().max_rect(r).layout(l)
         };
-        let left = plate.left() + 18.0;
         let keys = egui::Rect::from_min_size(
-            egui::pos2(left, plate.center().y - 32.0),
-            Vec2::new(KEYS, 60.0),
+            egui::pos2(plate.left() + 16.0, plate.center().y - 32.0),
+            Vec2::new(KEYS, 62.0),
         );
-        self.transport(&mut ui.new_child(part(keys)), 56.0);
-        let end = egui::Rect::from_min_max(
-            egui::pos2(plate.right() - 134.0, plate.top()),
-            plate.right_bottom() - Vec2::new(16.0, 0.0),
+        self.transport(&mut ui.new_child(part(keys)), 60.0);
+        let end = egui::Rect::from_min_size(
+            egui::pos2(plate.right() - DIAL - 16.0, plate.center().y - DIAL * 0.5),
+            Vec2::splat(DIAL),
         );
-        self.volume_roller(&mut ui.new_child(part(end)), Vec2::new(118.0, 28.0));
-
+        self.volume_dial(&mut ui.new_child(part(end)), DIAL);
         let glass = egui::Rect::from_min_max(
-            egui::pos2(keys.right() + 14.0, plate.top() + 5.0),
+            egui::pos2(keys.right() + 16.0, plate.top() + 5.0),
             egui::pos2(end.left() - 14.0, plate.bottom() - 5.0),
         );
-        crate::hud::glass(ui.painter(), glass);
-        let inner = glass.shrink2(Vec2::new(10.0, 3.0));
+        self.lit_display(ui, glass);
+    }
+
+    /// The song in a lit display, as on a pocket player: time, a line of
+    /// dots with its name, and what kind of file it is.
+    fn lit_display(&mut self, ui: &mut egui::Ui, glass: egui::Rect) {
+        use crate::hud;
+        let t = th();
+        hud::glass(ui.painter(), glass);
+        // Every dot on a whole pixel.
+        let inner = glass.shrink2(Vec2::new(14.0, 6.0));
+        let inner = egui::Rect::from_min_max(inner.min.round(), inner.max.round());
         let pos = self.position_secs();
         let song = self.song.as_ref().unwrap();
         let duration = song.duration;
-        let wide = (inner.width() * 0.34).min(230.0);
-        let rect = inner.with_max_x(inner.left() + wide);
-        let r = ui.interact(rect, ui.id().with("name"), egui::Sense::click());
+        let r = ui.interact(glass, ui.id().with("name"), egui::Sense::click());
         r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Show song"));
-        let p = ui.painter().with_clip_rect(rect);
-        let ink = if r.hovered() { t.lit } else { t.text };
-        for (y, text, size, color) in [
-            (-1.0, &song.title, 13.5, ink),
-            (14.0, &song.artist, 11.5, t.weak),
-        ] {
-            let font = egui::FontId::proportional(size);
-            let mut job = egui::text::LayoutJob::simple_singleline(text.clone(), font, color);
-            job.wrap = egui::text::TextWrapping::truncate_at_width(wide - 8.0);
-            p.galley(rect.min + Vec2::new(0.0, y), p.layout_job(job), color);
-        }
+        let p = ui.painter().with_clip_rect(glass);
+        let (left, right) = (egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER);
+        let ink = t.song;
+        let dim = ink.gamma_multiply(0.62);
+        // Segments that are off can still be seen a little.
         let clock = widgets::fmt_clock(pos);
-        let right = egui::Align2::RIGHT_CENTER;
-        let at = inner.right_center();
-        let end = format!(" / {}", widgets::fmt_clock(duration));
-        let small = egui::FontId::proportional(11.5);
-        let end = ui.painter().text(at, right, end, small, t.weak);
-        let at = end.left_center();
-        crate::hud::glow(ui.painter(), at, right, &clock, 17.0, t.song);
+        let ghost: String = clock
+            .chars()
+            .map(|c| if c == ':' { ':' } else { '8' })
+            .collect();
+        let at = inner.left_center();
+        let big = hud::dots(32.0);
+        let faint = ink.gamma_multiply(0.07);
+        let time = p.text(at, left, ghost, big.clone(), faint);
+        p.text(at, left, &clock, big, ink);
+
+        let from = time.right() + 14.0;
+        let wide = ((inner.right() - from) * 0.55).max(120.0).round();
+        let name =
+            egui::Rect::from_min_size(egui::pos2(from, inner.top() - 1.0), Vec2::new(wide, 18.0));
+        let text = match song.artist.is_empty() {
+            true => song.title.clone(),
+            false => format!("{} - {}", song.artist, song.title),
+        };
+        let lit = if r.hovered() { t.lit } else { ink };
+        hud::wander(&p, name, &text, hud::dots(16.0), lit, pos);
+        // "FLAC  44.1 kHz  stereo  912 kbps  3:50", as far as there is room.
+        let small = egui::FontId::proportional(11.0);
+        let mut x = from;
+        let y = inner.bottom() - 6.0;
+        for word in song.format.split("   ").take(4) {
+            let g = p.layout_no_wrap(word.into(), small.clone(), dim);
+            if x + g.size().x > from + wide {
+                break;
+            }
+            let own = egui::pos2(x, y - g.size().y * 0.5);
+            x += g.size().x + 14.0;
+            p.galley(own, g, dim);
+        }
+        let end = widgets::fmt_clock(duration);
+        let end = p.text(inner.right_center(), right, end, hud::dots(16.0), dim);
         let marks = widgets::Marks {
             ab: self.ab,
             pads: &self.pads,
         };
-        let mut middle = inner.with_min_x(rect.right() + 6.0);
-        middle.max.x = end.left() - 58.0;
+        let middle = inner
+            .with_min_x(from + wide + 14.0)
+            .with_max_x(end.left() - 12.0);
         if middle.width() > 60.0 {
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(middle));
             let moved = widgets::waveform(
@@ -334,6 +363,46 @@ impl App {
         }
     }
 
+    /// This song in the library, and its album if there is more on it.
+    pub(super) fn album_now(&self) -> Option<(usize, &library::Album)> {
+        let now = *self.by_path.get(&self.song.as_ref()?.path)?;
+        let own = |a: &&library::Album| a.tracks.contains(&now) && a.tracks.len() > 1;
+        Some((now, self.shelf.albums.iter().find(own)?))
+    }
+
+    /// The songs of this album, below the queue.
+    pub(super) fn album_view(&mut self, ui: &mut egui::Ui) {
+        let Some((now, album)) = self.album_now() else {
+            return;
+        };
+        let (name, tracks) = (album.name.clone(), album.tracks.clone());
+        let full = ui.available_height();
+        let mut play = None;
+        section(
+            ui,
+            &name,
+            |_| {},
+            |ui| {
+                ui.set_height(full - if th().simple { 52.0 } else { 42.0 });
+                egui::ScrollArea::vertical()
+                    .id_salt("album")
+                    .auto_shrink([false; 2])
+                    .show_rows(ui, 22.0, tracks.len(), |ui, rows| {
+                        for k in rows {
+                            let t = &self.index.tracks[tracks[k]];
+                            let long = widgets::fmt_clock(t.duration);
+                            if wall::choice(ui, &t.title, &long, tracks[k] == now, None) {
+                                play = Some(k);
+                            }
+                        }
+                    });
+            },
+        );
+        if let Some(k) = play {
+            self.play_tracks(&tracks, k);
+        }
+    }
+
     pub(super) fn queue_view(&mut self, ui: &mut egui::Ui) {
         let full = ui.available_height();
         let len = self.playing.state().queue.list().len();
@@ -405,7 +474,7 @@ impl App {
                 ui.label(RichText::new(widgets::fmt_clock(duration)).weak());
             });
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                self.volume_roller(ui, Vec2::new(90.0, 24.0));
+                self.volume_dial(ui, 44.0);
             });
         });
     }

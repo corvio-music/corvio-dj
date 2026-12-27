@@ -13,6 +13,7 @@ mod look;
 mod mascot;
 #[cfg(windows)]
 mod one;
+mod parts;
 mod people;
 mod playing;
 mod practice;

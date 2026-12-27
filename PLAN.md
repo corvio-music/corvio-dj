@@ -181,6 +181,12 @@ Asked for on 26 December 2026 after using the deck.
 - [x] Theme choices that are pictures of the app, not drawings; nothing looks generated
 - [x] Settings: every section and control gone over
 - [ ] Try a few effects from [PixelFX](https://github.com/patch-gg/pixelfx) (MIT) in the scenes behind the notes: rain, falling leaves, fireflies. As picture strips; off in Black; keep only what does not look generated
+- [x] Knobs, keys, plates, arm and shelf rendered from 3D models in place of drawn shapes
+- [x] Front page: covers of different sizes again; an artist is the back of a box of records
+- [x] The bar below as a pocket player: dot letters, file type, time; a real volume knob
+- [x] The whole record turns, not only its label
+- [x] Learn opens on singing; Recall is a side exercise
+- [x] Build up: a loop or line gets faster each time round; the album beside the queue
 ### 6c.3 Crovious, a bandmate (design 3)
 - [x] With the front page: his shelf, a record he picks, and his nest with missed lines to practise
 - [ ] Best recordings in the nest too

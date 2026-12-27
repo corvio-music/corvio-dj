@@ -91,7 +91,8 @@ impl App {
                         ui.max_rect().center().y - 15.0..=ui.max_rect().center().y + 15.0,
                     );
                     let round = if t.simple { 15 } else { 8 };
-                    ui.painter().set(plate, hud::slab(own, round));
+                    let slab = hud::slab(ui.painter(), own, round);
+                    ui.painter().set(plate, slab);
                     match to {
                         Some((_, Some(way))) => self.go_way(way),
                         Some((tab, None)) => self.go_to(tab),
@@ -323,7 +324,7 @@ impl App {
                 tall: 34.0,
             };
             large |= named(hud::tab(&mut ui, &up), "Full window").clicked();
-            self.volume_roller(&mut ui, vec2(84.0, 24.0));
+            self.volume_dial(&mut ui, 38.0);
             ui.allocate_ui_with_layout(
                 vec2(108.0, 36.0),
                 egui::Layout::left_to_right(Align::Center),

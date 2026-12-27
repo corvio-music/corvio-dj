@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::hud;
+use crate::parts::{self, Part};
 use crate::theme::{on, shade};
 use egui::{pos2, vec2, Align2, FontId, Rect, Stroke};
 
@@ -147,41 +148,89 @@ pub(super) fn hue(h: f32) -> Color32 {
 
 const GAP: f32 = 12.0;
 /// A divider is this wide.
-const CARD: f32 = 30.0;
+const CARD: f32 = 38.0;
 /// Room for the name below a cover.
 const NAME: f32 = 38.0;
 /// How far the shelf's board is below the top of the page.
 const BOARD: f32 = 158.0;
 
-/// Rows of squares that end at both edges, `heads` being dividers. Rows
-/// differ in height, so that it does not look like a table.
+/// Rows that end at both edges, `heads` being dividers. A row has large
+/// covers and, between them, small ones two on top of each other; which are
+/// which changes from row to row, so that it does not look like a table.
 fn rows(heads: &[bool], width: f32) -> Vec<Rect> {
-    const TALL: [f32; 5] = [188.0, 136.0, 160.0, 124.0, 172.0];
+    /// Below the upper of two small ones: its name, and a gap.
+    const BETWEEN: f32 = NAME + 6.0;
+    const TALL: [f32; 3] = [236.0, 268.0, 220.0];
+    /// Large ones, by row and place; the rest stand in twos.
+    const LARGE: [[bool; 5]; 3] = [
+        [true, false, false, true, false],
+        [false, true, false, false, true],
+        [false, false, true, false, true],
+    ];
     let mut out = Vec::with_capacity(heads.len());
     let (mut y, mut from, mut row) = (0.0, 0, 0);
     while from < heads.len() {
-        let want = TALL[row % TALL.len()].min(width * 0.45);
-        let (mut to, mut covers, mut fixed) = (from, 0, -GAP);
-        while to < heads.len() && fixed + covers as f32 * want < width {
-            fixed += GAP;
-            match heads[to] {
-                true => fixed += CARD,
-                false => covers += 1,
+        let want = TALL[row % 3].min(width * 0.45);
+        // Columns: where each begins, and how many covers it has (0: a divider).
+        let mut columns: Vec<(usize, usize)> = Vec::new();
+        // A row this tall is `fixed` wide and `part` times its height.
+        let wide = |c: &[(usize, usize)]| {
+            let mut fixed = -GAP;
+            let mut part = 0.0;
+            for (_, n) in c {
+                fixed += GAP;
+                match n {
+                    0 => fixed += CARD,
+                    1 => part += 1.0,
+                    _ => {
+                        part += 0.5;
+                        fixed -= BETWEEN * 0.5;
+                    }
+                }
             }
-            to += 1;
+            (fixed, part)
+        };
+        let mut to = from;
+        let mut place = 0;
+        let mut full = false;
+        while to < heads.len() && !full {
+            let n = if heads[to] {
+                0
+            } else {
+                let two = heads.get(to + 1) == Some(&false);
+                let large = LARGE[row % 3][place % 5];
+                place += 1;
+                if two && !large {
+                    2
+                } else {
+                    1
+                }
+            };
+            columns.push((to, n));
+            to += n.max(1);
+            let (fixed, part) = wide(&columns);
+            full = fixed + part * want >= width;
         }
-        let full = fixed + covers as f32 * want >= width;
         // A divider belongs to what comes after it.
-        while to < heads.len() && to - from > 1 && heads[to - 1] {
+        while full && columns.len() > 1 && columns.last().is_some_and(|c| c.1 == 0) {
+            columns.pop();
             to -= 1;
-            fixed -= CARD + GAP;
         }
-        let fits = (width - fixed) / (covers as f32).max(1.0);
-        let tall = if full { fits.min(want * 1.3) } else { want };
+        let (fixed, part) = wide(&columns);
+        let fits = (width - fixed) / part.max(0.5);
+        let tall = if full { fits.min(want * 1.35) } else { want };
+        let small = (tall - BETWEEN) * 0.5;
         let mut x = 0.0;
-        for &head in &heads[from..to] {
-            let w = if head { CARD } else { tall };
-            out.push(Rect::from_min_size(pos2(x, y), vec2(w, tall)));
+        for (_, n) in columns {
+            let (w, high) = match n {
+                0 => (CARD, tall),
+                1 => (tall, tall),
+                _ => (small, small),
+            };
+            for k in 0..n.max(1) {
+                let at = pos2(x, y + k as f32 * (small + BETWEEN));
+                out.push(Rect::from_min_size(at, vec2(w, high)));
+            }
             x += w + GAP;
         }
         y += tall + NAME + 6.0;
@@ -245,7 +294,9 @@ impl App {
         let heads: Vec<bool> = list.iter().map(|l| matches!(l.0, What::Head(..))).collect();
         let places = rows(&heads, width);
         let w = &mut self.shelf.wall;
-        w.tall = places.last().map_or(0.0, |r| r.bottom() + NAME);
+        w.tall = places
+            .iter()
+            .fold(0.0, |a: f32, r| a.max(r.bottom() + NAME));
         let tiles = list.into_iter().zip(places);
         let tiles = tiles.map(|((what, color), at)| Tile { what, color, at });
         w.tiles = tiles.collect();
@@ -266,7 +317,7 @@ impl App {
             .auto_shrink([false; 2])
             .show(ui, |ui| {
                 if !narrowed {
-                    let size = vec2(width, BOARD + 58.0);
+                    let size = vec2(width, BOARD + 62.0);
                     let (r, _) = ui.allocate_exact_size(size, egui::Sense::hover());
                     if ui.is_rect_visible(r) {
                         // Its keys must not move what comes below.
@@ -469,12 +520,29 @@ impl App {
         let mut took = None;
         // A name under what stands on the board, as on a shop's shelf.
         let label = |x: f32, wide: f32, name: &str, sub: &str| {
-            let at = pos2(x, top + 14.0);
+            let at = pos2(x, top + 18.0);
             one_line(&p, at, wide, name, 12.5, t.text);
             one_line(&p, at + vec2(0.0, 15.0), wide, sub, 11.0, t.weak);
         };
-        let board = Rect::from_min_max(pos2(r.left(), top), pos2(r.right(), top + 8.0));
-        p.add(hud::slab(board, 2));
+        let board = Rect::from_min_max(pos2(r.left(), top), pos2(r.right(), top + 13.0));
+        if t.simple {
+            p.add(hud::slab(&p, board, 6));
+        } else {
+            let low = board.translate(vec2(0.0, 4.0));
+            p.rect_filled(
+                low.shrink2(vec2(3.0, 0.0)),
+                3.0,
+                Color32::from_black_alpha(110),
+            );
+            p.add(parts::plate(
+                &p,
+                Part::Board,
+                board,
+                6.0,
+                0.5,
+                Color32::WHITE,
+            ));
+        }
 
         // From the right.
         let mut x = r.right() - 6.0;
@@ -869,16 +937,38 @@ fn divider(
     }
     let near = leads && (resp.hovered() || resp.has_focus());
     let p = ui.painter();
-    let round = if t.simple { 8 } else { 2 };
-    p.rect_filled(r, round, if near { t.key } else { shade(t.panel, 0.04) });
-    let tab = Rect::from_min_size(r.min, vec2(r.width(), 4.0));
-    p.rect_filled(tab, 1.0, color);
-    let font = FontId::proportional(15.0);
-    let ink = if near { t.lit } else { t.text };
+    let ink = if t.simple {
+        p.rect_filled(r, 8, if near { t.key } else { shade(t.panel, 0.04) });
+        let tab = Rect::from_min_size(r.min, vec2(r.width(), 4.0));
+        p.rect_filled(tab, 1.0, color);
+        if near {
+            t.lit
+        } else {
+            t.text
+        }
+    } else {
+        // The back of a box of records, in cloth of the artist's colour.
+        for k in 1..=3 {
+            let low = r.translate(vec2(1.0, 1.0) * k as f32);
+            p.rect_filled(low, 2.0, Color32::from_black_alpha(55));
+        }
+        let cloth = shade(color, if near { -0.05 } else { -0.22 });
+        parts::spine(p, r, parts::over(cloth, 0.78));
+        // The name is printed on it in the paler colour of its bands.
+        shade(color, 0.78)
+    };
+    let font = FontId::proportional(16.0);
     let mut job = egui::text::LayoutJob::simple_singleline(name.into(), font, ink);
-    job.wrap = egui::text::TextWrapping::truncate_at_width(r.height() - 20.0);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(r.height() - 58.0);
     let g = p.layout_job(job);
-    let at = pos2(r.center().x - g.size().y * 0.5, r.bottom() - 8.0);
+    let at = pos2(r.center().x - g.size().y * 0.5, r.bottom() - 28.0);
+    if !t.simple {
+        // Pressed into the cloth.
+        let dark = Color32::from_black_alpha(130);
+        let low = egui::epaint::TextShape::new(at + vec2(-1.0, -1.0), g.clone(), dark);
+        let low = low.with_override_text_color(dark);
+        p.add(low.with_angle(-std::f32::consts::FRAC_PI_2));
+    }
     let text = egui::epaint::TextShape::new(at, g, ink);
     p.add(text.with_angle(-std::f32::consts::FRAC_PI_2));
     resp.clicked()
@@ -978,13 +1068,18 @@ mod tests {
                 assert!(r.right() <= width + 0.5, "{width}: {i} sticks out");
                 assert!(heads[i] || (r.width() - r.height()).abs() < 0.1);
                 let Some(next) = all.get(i + 1) else { continue };
-                if next.top() > r.top() {
+                if next.left() < r.left() {
                     assert!(!heads[i], "{width}: divider {i} ends a row");
                     assert!(r.right() > width * 0.75, "{width}: a gap after {i}");
-                } else {
-                    assert!(next.left() > r.right());
+                }
+                for later in &all[i + 1..all.len().min(i + 12)] {
+                    let named = r.with_max_y(r.bottom() + NAME);
+                    assert!(!later.intersects(named), "{width}: {i} is covered");
                 }
             }
+            let large = all.iter().filter(|r| r.height() > 170.0).count();
+            let small = all.len() - large;
+            assert!(width < 800.0 || large > 5 && small > 5);
         }
         assert!(rows(&[], 800.0).is_empty());
     }

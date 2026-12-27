@@ -208,7 +208,6 @@ impl Settings {
             ("run_up", Num(&mut self.run_up, 0.0, 10.0)),
             ("voice_delay", Num(&mut self.voice_delay, -0.5, 0.5)),
             ("tune", Yes(&mut self.tune)),
-            ("recall", Yes(&mut self.recall)),
             ("voice_low", Num(&mut self.voice_low, 0.0, 96.0)),
             ("voice_high", Num(&mut self.voice_high, 0.0, 96.0)),
             ("auto_next", Yes(&mut self.auto_next)),

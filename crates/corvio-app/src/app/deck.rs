@@ -4,6 +4,7 @@
 use super::panes::Pane;
 use super::*;
 use crate::hud::{self, Dial};
+use crate::parts::{self, Part};
 use crate::theme::shade;
 use crate::widgets::Move;
 use egui::{pos2, vec2, Align2, FontId, Rect, Sense, Stroke};
@@ -61,7 +62,12 @@ impl App {
             self.platter(&mut place(ui, plate, "platter"), plate);
             self.display(&mut place(ui, middle, "display"), middle, wide);
             if queue {
-                let r = top.with_min_x(middle.right() + gap);
+                let mut r = top.with_min_x(middle.right() + gap);
+                if self.album_now().is_some() {
+                    let low = r.with_min_y(r.top() + r.height() * 0.45 + gap);
+                    self.album_view(&mut place(ui, low, "album"));
+                    r.max.y = low.top() - gap;
+                }
                 self.queue_view(&mut place(ui, r, "queue"));
             }
             if wave > 0.0 {
@@ -148,15 +154,14 @@ impl App {
         let c = rect.center() + vec2(-rect.width() * 0.04, rect.height() * 0.02);
         let r = rect.width().min(rect.height()) * 0.44;
         let pos = self.position_secs();
-        let turned = (pos / 1.8).fract() as f32 * std::f32::consts::TAU;
-        p.circle_filled(c + vec2(0.0, 4.0), r + 5.0, t.edge.gamma_multiply(0.7));
-        p.circle_filled(c, r + 5.0, shade(t.key, -0.1));
-        // The dots on the rim of the plate, by which its speed is judged.
-        for k in 0..60 {
-            let d = Vec2::angled(turned + k as f32 / 60.0 * std::f32::consts::TAU);
-            p.circle_filled(c + d * (r + 1.8), 1.3, t.weak);
+        for k in 1..=4 {
+            let c = c + vec2(1.0, 2.0) * k as f32;
+            p.circle_filled(c, r + 7.0, Color32::from_black_alpha(48));
         }
-        let disc = Rect::from_center_size(c, Vec2::splat(r * 2.0 - 6.0));
+        p.circle_filled(c, r, t.edge);
+        let rim = Rect::from_center_size(c, Vec2::splat((r + 7.0) * 2.0 * 1.02));
+        parts::draw(&p, Part::Platter, rim, parts::metal());
+        let disc = Rect::from_center_size(c, Vec2::splat(r * 2.0 - 8.0));
         let song = self.song.as_ref().unwrap();
         let (duration, free) = (song.duration, self.practice.is_none());
         let show = crate::visual::Show {
@@ -201,21 +206,13 @@ impl App {
             self.seek_secs(f as f64 * duration);
         }
         let near = arm.hovered() || arm.dragged();
-        let metal = shade(t.weak, if near { 0.4 } else { 0.1 });
-        let dark = t.edge.gamma_multiply(0.55);
-        let along = (at - hinge).normalized();
-        let bend = hinge + along * long * 0.80;
-        let drop = vec2(3.0, 5.0);
-        p.line_segment([hinge + drop, at + drop], Stroke::new(5.0, dark));
-        p.circle_filled(hinge + vec2(0.0, 2.0), r * 0.13, t.edge);
-        p.circle_filled(hinge, r * 0.125, shade(t.key, 0.05));
-        p.circle_filled(hinge, r * 0.075, shade(t.key, 0.25));
-        let back = hinge - along * r * 0.17;
-        p.line_segment([back, hinge], Stroke::new(r * 0.075, shade(t.key, 0.15)));
-        p.line_segment([hinge, bend], Stroke::new(4.0, metal));
-        p.line_segment([bend, at], Stroke::new(8.0, shade(metal, -0.35)));
-        let tip = if near { t.lit } else { t.song };
-        p.circle_filled(at, 3.0, tip);
+        for k in 1..=3 {
+            let c = hinge + vec2(1.0, 2.0) * k as f32;
+            p.circle_filled(c, r * 0.185, Color32::from_black_alpha(50));
+        }
+        let foot = Rect::from_center_size(hinge, Vec2::splat(r * 0.38));
+        parts::draw(&p, Part::Base, foot, parts::metal());
+        parts::arm(&p, hinge, at, near);
     }
 
     /// Lit glass with the song, its time, its sound and its words.
@@ -442,25 +439,89 @@ impl App {
         }
     }
 
-    /// Make the loop half or twice as long, from where it begins.
+    /// Slowly to full speed, and the loop half or twice as long.
     fn loop_keys(&mut self, ui: &mut egui::Ui) {
-        let size = vec2(50.0, 40.0);
-        if ui.available_width() < 2.0 * size.x + 4.0 {
+        let size = vec2(46.0, 19.0);
+        if ui.available_width() < 58.0 + size.x + 4.0 {
             return;
         }
+        self.build_up_key(ui, vec2(58.0, 40.0));
         let ends = self.ab[0].zip(self.ab[1]);
         let last = self.song.as_ref().map_or(0.0, |s| s.duration);
-        for (name, by, tip) in [
-            ("Half", 0.5, "A loop half as long"),
-            ("Double", 2.0, "A loop twice as long"),
-        ] {
-            // Shorter than this it is a buzz.
-            let to = ends.map(|(a, b)| a + (b - a) * by);
-            let to = to.filter(|b| *b <= last && ends.is_some_and(|(a, _)| b - a >= 0.05));
-            let key = Key::new(name).text(12.0).min_size(size);
-            let r = ui.add_enabled(to.is_some(), key);
-            if r.on_hover_text(tip).clicked() {
-                self.set_ab(1, to);
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.spacing_mut().interact_size.y = size.y;
+            ui.spacing_mut().button_padding.x = 2.0;
+            for (name, by, tip) in [
+                ("Half", 0.5, "A loop half as long"),
+                ("Double", 2.0, "A loop twice as long"),
+            ] {
+                // Shorter than this it is a buzz.
+                let to = ends.map(|(a, b)| a + (b - a) * by);
+                let to = to.filter(|b| *b <= last && ends.is_some_and(|(a, _)| b - a >= 0.05));
+                let key = Key::new(name).text(11.0).min_size(size);
+                let r = ui.add_enabled(to.is_some(), key);
+                if r.on_hover_text(tip).clicked() {
+                    self.set_ab(1, to);
+                }
+            }
+        });
+    }
+
+    /// What is being repeated: from A to B, or the line.
+    fn looped(&self) -> Option<(f64, f64)> {
+        match self.ab {
+            [Some(a), Some(b)] if !self.loop_line => Some((a, b)),
+            _ if self.loop_line => self.selected.and_then(|i| self.lyrics.span(i)),
+            _ => None,
+        }
+    }
+
+    /// Slowly at first, and a little faster each time round.
+    pub(super) fn build_up_key(&mut self, ui: &mut egui::Ui, size: Vec2) {
+        let on = self.climb.is_some();
+        let key = Key::new("Build up").on(on).text(11.5).min_size(size);
+        // Without a loop it takes the line.
+        let line = self
+            .selected
+            .or_else(|| self.lyrics.line_at(self.position_secs()));
+        let line = line.or(Some(0)).filter(|i| self.lyrics.span(*i).is_some());
+        let can = self.looped().is_some() || line.is_some();
+        let r = ui.add_enabled(can, key);
+        let r = r.on_hover_text("The loop, or this line, gets 5% faster each time, up to 100%");
+        if r.on_disabled_hover_text("Set a loop first").clicked() {
+            self.climb = (!on).then(|| self.position_secs());
+            if !on && self.speed > 0.95 {
+                self.change_speed(0.6);
+            }
+            if let (false, None, Some(i)) = (on, self.looped(), line) {
+                self.select_line(i, false);
+                self.loop_line = true;
+                self.play_line(i);
+                self.climb = self.lyrics.span(i).map(|s| s.0);
+            }
+        }
+    }
+
+    /// Notices when the loop begins again.
+    pub(super) fn tick_climb(&mut self) {
+        let Some(last) = self.climb else { return };
+        let Some((a, b)) = self.looped() else {
+            self.climb = None;
+            return;
+        };
+        if self.practice.is_some() || self.singing.is_some() {
+            self.climb = None;
+            return;
+        }
+        let now = self.position_secs();
+        self.climb = Some(now);
+        // Going back by hand is not a time round.
+        let edge = ((b - a) * 0.4).min(1.0);
+        if self.is_playing() && last > b - edge && now < a + edge {
+            self.change_speed(self.speed + 0.05);
+            if self.speed >= 1.0 {
+                self.climb = None;
             }
         }
     }
@@ -676,13 +737,11 @@ impl App {
         self.volume_knob(ui, size);
     }
 
-    /// The volume where the knobs are: the roller stands, with its name below.
+    /// The volume where the knobs are, with its name below.
     fn volume_knob(&mut self, ui: &mut egui::Ui, size: f32) {
         let (rect, _) = ui.allocate_exact_size(vec2(size, size + 30.0), Sense::hover());
-        let tall = vec2((size * 0.56).round(), size - 4.0);
-        let at = Rect::from_center_size(rect.center_top() + vec2(0.0, size * 0.5), tall);
-        let mut own = ui.new_child(egui::UiBuilder::new().max_rect(at));
-        self.volume_roller(&mut own, tall);
+        let at = Rect::from_min_size(rect.min, Vec2::splat(size));
+        self.volume_dial(&mut ui.new_child(egui::UiBuilder::new().max_rect(at)), size);
         let p = ui.painter();
         let small = FontId::proportional(11.0);
         let below = pos2(rect.center().x, rect.top() + size + 2.0);
@@ -692,7 +751,7 @@ impl App {
         p.text(below + vec2(0.0, 14.0), c, shown, small, th().text);
     }
 
-    pub(super) fn volume_roller(&mut self, ui: &mut egui::Ui, size: Vec2) {
+    pub(super) fn volume_dial(&mut self, ui: &mut egui::Ui, size: f32) {
         let mut v = self.set.volume * 100.0;
         let shown = format!("Volume {v:.0}%");
         let d = Dial {
@@ -703,21 +762,19 @@ impl App {
             step: 5.0,
             home: 100.0,
         };
-        let r = hud::roller(ui, &mut v, &d, size);
+        let r = hud::volume(ui, &mut v, &d, size);
         if r.changed() {
             self.set.volume = v / 100.0;
             self.send(Command::SetVolume(self.set.volume as f32));
         }
-        if size.x > size.y {
-            r.on_hover_text(shown);
-        }
+        r.on_hover_text(shown);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::look::Look;
-    use corvio_core::audio::engine::VocalMode;
+    use corvio_core::audio::engine::{Command, VocalMode};
     use std::path::PathBuf;
 
     #[test]
@@ -762,5 +819,53 @@ mod tests {
         look.run("click:Double;wait:0.1;click:Double;wait:0.1;click:Double;wait:0.1;click:Double;wait:0.1");
         // The song ends before a loop of 32 seconds would.
         assert_eq!(look.app.state().app().ab, [Some(4.0), Some(20.0)]);
+    }
+
+    #[test]
+    fn a_line_in_learn_builds_up_by_itself() {
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let demo = demo.join("Corvio Demo - Line by Line.wav");
+        let mut look = Look::new();
+        look.run(&format!("open:{};click:Learn;wait:0.2", demo.display()));
+        look.run("click:Recall;wait:0.1;click:Player;wait:0.1;click:Karaoke;click:Learn;wait:0.1");
+        look.run("click:Slowly line by line;wait:0.1;click:Build up;wait:0.1");
+        let state = look.app.state();
+        let app = state.app();
+        assert!(!app.set.recall, "Learn begins with singing");
+        assert!(app.loop_line && app.climb.is_some());
+        assert_eq!((app.selected, app.speed), (Some(1), 0.6));
+    }
+
+    #[test]
+    fn a_loop_gets_faster_each_time_round() {
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let demo = demo.join("Corvio Demo - Line by Line.wav");
+        let mut look = Look::new();
+        look.run(&format!("open:{};click:Player;wait:0.2", demo.display()));
+        {
+            let state = look.app.state();
+            let mut app = state.app();
+            app.set_ab(0, Some(4.0));
+            app.set_ab(1, Some(5.0));
+        }
+        look.run("wait:0.1;click:Build up;wait:0.1");
+        assert_eq!(look.app.state().app().speed, 0.6);
+        let pass = |from: f64, to: f64| {
+            let state = look.app.state();
+            let mut app = state.app();
+            app.climb = Some(from);
+            app.seek_secs(to);
+            app.send(Command::Play);
+            app.tick_climb();
+            app.speed
+        };
+        assert_eq!(pass(4.5, 4.1), 0.6, "moved by hand");
+        assert_eq!(pass(4.95, 4.05), 0.65);
+        for _ in 0..7 {
+            pass(4.95, 4.05);
+        }
+        let state = look.app.state();
+        let app = state.app();
+        assert!(app.speed == 1.0 && app.climb.is_none());
     }
 }

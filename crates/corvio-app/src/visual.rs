@@ -21,6 +21,8 @@ pub struct Visual {
     top: [f32; BARS],
     /// The record's grooves, and the song and colours they were cut for.
     disc: Option<((usize, usize, Color32, Color32), TextureHandle)>,
+    /// Hairlines, dust and prints of fingers, by which it is seen to turn.
+    wear: Option<TextureHandle>,
 }
 
 pub enum Hand {
@@ -197,6 +199,73 @@ fn cut(sound: &AudioBuffer, black: Color32, light: Color32) -> egui::ColorImage 
     }
 }
 
+/// Marks on the vinyl, in white. They turn with it and catch the light.
+fn wear() -> egui::ColorImage {
+    const SIDE: usize = 640;
+    let mut a = vec![0.0f32; SIDE * SIDE];
+    // Always the same marks: a small generator with a fixed start.
+    let mut seed = 7u32;
+    let mut some = || {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (seed >> 8) as f32 / 16_777_216.0
+    };
+    let half = SIDE as f32 * 0.5;
+    let mut dab = |x: f32, y: f32, by: f32| {
+        let (fx, fy) = (x.floor(), y.floor());
+        for (dx, dy) in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)] {
+            let part = (1.0 - (x - fx - dx).abs()) * (1.0 - (y - fy - dy).abs());
+            let (i, j) = ((fx + dx) as usize, (fy + dy) as usize);
+            if i < SIDE && j < SIDE {
+                a[j * SIDE + i] = a[j * SIDE + i].max(by * part);
+            }
+        }
+    };
+    let on = |d: f32| (LABEL + 0.05..0.97).contains(&d);
+    for k in 0..24 {
+        // Hairlines lie nearly along the grooves; some cross them.
+        let (mut d, mut turn) = (0.47 + 0.48 * some(), some() * std::f32::consts::TAU);
+        let long = 0.08 + 0.5 * some();
+        let out = (some() - 0.5) * if k % 5 == 0 { 0.9 } else { 0.05 };
+        let by = 0.05 + 0.13 * some();
+        let steps = (long * half) as usize;
+        for i in 0..steps {
+            let f = i as f32 / steps as f32;
+            if on(d) {
+                let at = Vec2::angled(turn) * d * half;
+                dab(half + at.x, half + at.y, by * (f * (1.0 - f) * 4.0).sqrt());
+            }
+            turn += 1.0 / (half * d);
+            d += out / half;
+        }
+    }
+    for _ in 0..70 {
+        let d = 0.47 + 0.48 * some();
+        let at = Vec2::angled(some() * std::f32::consts::TAU) * d * half;
+        dab(half + at.x, half + at.y, 0.12 + 0.3 * some());
+    }
+    // No record is quite flat: one side is a little brighter than the other.
+    let mut px = Vec::with_capacity(SIDE * SIDE);
+    for (i, mark) in a.into_iter().enumerate() {
+        let (x, y) = (
+            (i % SIDE) as f32 + 0.5 - half,
+            (i / SIDE) as f32 + 0.5 - half,
+        );
+        let at = Vec2::new(x, y) / half;
+        let d = at.length();
+        let slope = match on(d) {
+            true => 0.055 * (0.5 + 0.5 * at.x / d).powi(3) + 0.03 * (0.5 - 0.5 * at.y / d).powi(8),
+            false => 0.0,
+        };
+        px.push(Color32::from_white_alpha(
+            ((mark + slope).min(1.0) * 255.0) as u8,
+        ));
+    }
+    egui::ColorImage {
+        size: [SIDE, SIDE],
+        pixels: px,
+    }
+}
+
 fn mixed(a: Color32, b: Color32, f: f32) -> Color32 {
     let m = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * f).round() as u8;
     Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
@@ -222,10 +291,17 @@ impl Visual {
             let all = Rect::from_center_size(c, Vec2::splat(2.0 * r));
             p.image(disc.id(), all, whole, Color32::WHITE);
         }
-
-        // The label: the cover cut round, or plain paper with the title. It
-        // is all that can be seen to turn.
+        // The light stays; the marks on the vinyl and the label turn as one.
         let angle = (s.pos / TURN).fract() as f32 * std::f32::consts::TAU;
+        let wear = self.wear.get_or_insert_with(|| {
+            let how = egui::TextureOptions::LINEAR;
+            p.ctx().load_texture("wear", wear(), how)
+        });
+        let middle = Vec2::splat(0.5);
+        let ink = light.gamma_multiply(0.75);
+        crate::parts::swung(p, wear.id(), Vec2::splat(2.0 * r), (c, middle), angle, ink);
+
+        // The label: the cover cut round, or plain paper with the title.
         let turn = egui::emath::Rot2::from_angle(angle);
         let label = r * LABEL;
         p.circle_filled(c, label + 1.5, shade(black, -0.4));
