@@ -4,6 +4,15 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Dub game, in the menu
+- **Why:** the owner asked for dubbing as a small game, reached from the menu alone and not from the bar at the top.
+- **How it goes:** up to four lines in a row, without a long break between them, and for each a word from elsewhere in the song that has to be in yours. The clock of 90 s starts with the first letter. A lamp for each syllable shows whether a line is too short or too long. Then you sing it over the backing, get points and hear it.
+- **Points for a line:** 40 for as many syllables as the song has, 20 for the given word, 40 for the tune. What a song cannot offer, such as a tune that was not found, is left out of the sum. An empty line is worth nothing. The best result for each song is kept.
+- **What is kept:** nothing by itself. Save writes a WAV; Keep words adds the lines to Dub in Words, but only where nothing is written yet. The recording is not one of the voices in Karaoke.
+- **Failed on the way:** each row began at the text field of the one before, so three rows of lamps were covered. The first version had a name in the top bar; it was taken out.
+- **Checked:** a made-up singer on the demo song from writing to hearing it, pictures, and tests for the choice of lines, the points and a whole round.
+- **Not tested:** a real microphone, real songs, languages other than English. Syllables are guessed from the spelling; they can be corrected in Words, Dub.
+
 ### The loop test waits for the engine
 - **Why:** the test that a loop gets faster each time round failed twice while the computer was busy with other builds. It asked before the engine's own thread had begun to play. The app was right.
 - **Checked:** 62 app tests, twice.

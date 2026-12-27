@@ -65,6 +65,8 @@ pub(super) struct Singing {
     /// Scores of the lines sung so far, and how many lines are over.
     pub(super) scores: Vec<LineScore>,
     pub(super) over: usize,
+    /// For the game: not one of the voices.
+    pub(super) game: bool,
     /// Singing part of the finished take again: the line, and the song time
     /// to replace.
     pub(super) retake: Option<Retake>,
@@ -73,7 +75,7 @@ pub(super) struct Singing {
 impl Singing {
     /// Recording until it is stopped, not one line again.
     pub(super) fn open_end(&self) -> bool {
-        !self.add && self.retake.as_ref().is_none_or(|r| r.to.is_none())
+        !self.add && !self.game && self.retake.as_ref().is_none_or(|r| r.to.is_none())
     }
 }
 
@@ -215,6 +217,7 @@ impl App {
             ..Default::default()
         };
         self.voices = Default::default();
+        self.round = Default::default();
         self.hearing_take = false;
     }
 
@@ -392,6 +395,7 @@ impl App {
         match (&self.singing, self.voices.pace()) {
             (Some(s), _) => (s.speed, s.key),
             // The mix has the speed in it already.
+            _ if self.round.hearing => (1.0, self.round.key()),
             (None, Some((_, key))) if self.hearing_take => (1.0, key),
             _ => (self.speed, self.pitch),
         }
@@ -451,7 +455,7 @@ impl App {
     }
 
     /// Record from `start` to `end`. False if there is nothing to do it with.
-    fn record(&mut self, start: f64, end: f64, speed: f64, key: i32) -> bool {
+    pub(super) fn record(&mut self, start: f64, end: f64, speed: f64, key: i32) -> bool {
         if self.playing.opening() {
             self.status = "Another song is being opened".into();
             return false;
@@ -498,6 +502,7 @@ impl App {
             heard: false,
             scores: Vec::new(),
             over: 0,
+            game: false,
             retake: None,
         });
         true
@@ -665,16 +670,21 @@ impl App {
             self.discard(cut);
             return;
         }
+        let take = Take {
+            voice: Arc::new(s.rec),
+            voice_sr: sr,
+            start: s.start,
+            end,
+            speed: s.speed,
+            key: s.key,
+            shift,
+        };
+        if s.game {
+            self.discard(cut);
+            return self.round_sung(take);
+        }
         let new = Finished {
-            take: Take {
-                voice: Arc::new(s.rec),
-                voice_sr: sr,
-                start: s.start,
-                end,
-                speed: s.speed,
-                key: s.key,
-                shift,
-            },
+            take,
             trace: s.trace,
             lines: Vec::new(),
             moves: Vec::new(),
@@ -738,6 +748,10 @@ impl App {
         let Some(mix) = self.voices.mix.as_ref().map(|m| m.track.clone()) else {
             return;
         };
+        self.hear_mix(mix, from);
+    }
+
+    pub(super) fn hear_mix(&mut self, mix: SharedTrack, from: f64) {
         if !self.hearing_take {
             self.hearing_take = true;
             self.hummed = None;
@@ -761,6 +775,7 @@ impl App {
         if !std::mem::take(&mut self.hearing_take) {
             return;
         }
+        self.round.hearing = false;
         let track = self.song.as_ref().map(|s| s.track.clone());
         if let (Some(e), Some(t)) = (&mut self.engine, track) {
             e.load(t);
@@ -811,8 +826,16 @@ impl App {
 
     /// Song time and speed of the recording being played back, if any.
     pub(super) fn take_clock(&self) -> Option<(f64, f64)> {
-        let mix = self.voices.mix.as_ref().filter(|_| self.hearing_take)?;
+        let mix = self.heard_mix()?;
         Some((mix.start, mix.speed))
+    }
+
+    /// The recording being played back.
+    pub(super) fn heard_mix(&self) -> Option<&voices::Mix> {
+        match self.round.hearing {
+            true => self.round.mix.as_ref(),
+            false => self.voices.mix.as_ref().filter(|_| self.hearing_take),
+        }
     }
 
     /// What Space and the big button do.

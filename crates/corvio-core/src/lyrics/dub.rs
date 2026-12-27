@@ -133,10 +133,116 @@ pub fn srt<'a>(lines: impl Iterator<Item = (f64, f64, &'a str)>) -> String {
         .collect()
 }
 
+/// How many lines a round of the game has, at most.
+const ROUND: usize = 4;
+
+/// Lines for a round: a few in a row with no long break between them. `turn`
+/// picks others each time.
+pub fn round(sung: &[Option<(f64, f64)>], turn: usize) -> Vec<usize> {
+    const BREAK: f64 = 8.0;
+    let from = |first: usize| {
+        let mut got: Vec<usize> = Vec::new();
+        for (i, s) in sung.iter().enumerate().skip(first) {
+            let Some((a, _)) = *s else { continue };
+            let before = got.last().and_then(|&k| sung[k]);
+            if got.len() == ROUND || before.is_some_and(|b| a - b.1 > BREAK) {
+                break;
+            }
+            got.push(i);
+        }
+        got
+    };
+    let starts = (0..sung.len()).filter(|&i| sung[i].is_some());
+    let mut all: Vec<_> = starts.map(from).collect();
+    let most = all.iter().map(Vec::len).max().unwrap_or(0);
+    all.retain(|r| r.len() == most);
+    let n = all.len().max(1);
+    all.into_iter().nth(turn % n).unwrap_or_default()
+}
+
+/// A word from elsewhere in the song that has to be in the new `line`.
+pub fn given(
+    song: &[&str],
+    line: &str,
+    lang: Language,
+    own: &Counts,
+    turn: usize,
+) -> Option<String> {
+    let room = count(line, lang, own) / 2;
+    let mut all: Vec<String> = Vec::new();
+    for w in song.iter().flat_map(|l| l.split_whitespace()) {
+        let w = bare(w);
+        // The shortest words are in every line anyway.
+        let long = w.len() > 3 && own.of(&w, lang) <= room;
+        if long && !uses(line, &w) && !all.contains(&w) {
+            all.push(w);
+        }
+    }
+    let n = all.len().max(1);
+    all.into_iter().nth(turn % n)
+}
+
+pub fn uses(line: &str, word: &str) -> bool {
+    line.split_whitespace().any(|w| bare(w) == bare(word))
+}
+
+/// What a line is worth, from 0 to 100: its syllables, the given word and the
+/// tune. What could not be asked for does not count.
+pub fn points(have: usize, want: usize, used: Option<bool>, tune: Option<f32>) -> f32 {
+    if have == 0 || want == 0 {
+        return 0.0;
+    }
+    let off = have.abs_diff(want) as f32 / want as f32;
+    let parts = [
+        (40.0, Some((1.0 - 2.0 * off).max(0.0))),
+        (20.0, used.map(|u| u as u8 as f32)),
+        (40.0, tune.map(|t| t / 100.0)),
+    ];
+    let asked = parts.iter().filter_map(|p| Some((p.0, p.1?)));
+    let (got, all) = asked.fold((0.0, 0.0), |s, p| (s.0 + p.0 * p.1, s.1 + p.0));
+    100.0 * got / all
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use Language::English;
+
+    #[test]
+    fn a_round_is_lines_in_a_row_with_words_that_fit() {
+        // Line 2 has no words, and a solo comes before line 5.
+        let mut sung: Vec<_> = (0..9)
+            .map(|i| i as f64 * 5.0)
+            .map(|a| Some((a, a + 4.0)))
+            .collect();
+        sung[2] = None;
+        assert_eq!(round(&sung, 0), [0, 1, 3, 4]);
+        for s in &mut sung[5..] {
+            *s = s.map(|s| (s.0 + 30.0, s.1 + 30.0));
+        }
+        assert_eq!(round(&sung, 1), [5, 6, 7, 8]);
+        assert_eq!(round(&sung, 2), [0, 1, 3, 4], "round again");
+        assert!(round(&[None], 3).is_empty() && round(&[], 0).is_empty());
+
+        let no = Counts::default();
+        let song = ["Sing it back to me", "Every word you learn"];
+        let word = |turn| given(&song, song[1], English, &no, turn).unwrap();
+        assert_eq!(
+            (word(0), word(1), word(2)),
+            ("sing".into(), "back".into(), "sing".into())
+        );
+        assert!(uses("Bring it BACK, now", "back") && !uses("backing", "back"));
+        assert_eq!(given(&song[..1], song[0], English, &no, 0), None);
+    }
+
+    #[test]
+    fn points_ask_only_for_what_there_was() {
+        assert_eq!(points(5, 5, Some(true), Some(100.0)), 100.0);
+        assert_eq!(points(5, 5, None, None), 100.0);
+        assert_eq!(points(5, 5, Some(false), Some(50.0)), 60.0);
+        assert_eq!(points(0, 5, Some(true), Some(100.0)), 0.0);
+        assert!(points(6, 5, None, None) > points(8, 5, None, None));
+    }
 
     fn tick(text: &str, start: f64, end: f64) -> WordTick {
         WordTick {

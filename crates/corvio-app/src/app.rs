@@ -51,6 +51,7 @@ mod options;
 pub mod panes;
 mod player;
 mod recall;
+mod round;
 mod screen;
 mod shell;
 mod sing;
@@ -129,6 +130,7 @@ enum Tab {
     Player,
     Practice,
     Words,
+    Round,
     Library,
     Settings,
 }
@@ -286,6 +288,7 @@ pub struct App {
     climb: Option<f64>,
     trainer: trainer::Trainer,
     dub: dub::Dub,
+    round: round::Round,
     warm: warm::Warm,
     synth: synth::Synth,
     /// The part to sing in Karaoke, and whether it is hummed along.
@@ -647,6 +650,7 @@ impl App {
             climb: None,
             trainer: Default::default(),
             dub: Default::default(),
+            round: Default::default(),
             warm: Default::default(),
             synth: Default::default(),
             part: Default::default(),
@@ -1270,8 +1274,8 @@ impl App {
         if self.is_playing() {
             self.send(Command::Pause);
         } else {
-            let end = match &self.voices.mix {
-                Some(m) if self.hearing_take => m.end,
+            let end = match self.heard_mix() {
+                Some(m) => m.end,
                 _ => self.song.as_ref().map_or(0.0, |s| s.duration),
             };
             // A single line or word may have been played; go on past it.
@@ -1733,6 +1737,8 @@ impl App {
                 return self.hear_recall()
             }
             Act::Play if self.tab == Tab::Practice => return self.main_action(),
+            Act::Play if self.singing.is_some() => return self.stop_singing(),
+            Act::Record if self.tab == Tab::Round => return self.sing_round(),
             Act::Play => return self.toggle_play(),
             Act::Record if self.tab == Tab::Practice && self.way == Way::Along => {
                 return self.record_here()
@@ -1883,6 +1889,7 @@ impl App {
         self.update_lane();
         self.tick_practice();
         self.leave_known();
+        self.tick_round();
         self.handle_keys(ctx);
         self.tick_trail();
         let back = |i: &egui::InputState| {
@@ -1894,7 +1901,7 @@ impl App {
         }
         self.apply_look(ctx);
         // The song may only change by itself while someone just listens.
-        let busy = self.tab == Tab::Practice
+        let busy = matches!(self.tab, Tab::Practice | Tab::Round)
             || self.practice.is_some()
             || self.singing.is_some()
             || self.hearing_take
@@ -1928,7 +1935,7 @@ impl App {
         self.paint_picture(ctx);
         self.top_bar(ctx);
         self.sync_strip(ctx);
-        if self.song.is_some() && !matches!(self.tab, Tab::Player | Tab::Practice) {
+        if self.song.is_some() && !matches!(self.tab, Tab::Player | Tab::Practice | Tab::Round) {
             self.strip(ctx);
         }
         match self.tab {
@@ -1938,6 +1945,7 @@ impl App {
                     .show(ctx, |ui| self.warm_screen(ui));
             }
             Tab::Player => self.deck_screen(ctx),
+            Tab::Round => self.round_screen(ctx),
             Tab::Practice => {
                 self.sing_screen(ctx);
             }
@@ -2019,7 +2027,10 @@ impl App {
             || self.map.busy()
             || self.lyrics_rx.is_some()
             || self.scan_rx.is_some();
-        let song_shown = matches!(self.tab, Tab::Player | Tab::Practice | Tab::Words);
+        let song_shown = matches!(
+            self.tab,
+            Tab::Player | Tab::Practice | Tab::Words | Tab::Round
+        );
         let looking = ctx.input(|i| i.focused);
         let falling =
             self.tab == Tab::Practice && self.set.visual == "Bars" && self.visual.settling();
@@ -2055,6 +2066,10 @@ impl App {
         if ui.button("Synth").clicked() {
             ui.close_menu();
             self.pop_out(panes::Pane::Synth);
+        }
+        if ui.button("Dub game").clicked() {
+            ui.close_menu();
+            self.go_to(Tab::Round);
         }
         if ui.button("Load dictionary...").clicked() {
             ui.close_menu();

@@ -80,7 +80,7 @@ impl App {
     }
 
     /// What you wrote for a line that is sung.
-    fn own_line(&self, i: usize) -> Option<&str> {
+    pub(super) fn own_line(&self, i: usize) -> Option<&str> {
         let sung = self.lyrics.lines.get(i).is_some_and(|l| has_words(&l.text));
         let own = self.dub.lines.get(i).filter(|_| sung)?;
         (!own.trim().is_empty()).then_some(own)
@@ -118,6 +118,34 @@ impl App {
         sing::words_of(self.shown_words(), counts, i, i)
             .iter()
             .collect()
+    }
+
+    /// The words of a round, for lines that have none of yours yet.
+    pub(super) fn keep_lines(&mut self, new: &[(usize, String)]) {
+        if !self.can_keep_lines(new) {
+            return;
+        }
+        for (i, text) in new {
+            if self.dub.lines.len() <= *i {
+                self.dub.lines.resize(i + 1, String::new());
+            }
+            self.dub.lines[*i] = text.clone();
+        }
+        self.dub.edits += 1;
+        self.dub.unsaved = Some(std::time::Instant::now());
+        self.save_dub();
+    }
+
+    pub(super) fn can_keep_lines(&self, new: &[(usize, String)]) -> bool {
+        let free = |i: usize| self.dub.lines.get(i).is_none_or(|l| l.trim().is_empty());
+        !self.dub.unread && new.iter().all(|n| free(n.0))
+    }
+
+    /// The corrected syllables, for the language of this song.
+    pub(super) fn syllable_counts(&mut self) -> (sounds::Language, dub::Counts) {
+        let lang = self.language();
+        self.read_counts(lang);
+        (lang, self.dub.counts.clone())
     }
 
     fn language(&self) -> sounds::Language {

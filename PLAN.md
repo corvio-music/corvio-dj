@@ -194,6 +194,9 @@ Asked for on 26 December 2026 after using the deck.
 ### 6c.4 People
 - [x] Profiles on this computer: round pictures, own settings, pinned albums and songs, own progress; nothing is sent anywhere
 - [x] Delete a profile, after asking; never the one in use
+### 6c.5 Dub game
+- [x] A few lines, a word to use in each and 90 seconds: write, sing, get points, hear it. Opened from the menu only
+- [ ] After the owner has played it: whether time, points and given words are right
 
 ## Phase 7: Learn your part, play together ([docs/BAND.md](docs/BAND.md), design 8, R9)
 

@@ -290,7 +290,7 @@ impl App {
         let (at, playing) = (self.position_secs(), self.is_playing());
         let track = mix.track.clone();
         self.voices.mix = Some(mix);
-        if self.hearing_take {
+        if self.hearing_take && !self.round.hearing {
             if let Some(e) = &mut self.engine {
                 e.load(track);
             }

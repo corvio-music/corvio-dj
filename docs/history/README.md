@@ -246,3 +246,11 @@ Names like film titles, the library as a carousel or in even rows, and the Playe
 <a href="24-looks-carousel.webp"><img src="24-looks-carousel.webp" width="49%" alt="Looks to choose from: carousel"></a>
 <a href="24-looks-scroll.webp"><img src="24-looks-scroll.webp" width="49%" alt="Looks to choose from: scroll"></a>
 <a href="24-looks-cover.webp"><img src="24-looks-cover.webp" width="49%" alt="Looks to choose from: cover"></a>
+
+## Dub game, 27 December
+
+A small game in the menu: your own words to a few lines of the song, sung and counted.
+
+<a href="25-dub-write.webp"><img src="25-dub-write.webp" width="49%" alt="Dub game: write"></a>
+<a href="25-dub-sing.webp"><img src="25-dub-sing.webp" width="49%" alt="Dub game: sing"></a>
+<a href="25-dub-points.webp"><img src="25-dub-points.webp" width="49%" alt="Dub game: points"></a>
