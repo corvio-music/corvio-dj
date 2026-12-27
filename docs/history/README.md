@@ -146,3 +146,10 @@ Calmer rows and a shelf with a nest, a record with real grooves, words pushed in
 <a href="16-second-look-dusk-library.webp"><img src="16-second-look-dusk-library.webp" width="49%" alt="A second look: dusk-library"></a>
 <a href="16-second-look-sync.webp"><img src="16-second-look-sync.webp" width="49%" alt="A second look: sync"></a>
 <a href="16-second-look-recall.webp"><img src="16-second-look-recall.webp" width="49%" alt="A second look: recall"></a>
+
+## Settings and themes, 27 December
+
+One page with an index and a search. A theme is shown with real parts of the app.
+
+<a href="16-second-look-settings.webp"><img src="16-second-look-settings.webp" width="49%" alt="Settings and themes: settings"></a>
+<a href="16-second-look-dusk-settings.webp"><img src="16-second-look-dusk-settings.webp" width="49%" alt="Settings and themes: dusk-settings"></a>

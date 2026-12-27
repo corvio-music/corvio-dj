@@ -283,7 +283,12 @@ pub struct App {
     set: Settings,
     /// The settings as they are in the database.
     saved: Settings,
-    settings_page: usize,
+    /// The part of Settings to go to, the one that shows, what is searched
+    /// for, and whether the theme is being edited.
+    settings_go: Option<&'static str>,
+    settings_here: &'static str,
+    settings_find: String,
+    theme_edit: bool,
     /// The shortcut keys, and the setting they were read from.
     keys: (String, Keys),
     /// Waiting for a new key for this.
@@ -588,7 +593,10 @@ impl App {
             last_score: None,
             set: Settings::default(),
             saved: Settings::default(),
-            settings_page: 0,
+            settings_go: None,
+            settings_here: options::PARTS[0],
+            settings_find: String::new(),
+            theme_edit: false,
             keys: Default::default(),
             new_key: None,
             devices: Names::default(),
@@ -1965,7 +1973,7 @@ impl App {
         }
         if ui.button("Send feedback...").clicked() {
             ui.close_menu();
-            self.settings_page = options::FEEDBACK_PAGE;
+            self.settings_go = Some("About");
             self.go_to(Tab::Settings);
         }
     }

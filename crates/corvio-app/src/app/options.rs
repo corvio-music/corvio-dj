@@ -1,37 +1,56 @@
-//! The Settings screen: pages on the left, one setting per row on the right.
+//! The Settings screen: everything on one page, with an index and a search
+//! field at the left.
 
 use super::*;
 use crate::keys::ACTS;
 use crate::scene::{self, Scene};
 use crate::theme::{self, Theme};
-use crate::{fonts, settings::Settings};
+use crate::{fonts, hud, settings::Settings};
 
-/// Where the page on sending feedback is in `PAGES`.
-pub(super) const FEEDBACK_PAGE: usize = 10;
 const SOURCE: &str = "https://github.com/pranavshantagiri/corvio";
 
-const PAGES: [&str; 11] = [
-    "Theme", "Text", "Start", "Sound", "Playback", "Singing", "Lyrics", "Library", "Keys",
-    "System", "Feedback",
+pub(super) const PARTS: [&str; 10] = [
+    "Look", "Text", "Sound", "Playing", "Singing", "Lyrics", "Library", "Keys", "System", "About",
 ];
 
-fn grid(id: &str) -> egui::Grid {
-    egui::Grid::new(id)
-        .num_columns(2)
-        .spacing([24.0, 8.0])
-        .min_col_width(170.0)
+/// Where the controls begin, from the left of a row.
+const NAMES: f32 = 210.0;
+
+thread_local! {
+    /// What is searched for, in small letters. Rows that do not have it in
+    /// their name are left out.
+    static FIND: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
 }
 
-/// A row: name, then the control.
+fn fits(name: &str) -> bool {
+    FIND.with_borrow(|f| f.is_empty() || name.to_lowercase().contains(f.as_str()))
+}
+
+/// Nothing is searched for, so what is not a row shows as well.
+fn whole() -> bool {
+    FIND.with_borrow(String::is_empty)
+}
+
+/// A row: name, then the control, with a thin line below.
 fn row(ui: &mut egui::Ui, name: &str, add: impl FnOnce(&mut egui::Ui)) {
-    ui.label(RichText::new(name).weak());
-    ui.horizontal(add);
-    ui.end_row();
+    if !fits(name) {
+        return;
+    }
+    let r = ui.horizontal(|ui| {
+        ui.set_min_size(Vec2::new(ui.available_width(), 34.0));
+        let from = ui.max_rect().left();
+        ui.label(name);
+        ui.add_space(from + NAMES - ui.cursor().left());
+        add(ui);
+    });
+    let r = r.response.rect;
+    let line = egui::Stroke::new(1.0, th().weak.gamma_multiply(0.16));
+    ui.painter().hline(r.x_range(), r.bottom() + 1.0, line);
 }
 
 fn yes(ui: &mut egui::Ui, name: &str, v: &mut bool) {
     row(ui, name, |ui| {
-        crate::hud::rocker(ui, v, name);
+        hud::rocker(ui, v, name);
     });
 }
 
@@ -67,7 +86,7 @@ fn num(
 ) {
     row(ui, name, |ui| {
         let shown = format!("{v:.0}{unit}");
-        let d = crate::hud::Dial {
+        let d = hud::Dial {
             name,
             shown: &shown,
             range: (*range.start(), *range.end()),
@@ -75,94 +94,127 @@ fn num(
             home: *range.start(),
             from: *range.start(),
         };
-        crate::hud::bar(ui, v, &d, Vec2::new(240.0, 22.0));
+        hud::bar(ui, v, &d, Vec2::new(240.0, 22.0));
         ui.label(&shown);
     });
 }
 
-/// A theme as a small picture of itself. True when it is chosen.
-fn theme_card(ui: &mut egui::Ui, name: &str, t: &Theme, on: bool) -> bool {
-    use egui::{pos2, vec2, Rect};
-    let (r, resp) = ui.allocate_exact_size(vec2(158.0, 112.0), egui::Sense::click());
+/// A theme, shown by parts of Corvio wearing it. True when it is chosen.
+fn theme_card(
+    ui: &mut egui::Ui,
+    name: &str,
+    t: Theme,
+    back: Option<&egui::TextureHandle>,
+    on: bool,
+) -> bool {
+    use egui::{pos2, vec2, Align2, FontId, Rect, Stroke};
+    let (r, resp) = ui.allocate_exact_size(vec2(214.0, 158.0), egui::Sense::click());
     let kind = egui::WidgetType::Button;
     resp.widget_info(|| egui::WidgetInfo::selected(kind, true, on, name));
-    let p = ui.painter();
-    let round = t.corner.min(10);
-    p.rect_filled(r, round, t.case);
-    let part = |x: f32, y: f32, w: f32, h: f32| Rect::from_min_size(r.min + vec2(x, y), vec2(w, h));
-    p.rect_filled(part(8.0, 8.0, 142.0, 74.0), round, t.panel);
-    p.rect_filled(part(14.0, 14.0, 86.0, 40.0), round.min(6), t.well);
-    // A line of notes with a voice over it, a knob and three keys.
-    for (x, y, w) in [(20.0, 40.0, 16.0), (40.0, 32.0, 20.0), (64.0, 24.0, 28.0)] {
-        p.rect_filled(part(x, y, w, 5.0), 2.0, t.song);
-    }
-    let voice = [
-        (22.0, 45.0),
-        (38.0, 43.0),
-        (46.0, 36.0),
-        (62.0, 34.0),
-        (72.0, 28.0),
-    ];
-    let voice = voice.map(|(x, y)| r.min + vec2(x, y)).to_vec();
-    p.line(voice, egui::Stroke::new(2.0, t.you));
-    p.circle_filled(r.min + vec2(125.0, 34.0), 15.0, t.key);
-    let (a, b) = (r.min + vec2(128.0, 30.0), r.min + vec2(135.0, 23.0));
-    p.line_segment([a, b], egui::Stroke::new(2.0, t.lit));
-    for (k, c) in [t.song, t.key, t.key].into_iter().enumerate() {
-        p.rect_filled(
-            part(14.0 + 30.0 * k as f32, 61.0, 26.0, 14.0),
-            round.min(5),
-            c,
-        );
-    }
-    let at = pos2(r.left() + 10.0, r.bottom() - 15.0);
-    let font = egui::FontId::proportional(14.0);
-    p.text(at, egui::Align2::LEFT_CENTER, name, font, t.text);
-    let (line, c) = match (on, resp.hovered() || resp.has_focus()) {
-        (true, _) => (2.5, th().song),
-        (_, true) => (1.5, th().lit),
-        _ => (1.0, th().edge),
+    let near = resp.hovered() || resp.has_focus();
+    let face = r.with_max_y(r.bottom() - 26.0);
+    let ui = &*ui;
+    let p = ui.painter().with_clip_rect(face);
+    theme::wearing(t, || {
+        p.rect_filled(face, 0.0, t.case);
+        if let Some(b) = back {
+            let b_size = b.size_vec2();
+            let scale = (face.width() / b_size.x).max(face.height() / b_size.y);
+            let half = face.size() / (b_size * scale) * 0.5;
+            let mid = pos2(0.5, 0.5);
+            let uv = Rect::from_min_max(mid - half, mid + half);
+            p.image(b.id(), face, uv, Color32::WHITE);
+        }
+        let panel = face.shrink(10.0);
+        let edge = if t.simple { 0.0 } else { 1.0 };
+        p.rect_filled(panel.expand(edge), t.corner, t.edge);
+        p.rect_filled(panel, t.corner, t.over(t.panel));
+        // A line being sung.
+        let well = panel.shrink(8.0).with_max_y(panel.top() + 50.0);
+        p.rect_filled(well, t.corner.min(10), t.well);
+        let font = FontId::proportional(17.0);
+        let sung = p.layout_no_wrap("Slowly ".into(), font.clone(), t.song);
+        let rest = p.layout_no_wrap("line by line".into(), font, t.text);
+        let wide = sung.size().x + rest.size().x;
+        let at = well.center() - vec2(wide, sung.size().y) * 0.5;
+        let then = at + vec2(sung.size().x, 0.0);
+        p.galley(at, sung, t.song);
+        p.galley(then, rest, t.text);
+        // Play, a knob, a key that is on and one that is off.
+        let y = panel.bottom() - 26.0;
+        let disc = |c: egui::Pos2, size: f32, face: Color32| {
+            p.circle_filled(c + vec2(0.0, 2.0), size, t.edge);
+            hud::dome(&p, c, size, theme::shade(face, -0.18));
+            hud::dome(&p, c, size * 0.86, face);
+        };
+        let c = pos2(panel.left() + 28.0, y);
+        disc(c, 17.0, t.song);
+        crate::controls::symbol(ui, Icon::Pause, c, 12.0, theme::on(t.song));
+        let c = pos2(panel.left() + 70.0, y);
+        disc(c, 14.0, t.key);
+        let to = Vec2::angled(-0.7);
+        p.line_segment([c + to * 4.0, c + to * 10.0], Stroke::new(2.0, t.lit));
+        for (k, (name, lit)) in [("On", true), ("Off", false)].into_iter().enumerate() {
+            let x = panel.right() - 88.0 + 42.0 * k as f32;
+            let key = Rect::from_center_size(pos2(x + 18.0, y), vec2(38.0, 24.0));
+            let plain = !(lit && t.simple);
+            let face = if plain { t.key } else { t.lit };
+            crate::controls::raised(ui, key, face, lit && !t.simple);
+            let ink = match (plain, lit) {
+                (false, _) => theme::on(t.lit),
+                (_, true) => t.lit,
+                _ => t.text,
+            };
+            let font = FontId::proportional(12.0);
+            p.text(key.center(), Align2::CENTER_CENTER, name, font, ink);
+            if lit && plain {
+                let x = key.left() + 5.0..=key.right() - 5.0;
+                p.hline(x, key.bottom() - 3.0, Stroke::new(2.0, t.you));
+            }
+        }
+    });
+    let t = th();
+    let (wide, c) = match (on, near) {
+        (true, _) => (2.5, t.song),
+        (_, true) => (1.5, t.lit),
+        _ => (1.0, t.edge),
     };
-    let line = egui::Stroke::new(line, c);
-    p.rect_stroke(r, round, line, egui::StrokeKind::Outside);
+    let line = Stroke::new(wide, c);
+    let p = ui.painter();
+    p.rect_stroke(face, 0.0, line, egui::StrokeKind::Outside);
+    let at = pos2(r.left() + 1.0, r.bottom() - 9.0);
+    let ink = if on || near { t.lit } else { t.text };
+    p.text(
+        at,
+        Align2::LEFT_CENTER,
+        name,
+        FontId::proportional(13.5),
+        ink,
+    );
     if on {
-        widgets::lamp(p, r.right_bottom() - vec2(14.0, 15.0), true);
+        widgets::lamp(p, pos2(r.right() - 7.0, at.y), true);
     }
     resp.clicked()
 }
 
-/// Feedback goes to the project's page on GitHub, in the browser. Nothing is
-/// sent by the app; the address holds only the version.
-fn feedback_page(ui: &mut egui::Ui) {
-    section(
-        ui,
-        "Feedback",
-        |_| {},
-        |ui| {
-            egui::Grid::new("feedback")
-                .num_columns(2)
-                .spacing([24.0, 8.0])
-                .min_col_width(170.0)
-                .show(ui, |ui| {
-                    for (name, button, form) in [
-                        ("Something is wrong", "Report", "problem.yml"),
-                        ("Something is missing", "Suggest", "idea.yml"),
-                        ("Your own theme", "Share", "theme.yml"),
-                    ] {
-                        row(ui, name, |ui| {
-                            if ui.key(button).clicked() {
-                                let version = env!("CARGO_PKG_VERSION");
-                                ui.ctx().open_url(egui::OpenUrl::new_tab(format!(
-                                    "{SOURCE}/issues/new?template={form}&version={version}"
-                                )));
-                            }
-                        });
-                    }
-                });
-            ui.add_space(4.0);
-            ui.label(RichText::new("Opens GitHub in the browser. Reports are public.").weak());
-        },
-    );
+/// The page for a report opens in the browser. Nothing is sent by the app;
+/// the address holds only the version.
+fn feedback(ui: &mut egui::Ui) {
+    for (name, button, form) in [
+        ("Something is wrong", "Report", "problem.yml"),
+        ("Something is missing", "Suggest", "idea.yml"),
+        ("Your own theme", "Share", "theme.yml"),
+    ] {
+        row(ui, name, |ui| {
+            if ui.key(button).clicked() {
+                let version = env!("CARGO_PKG_VERSION");
+                ui.ctx().open_url(egui::OpenUrl::new_tab(format!(
+                    "{SOURCE}/issues/new?template={form}&version={version}"
+                )));
+            }
+            ui.label(RichText::new("Public, on GitHub").small().weak());
+        });
+    }
 }
 
 /// The licences travel inside the program, since it is a single file.
@@ -296,63 +348,87 @@ impl App {
     }
 
     pub(super) fn settings_view(&mut self, ui: &mut egui::Ui) {
-        let page = self.settings_page;
-        egui::SidePanel::left("settings_pages")
-            .exact_width(170.0)
+        let mut here = "";
+        egui::SidePanel::left("settings_index")
+            .exact_width(176.0)
             .resizable(false)
             .show_separator_line(false)
-            .frame(egui::Frame::new())
+            .frame(egui::Frame::new().inner_margin(8))
             .show_inside(ui, |ui| {
-                section(
-                    ui,
-                    "Settings",
-                    |_| {},
-                    |ui| {
-                        for (i, name) in PAGES.iter().enumerate() {
-                            let k = Key::new(*name).on(page == i);
-                            let k = k.min_size(Vec2::new(ui.available_width(), 28.0));
-                            if ui.add(k).clicked() {
-                                self.settings_page = i;
-                                if *name == "Sound" {
-                                    self.look_for_devices();
-                                }
-                            }
-                        }
-                    },
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.settings_find)
+                        .hint_text("Search settings")
+                        .desired_width(f32::INFINITY),
                 );
+                ui.add_space(10.0);
+                ui.spacing_mut().item_spacing.y = 2.0;
+                for name in PARTS {
+                    let on = self.settings_find.is_empty() && self.settings_here == name;
+                    if wall::choice(ui, name, "", on, None) {
+                        self.settings_find.clear();
+                        self.settings_go = Some(name);
+                    }
+                }
             });
+        let find = self.settings_find.trim().to_lowercase();
         egui::CentralPanel::default()
             .frame(egui::Frame::new().inner_margin(egui::Margin {
-                left: 6,
-                ..Default::default()
+                left: 14,
+                right: 4,
+                top: 8,
+                bottom: 0,
             }))
             .show_inside(ui, |ui| {
                 egui::ScrollArea::vertical()
                     .auto_shrink([false; 2])
-                    .show(ui, |ui| match PAGES[page] {
-                        "Theme" => self.theme_page(ui),
-                        "Sound" => self.sound_page(ui),
-                        "Library" => self.library_page(ui),
-                        "Keys" => self.keys_page(ui),
-                        "System" => self.system_page(ui),
-                        "Feedback" => feedback_page(ui),
-                        name => {
-                            section(
-                                ui,
-                                name,
-                                |_| {},
-                                |ui| {
-                                    grid(name).show(ui, |ui| self.plain_page(ui, name));
-                                },
-                            );
+                    .show(ui, |ui| {
+                        let top = ui.clip_rect().top();
+                        ui.set_max_width(ui.available_width().min(900.0) - 14.0);
+                        ui.spacing_mut().item_spacing.y = 4.0;
+                        for name in PARTS {
+                            // A part whose name is searched for shows whole.
+                            let own = name.to_lowercase().contains(&find);
+                            let rows = if own { String::new() } else { find.clone() };
+                            FIND.set(rows);
+                            if own {
+                                let y = self.settings_head(ui, name);
+                                if here.is_empty() || y < top + 90.0 {
+                                    here = name;
+                                }
+                            }
+                            ui.push_id(name, |ui| self.settings_part(ui, name));
+                        }
+                        FIND.set(String::new());
+                        // So that the last part can come to the top as well.
+                        if find.is_empty() {
+                            ui.add_space(ui.clip_rect().height() - 260.0);
                         }
                     });
             });
+        self.settings_here = here;
     }
 
-    fn plain_page(&mut self, ui: &mut egui::Ui, page: &str) {
+    /// The name of a part, large. Gives how far down it is.
+    fn settings_head(&mut self, ui: &mut egui::Ui, name: &'static str) -> f32 {
+        let first = name == PARTS[0];
+        ui.add_space(if first { 0.0 } else { 30.0 });
+        let r = ui
+            .label(RichText::new(name).size(21.0).color(th().lit))
+            .rect;
+        if self.settings_go == Some(name) {
+            self.settings_go = None;
+            let to = r.expand2(Vec2::new(0.0, 8.0));
+            let quick = egui::style::ScrollAnimation::none();
+            ui.scroll_to_rect_animation(to, Some(Align::TOP), quick);
+        }
+        ui.add_space(4.0);
+        r.top()
+    }
+
+    fn settings_part(&mut self, ui: &mut egui::Ui, part: &str) {
         let s = &mut self.set;
-        match page {
+        match part {
+            "Look" => self.look_part(ui),
             "Text" => {
                 for (name, v) in [
                     ("Interface font", &mut s.font),
@@ -360,7 +436,7 @@ impl App {
                 ] {
                     row(ui, name, |ui| {
                         egui::ComboBox::from_id_salt(name)
-                            .width(200.0)
+                            .width(240.0)
                             .selected_text(v.as_str())
                             .show_ui(ui, |ui| {
                                 for f in fonts::available() {
@@ -396,26 +472,17 @@ impl App {
                 yes(ui, "Wider spacing", &mut s.roomy);
                 yes(ui, "Note names", &mut s.note_names);
             }
-            "Start" => {
-                yes(ui, "Crovious", &mut s.crovious);
-                if s.crovious {
-                    yes(ui, "Crovious's text box", &mut s.crovious_box);
-                }
-                yes(ui, "Open the last song", &mut s.reopen);
-            }
-            "Playback" => {
+            "Sound" => self.sound_part(ui),
+            "Playing" => {
                 num(ui, "Arrow keys move", &mut s.step, 1.0..=30.0, 1.0, " s");
                 yes(ui, "Lyrics follow the song", &mut s.follow);
-                num(
-                    ui,
-                    "Fade into the next song",
-                    &mut s.crossfade,
-                    0.0..=12.0,
-                    1.0,
-                    " s",
-                );
+                let before = (s.crossfade, s.level);
+                let fade = "Fade into the next song";
+                num(ui, fade, &mut s.crossfade, 0.0..=12.0, 1.0, " s");
                 yes(ui, "Equal loudness", &mut s.level);
-                self.send_sound();
+                if before != (s.crossfade, s.level) {
+                    self.send_sound();
+                }
             }
             "Singing" => {
                 num(
@@ -427,38 +494,37 @@ impl App {
                     " s",
                 );
                 num(ui, "Pass score", &mut s.pass_score, 30.0..=95.0, 1.0, "");
-                num(
-                    ui,
-                    "Misses before it slows down",
-                    &mut s.tries,
-                    1.0..=20.0,
-                    1.0,
-                    "",
-                );
+                let tries = "Misses before it slows down";
+                num(ui, tries, &mut s.tries, 1.0..=20.0, 1.0, "");
                 yes(ui, "Start slow", &mut s.slow_first);
                 yes(ui, "Next line after a pass", &mut s.auto_next);
             }
             "Lyrics" => {
-                yes(ui, "Search online automatically", &mut s.auto_lyrics);
-                yes(ui, "Correct shifted lyrics", &mut s.check_timing);
-                row(ui, "Source", |ui| {
-                    ui.label("lrclib.net receives the title and artist");
+                row(ui, "Search online automatically", |ui| {
+                    hud::rocker(ui, &mut s.auto_lyrics, "Search online automatically");
+                    let who = "lrclib.net receives the title and artist";
+                    ui.label(RichText::new(who).small().weak());
                 });
+                yes(ui, "Correct shifted lyrics", &mut s.check_timing);
                 row(ui, "Dictionary", |ui| {
-                    match &self.dict {
-                        Some(d) => ui.label(format!("{} words", d.len())),
-                        None => ui.label(RichText::new("None").weak()),
-                    };
                     if ui.key("Load").clicked() {
                         self.load_dictionary_dialog();
                     }
+                    let shown = match &self.dict {
+                        Some(d) => format!("{} words", d.len()),
+                        None => "None".into(),
+                    };
+                    ui.label(RichText::new(shown).weak());
                 });
             }
-            _ => {}
+            "Library" => self.library_part(ui),
+            "Keys" => self.keys_part(ui),
+            "System" => self.system_part(ui),
+            _ => self.about_part(ui),
         }
     }
 
-    fn look_for_devices(&mut self) {
+    pub(super) fn look_for_devices(&mut self) {
         let (tx, rx) = channel();
         let ctx = self.ctx.clone();
         std::thread::spawn(move || {
@@ -468,315 +534,261 @@ impl App {
         self.devices_rx = Some(rx);
     }
 
-    fn sound_page(&mut self, ui: &mut egui::Ui) {
+    fn sound_part(&mut self, ui: &mut egui::Ui) {
         if let Some(Ok(found)) = self.devices_rx.as_ref().map(|rx| rx.try_recv()) {
             self.devices = found;
             self.devices_rx = None;
         }
         let level = self.mic.as_ref().filter(|_| self.checking.is_some());
         let level = level.map(|m| m.level());
-        let (mut look, mut listen) = (false, level.is_some());
-        section(
-            ui,
-            "Sound",
-            |ui| look = ui.key("Look again").clicked(),
-            |ui| {
-                grid("sound").show(ui, |ui| {
-                    let s = &mut self.set;
-                    device(ui, "Headphones", &mut s.output, &self.devices.outputs);
-                    let mut ms = s.sound_delay * 1000.0;
-                    num(ui, "Headphone delay", &mut ms, 0.0..=500.0, 5.0, " ms");
-                    s.sound_delay = ms / 1000.0;
-                    row(ui, "", |ui| {
-                        ui.label(
-                            RichText::new("Raise it if words light up before you hear them")
-                                .small()
-                                .weak(),
-                        );
-                    });
-                    row(ui, "", |ui| self.delay_keys(ui));
-                    let s = &mut self.set;
-                    device(ui, "Microphone", &mut s.mic, &self.devices.inputs);
-                    row(ui, "Level", |ui| {
-                        ui.switch(&mut listen, "Test");
-                        widgets::meter(ui, level.unwrap_or(0.0) * 3.0, Vec2::new(200.0, 12.0));
-                    });
-                    let mut ms = s.voice_delay * 1000.0;
-                    num(ui, "Voice delay", &mut ms, -500.0..=500.0, 5.0, " ms");
-                    s.voice_delay = ms / 1000.0;
-                });
-            },
-        );
-        if look {
-            self.look_for_devices();
-        }
+        let mut listen = level.is_some();
+        let s = &mut self.set;
+        device(ui, "Headphones", &mut s.output, &self.devices.outputs);
+        let mut ms = s.sound_delay * 1000.0;
+        num(ui, "Headphone delay", &mut ms, 0.0..=500.0, 5.0, " ms");
+        s.sound_delay = ms / 1000.0;
+        row(ui, "Measure headphone delay", |ui| self.delay_keys(ui));
+        let s = &mut self.set;
+        device(ui, "Microphone", &mut s.mic, &self.devices.inputs);
+        row(ui, "Microphone level", |ui| {
+            ui.switch(&mut listen, "Test");
+            widgets::meter(ui, level.unwrap_or(0.0) * 3.0, Vec2::new(240.0, 12.0));
+        });
+        let mut ms = s.voice_delay * 1000.0;
+        num(ui, "Voice delay", &mut ms, -500.0..=500.0, 5.0, " ms");
+        s.voice_delay = ms / 1000.0;
+        row(ui, "Devices", |ui| {
+            if ui.key("Look again").clicked() {
+                self.look_for_devices();
+            }
+        });
         let free = self.singing.is_none() && self.practice.is_none();
         if listen != level.is_some() && free {
             self.set_checking(listen);
         }
     }
 
-    fn keys_page(&mut self, ui: &mut egui::Ui) {
-        let mut reset = false;
-        section(
-            ui,
-            "Keys",
-            |ui| reset = ui.key("Reset").clicked(),
-            |ui| {
-                grid("keys").show(ui, |ui| {
-                    for (act, _, name, _) in ACTS {
-                        row(ui, name, |ui| {
-                            let waiting = self.new_key == Some(act);
-                            let text = match self.keys.1.get(act) {
-                                _ if waiting => "Press a key".into(),
-                                Some(k) => k.label(),
-                                None => "None".into(),
-                            };
-                            let k = Key::new(text).on(waiting);
-                            let r = ui.add(k.min_size(Vec2::new(110.0, 0.0)));
-                            if r.on_hover_text("Click, then press the new key").clicked() {
-                                self.new_key = (!waiting).then_some(act);
-                            }
-                        });
-                    }
-                });
-            },
-        );
-        if reset {
-            self.set.keys.clear();
+    fn keys_part(&mut self, ui: &mut egui::Ui) {
+        let mut key = |ui: &mut egui::Ui, act: Act, name: &str| {
+            row(ui, name, |ui| {
+                let waiting = self.new_key == Some(act);
+                let text = match self.keys.1.get(act) {
+                    _ if waiting => "Press a key".into(),
+                    Some(k) => k.label(),
+                    None => "None".into(),
+                };
+                let k = Key::new(text).on(waiting);
+                let r = ui.add(k.min_size(Vec2::new(110.0, 0.0)));
+                if r.on_hover_text("Click, then press the new key").clicked() {
+                    self.new_key = (!waiting).then_some(act);
+                }
+            });
+        };
+        if whole() && ui.available_width() > 700.0 {
+            let half = ACTS.len().div_ceil(2);
+            ui.spacing_mut().item_spacing.x = 28.0;
+            ui.columns(2, |cols| {
+                for (ui, acts) in cols.iter_mut().zip(ACTS.chunks(half)) {
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    acts.iter().for_each(|a| key(ui, a.0, a.2));
+                }
+            });
+        } else {
+            ACTS.iter().for_each(|a| key(ui, a.0, a.2));
         }
+        row(ui, "All keys", |ui| {
+            if ui.key("Reset keys").clicked() {
+                self.set.keys.clear();
+            }
+        });
     }
 
-    fn theme_page(&mut self, ui: &mut egui::Ui) {
-        section(
-            ui,
-            "Theme",
-            |_| {},
-            |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing = Vec2::splat(12.0);
-                    let own = self.themes.iter().map(|(n, t)| (n.clone(), *t));
-                    let built = theme::BUILT_IN.iter().map(|(n, t)| (n.to_string(), *t));
-                    let mut all: Vec<_> = built.chain(own).collect();
-                    if !self.set.custom.is_empty() {
-                        all.push(("Custom".into(), Theme::parse(&self.set.custom)));
-                    }
-                    for (name, t) in all {
-                        if theme_card(ui, &name, &t, self.set.theme == name) {
-                            self.set.theme = name;
-                        }
-                    }
-                });
-            },
-        );
-        ui.add_space(6.0);
-        section(
-            ui,
-            "Moving scene behind the notes",
-            |_| {},
-            |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    let all = Scene::NAMES.iter().map(|x| x.0);
-                    for name in std::iter::once(scene::BY_THEME).chain(all) {
-                        // The theme buttons above have the same names.
-                        ui.push_id("scene", |ui| {
-                            ui.pick(&mut self.set.scene, name.to_string(), name)
-                        });
-                    }
-                });
-                egui::Grid::new("scene").num_columns(2).show(ui, |ui| {
-                    let mut dark = self.set.scene_dark * 100.0;
-                    num(ui, "Dimming", &mut dark, 0.0..=90.0, 1.0, "%");
-                    self.set.scene_dark = dark / 100.0;
-                    yes(ui, "Pale notes", &mut self.set.pale_notes);
-                    yes(ui, "Note borders", &mut self.set.note_edge);
-                });
-            },
-        );
-        ui.add_space(6.0);
-        section(
-            ui,
-            "Picture behind the window",
-            |_| {},
-            |ui| {
-                egui::Grid::new("picture")
-                    .num_columns(2)
-                    .spacing([24.0, 8.0])
-                    .min_col_width(170.0)
-                    .show(ui, |ui| {
-                        row(ui, "Your own picture", |ui| {
-                            if ui.key("Choose").clicked() {
-                                let ask = rfd::FileDialog::new()
-                                    .add_filter("Pictures", &["png", "jpg", "jpeg"]);
-                                if let Some(p) = ask.pick_file() {
-                                    self.set.picture = p.to_string_lossy().into_owned();
-                                }
-                            }
-                            if !self.set.picture.is_empty() {
-                                if ui.key("Remove").clicked() {
-                                    self.set.picture.clear();
-                                }
-                                let name = Path::new(&self.set.picture).file_name();
-                                let name = name.unwrap_or_default().to_string_lossy();
-                                ui.label(RichText::new(name).weak());
-                            }
-                        });
-                        if self.picture.is_some() {
-                            let mut glass = self.set.glass * 100.0;
-                            num(ui, "See-through panels", &mut glass, 2.0..=70.0, 1.0, "%");
-                            self.set.glass = glass / 100.0;
-                        }
-                    });
-            },
-        );
-        ui.add_space(6.0);
+    fn look_part(&mut self, ui: &mut egui::Ui) {
+        if whole() {
+            self.theme_cards(ui);
+            ui.add_space(6.0);
+        }
         let before = self.chosen_theme();
         let mut t = before;
-        section(
-            ui,
-            "Colours",
-            |_| {},
-            |ui| {
-                egui::Grid::new("colours")
-                    .num_columns(4)
-                    .spacing([24.0, 8.0])
-                    .min_col_width(120.0)
-                    .show(ui, |ui| {
-                        for (i, (_, name, c)) in t.colours().into_iter().enumerate() {
-                            ui.label(RichText::new(name).weak());
-                            ui.horizontal(|ui| {
-                                ui.color_edit_button_srgba(c);
-                                let hex = format!("#{:02X}{:02X}{:02X}", c.r(), c.g(), c.b());
-                                ui.label(RichText::new(hex).monospace().small());
-                            });
-                            if i % 2 == 1 {
-                                ui.end_row();
-                            }
-                        }
-                    });
-            },
-        );
-        ui.add_space(6.0);
-        section(
-            ui,
-            "Shape",
-            |_| {},
-            |ui| {
-                egui::Grid::new("shape")
-                    .num_columns(2)
-                    .spacing([24.0, 8.0])
-                    .min_col_width(170.0)
-                    .show(ui, |ui| {
-                        let mut corner = t.corner as f64;
-                        num(
-                            ui,
-                            "Corners",
-                            &mut corner,
-                            0.0..=theme::MOST_ROUND as f64,
-                            1.0,
-                            " px",
-                        );
-                        t.corner = corner as u8;
-                        yes(ui, "Raised buttons", &mut t.bevel);
-                        yes(ui, "Simple", &mut t.simple);
-                        yes(ui, "Cover behind the song name", &mut self.set.backdrop);
-                        let mut dark = self.set.backdrop_dark * 100.0;
-                        num(ui, "Cover dimming", &mut dark, 40.0..=95.0, 1.0, "%");
-                        self.set.backdrop_dark = dark / 100.0;
-                    });
-            },
-        );
-        ui.add_space(6.0);
+        row(ui, "Theme", |ui| {
+            ui.switch(&mut self.theme_edit, "Edit");
+            self.theme_file(ui, &t);
+        });
+        if self.theme_edit && whole() {
+            self.edit_theme(ui, &mut t);
+        }
         if t != before {
             self.set.custom = t.to_text();
             self.set.theme = "Custom".into();
         }
-        ui.add_space(6.0);
-        section(
-            ui,
-            "Theme file",
-            |_| {},
-            |ui| {
-                ui.horizontal(|ui| {
-                    ui.add(
-                        egui::TextEdit::singleline(&mut self.theme_name)
-                            .hint_text("Name")
-                            .desired_width(180.0),
-                    );
-                    let name: String = self.theme_name.trim().to_string();
-                    let ok = !name.is_empty()
-                        && !name.contains(['<', '>', ':', '"', '/', '\\', '|', '?', '*', '.'])
-                        && name != "Custom"
-                        && theme::BUILT_IN.iter().all(|b| b.0 != name);
-                    if ui.add_enabled(ok, Key::new("Save")).clicked() {
-                        let dir = themes_dir();
-                        let file = dir.join(format!("{name}.theme"));
-                        let res = std::fs::create_dir_all(&dir)
-                            .and_then(|()| std::fs::write(&file, t.to_text()));
-                        match res {
-                            Ok(()) => {
-                                self.themes = theme::saved(&dir);
-                                self.set.theme = name;
-                                self.theme_name.clear();
-                                self.status = format!("Saved {}", file.display());
-                            }
-                            Err(e) => self.status = format!("Could not save the theme: {e}"),
-                        }
-                    }
-                    if ui.key("Reload files").clicked() {
-                        self.themes = theme::saved(&themes_dir());
-                    }
-                    if ui.key("Folder").clicked() {
-                        let dir = themes_dir();
-                        let _ = std::fs::create_dir_all(&dir);
-                        let _ = std::process::Command::new("explorer").arg(dir).spawn();
+        row(ui, "Picture behind the window", |ui| {
+            if ui.key("Choose").clicked() {
+                let ask = rfd::FileDialog::new().add_filter("Pictures", &["png", "jpg", "jpeg"]);
+                if let Some(p) = ask.pick_file() {
+                    self.set.picture = p.to_string_lossy().into_owned();
+                }
+            }
+            if !self.set.picture.is_empty() {
+                if ui.key("Remove").clicked() {
+                    self.set.picture.clear();
+                }
+                let name = Path::new(&self.set.picture).file_name();
+                let name = name.unwrap_or_default().to_string_lossy();
+                ui.label(RichText::new(name).weak());
+            }
+        });
+        if self.picture.is_some() {
+            let mut glass = self.set.glass * 100.0;
+            num(ui, "See-through panels", &mut glass, 2.0..=70.0, 1.0, "%");
+            self.set.glass = glass / 100.0;
+        }
+        row(ui, "Behind the notes", |ui| {
+            egui::ComboBox::from_id_salt("scene")
+                .width(240.0)
+                .selected_text(self.set.scene.as_str())
+                .show_ui(ui, |ui| {
+                    let all = Scene::NAMES.iter().map(|x| x.0);
+                    for name in std::iter::once(scene::BY_THEME).chain(all) {
+                        ui.selectable_value(&mut self.set.scene, name.to_string(), name);
                     }
                 });
-            },
+        });
+        let s = &mut self.set;
+        let mut dark = s.scene_dark * 100.0;
+        num(
+            ui,
+            "Dimming behind the notes",
+            &mut dark,
+            0.0..=90.0,
+            1.0,
+            "%",
         );
+        s.scene_dark = dark / 100.0;
+        yes(ui, "Pale notes", &mut s.pale_notes);
+        yes(ui, "Note borders", &mut s.note_edge);
+        yes(ui, "Cover behind the song name", &mut s.backdrop);
+        let mut dark = s.backdrop_dark * 100.0;
+        num(ui, "Cover dimming", &mut dark, 40.0..=95.0, 1.0, "%");
+        s.backdrop_dark = dark / 100.0;
     }
 
-    fn library_page(&mut self, ui: &mut egui::Ui) {
+    fn theme_cards(&mut self, ui: &mut egui::Ui) {
+        let own = self.themes.iter().map(|(n, t)| (n.clone(), *t));
+        let built = theme::BUILT_IN.iter().map(|(n, t)| (n.to_string(), *t));
+        let mut all: Vec<_> = built.chain(own).collect();
+        if !self.set.custom.is_empty() {
+            all.push(("Custom".into(), Theme::parse(&self.set.custom)));
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = Vec2::splat(16.0);
+            for (name, mut t) in all {
+                let back = t.picture.file().and_then(|file| {
+                    let id = egui::Id::new(("theme picture", t.picture as u8));
+                    let have = ui.data(|d| d.get_temp::<egui::TextureHandle>(id));
+                    have.or_else(|| {
+                        let pic = read_picture(file)?;
+                        let how = egui::TextureOptions::NEAREST;
+                        let h = ui.ctx().load_texture("theme picture", pic, how);
+                        ui.data_mut(|d| d.insert_temp(id, h.clone()));
+                        Some(h)
+                    })
+                });
+                if back.is_some() {
+                    t.glass = self.set.glass as f32;
+                }
+                if theme_card(ui, &name, t, back.as_ref(), self.set.theme == name) {
+                    self.set.theme = name;
+                }
+            }
+        });
+    }
+
+    /// Save the colours in use under a name.
+    fn theme_file(&mut self, ui: &mut egui::Ui, t: &Theme) {
+        ui.add(
+            egui::TextEdit::singleline(&mut self.theme_name)
+                .hint_text("Name")
+                .desired_width(130.0),
+        );
+        let name: String = self.theme_name.trim().to_string();
+        let ok = !name.is_empty()
+            && !name.contains(['<', '>', ':', '"', '/', '\\', '|', '?', '*', '.'])
+            && name != "Custom"
+            && theme::BUILT_IN.iter().all(|b| b.0 != name);
+        if ui.add_enabled(ok, Key::new("Save")).clicked() {
+            let dir = themes_dir();
+            let file = dir.join(format!("{name}.theme"));
+            let res =
+                std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&file, t.to_text()));
+            match res {
+                Ok(()) => {
+                    self.themes = theme::saved(&dir);
+                    self.set.theme = name;
+                    self.theme_name.clear();
+                    self.status = format!("Saved {}", file.display());
+                }
+                Err(e) => self.status = format!("Could not save the theme: {e}"),
+            }
+        }
+        if ui.key("Reload files").clicked() {
+            self.themes = theme::saved(&themes_dir());
+        }
+        if ui.key("Folder").clicked() {
+            let dir = themes_dir();
+            let _ = std::fs::create_dir_all(&dir);
+            let _ = std::process::Command::new("explorer").arg(dir).spawn();
+        }
+    }
+
+    fn edit_theme(&mut self, ui: &mut egui::Ui, t: &mut Theme) {
+        ui.add_space(6.0);
+        egui::Grid::new("colours")
+            .num_columns(4)
+            .spacing([24.0, 8.0])
+            .min_col_width(130.0)
+            .show(ui, |ui| {
+                for (i, (_, name, c)) in t.colours().into_iter().enumerate() {
+                    ui.label(name);
+                    ui.horizontal(|ui| {
+                        ui.color_edit_button_srgba(c);
+                        let hex = format!("#{:02X}{:02X}{:02X}", c.r(), c.g(), c.b());
+                        ui.label(RichText::new(hex).monospace().small().weak());
+                    });
+                    if i % 2 == 1 {
+                        ui.end_row();
+                    }
+                }
+            });
+        ui.add_space(6.0);
+        let mut corner = t.corner as f64;
+        let most = theme::MOST_ROUND as f64;
+        num(ui, "Corners", &mut corner, 0.0..=most, 1.0, " px");
+        t.corner = corner as u8;
+        yes(ui, "Raised buttons", &mut t.bevel);
+        yes(ui, "Large, simple controls", &mut t.simple);
+    }
+
+    fn library_part(&mut self, ui: &mut egui::Ui) {
         let (mut forget, mut add) = (None, false);
         let (mut check, busy) = (false, self.scan_rx.is_some());
-        section(
-            ui,
-            "Music folders",
-            |_| {},
-            |ui| {
-                for f in &self.folders {
-                    ui.horizontal(|ui| {
-                        if ui
-                            .add_enabled(!busy, Key::new("Remove"))
-                            .on_hover_text("Files are not deleted")
-                            .clicked()
-                        {
-                            forget = Some(f.clone());
-                        }
-                        ui.label(f);
-                    });
+        for f in &self.folders {
+            row(ui, "Music folder", |ui| {
+                let k = ui.add_enabled(!busy, Key::new("Remove"));
+                if k.on_hover_text("Files are not deleted").clicked() {
+                    forget = Some(f.clone());
                 }
-                ui.horizontal(|ui| {
-                    add = ui.key("Add folder").clicked();
-                    let any = !self.folders.is_empty() && !busy;
-                    check = ui.add_enabled(any, Key::new("Check for changes")).clicked();
-                    if busy {
-                        ui.spinner();
-                    }
-                });
-            },
-        );
-        ui.add_space(6.0);
-        section(
-            ui,
-            "Checking",
-            |_| {},
-            |ui| {
-                egui::Grid::new("scan").min_col_width(170.0).show(ui, |ui| {
-                    yes(ui, "Check at start", &mut self.set.scan);
-                });
-            },
-        );
+                ui.label(f);
+            });
+        }
+        row(ui, "More music", |ui| {
+            add = ui.key("Add folder").clicked();
+            let any = !self.folders.is_empty() && !busy;
+            check = ui.add_enabled(any, Key::new("Check for changes")).clicked();
+            if busy {
+                ui.spinner();
+            }
+        });
+        yes(ui, "Check at start", &mut self.set.scan);
         if add {
             self.add_folder();
         }
@@ -789,88 +801,93 @@ impl App {
         }
     }
 
-    fn system_page(&mut self, ui: &mut egui::Ui) {
-        section(
-            ui,
-            "Frames per second",
-            |_| {},
-            |ui| {
-                grid("fps").show(ui, |ui| {
-                    let s = &mut self.set;
-                    num(ui, "Playing", &mut s.fps, 10.0..=60.0, 5.0, "");
-                    num(ui, "Singing", &mut s.fps_sing, 20.0..=60.0, 5.0, "");
-                    num(
-                        ui,
-                        "In the background",
-                        &mut s.fps_away,
-                        1.0..=30.0,
-                        1.0,
-                        "",
-                    );
-                });
-            },
-        );
-        ui.add_space(6.0);
-        section(
-            ui,
-            "Corvio",
-            |_| {},
-            |ui| {
-                grid("about").show(ui, |ui| {
-                    row(ui, "Version", |ui| {
-                        ui.label(env!("CARGO_PKG_VERSION"));
-                    });
-                    row(ui, "Data", |ui| {
-                        let dir = data_dir();
-                        ui.label(dir.display().to_string());
-                        if ui.key("Folder").clicked() {
-                            let _ = std::process::Command::new("explorer").arg(dir).spawn();
-                        }
-                    });
-                    row(ui, "Source", |ui| {
-                        ui.hyperlink(SOURCE);
-                    });
-                    row(ui, "Licences and credits", |ui| {
-                        if ui.key("Open").clicked() {
-                            if let Err(e) = open_licences() {
-                                self.status = format!("Could not open the licences: {e}");
-                            }
-                        }
-                    });
-                    #[cfg(windows)]
-                    row(ui, "Start menu", |ui| {
-                        let there = crate::install::shortcut().is_some_and(|s| s.exists());
-                        let text = if there { "Remove" } else { "Add" };
-                        if ui.key(text).clicked() {
-                            let done = if there {
-                                crate::install::remove()
-                            } else {
-                                crate::install::add()
-                            };
-                            self.status = match done {
-                                Ok(()) if there => "Removed from the Start menu".into(),
-                                Ok(()) => "Added to the Start menu".into(),
-                                Err(e) => format!("Could not change the Start menu: {e}"),
-                            };
-                        }
-                    });
-                    row(ui, "All settings", |ui| {
-                        let k = Key::new("Reset").fill(th().miss);
-                        if ui.add(k).clicked() {
-                            self.set = Settings {
-                                custom: self.set.custom.clone(),
-                                last_song: self.set.last_song.clone(),
-                                ..Settings::default()
-                            };
-                            self.send(Command::SetVolume(1.0));
-                        }
-                    });
-                });
-            },
-        );
+    fn system_part(&mut self, ui: &mut egui::Ui) {
+        let s = &mut self.set;
+        yes(ui, "Open the last song", &mut s.reopen);
+        yes(ui, "Crovious", &mut s.crovious);
+        if s.crovious {
+            yes(ui, "Crovious's text box", &mut s.crovious_box);
+        }
+        let name = "Pictures a second, playing";
+        num(ui, name, &mut s.fps, 10.0..=60.0, 5.0, "");
+        let name = "Pictures a second, singing";
+        num(ui, name, &mut s.fps_sing, 20.0..=60.0, 5.0, "");
+        let name = "Pictures a second, behind";
+        num(ui, name, &mut s.fps_away, 1.0..=30.0, 1.0, "");
+        #[cfg(windows)]
+        row(ui, "Start menu", |ui| {
+            let there = crate::install::shortcut().is_some_and(|s| s.exists());
+            let text = if there { "Remove" } else { "Add" };
+            if ui.key(text).clicked() {
+                let done = if there {
+                    crate::install::remove()
+                } else {
+                    crate::install::add()
+                };
+                self.status = match done {
+                    Ok(()) if there => "Removed from the Start menu".into(),
+                    Ok(()) => "Added to the Start menu".into(),
+                    Err(e) => format!("Could not change the Start menu: {e}"),
+                };
+            }
+        });
+        row(ui, "All settings", |ui| {
+            let k = Key::new("Reset").fill(th().miss);
+            if ui.add(k).clicked() {
+                self.set = Settings {
+                    custom: self.set.custom.clone(),
+                    last_song: self.set.last_song.clone(),
+                    ..Settings::default()
+                };
+                self.send(Command::SetVolume(1.0));
+            }
+        });
+    }
+
+    fn about_part(&mut self, ui: &mut egui::Ui) {
+        row(ui, "Version", |ui| {
+            ui.label(env!("CARGO_PKG_VERSION"));
+        });
+        row(ui, "Data", |ui| {
+            let dir = data_dir();
+            if ui.key("Folder").clicked() {
+                let _ = std::process::Command::new("explorer").arg(&dir).spawn();
+            }
+            ui.label(RichText::new(dir.display().to_string()).weak());
+        });
+        row(ui, "Source", |ui| {
+            ui.hyperlink(SOURCE);
+        });
+        row(ui, "Licences and credits", |ui| {
+            if ui.key("Open").clicked() {
+                if let Err(e) = open_licences() {
+                    self.status = format!("Could not open the licences: {e}");
+                }
+            }
+        });
+        feedback(ui);
     }
 }
 
 pub(super) fn themes_dir() -> PathBuf {
     data_dir().join("Themes")
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn settings_are_found_by_name_and_by_part() {
+        let mut look = crate::look::Look::new();
+        look.run("click:Settings;wait:0.1");
+        assert!(look.shows("Theme") && look.shows("Look"));
+        look.run("click:Singing;wait:0.1");
+        assert_eq!(look.app.state().app().settings_here, "Singing");
+        look.app.state().app().settings_find = "delay".into();
+        look.wait(0.1);
+        assert!(look.shows("Voice delay") && look.shows("Headphone delay"));
+        assert!(!look.shows("Pass score") && !look.shows("Theme"));
+        look.app.state().app().settings_find = "singing".into();
+        look.wait(0.1);
+        assert!(look.shows("Pass score") && !look.shows("Voice delay"));
+    }
 }

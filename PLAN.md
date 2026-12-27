@@ -178,8 +178,8 @@ Asked for on 26 December 2026 after using the deck.
 - [x] The small bar, and a quieter way to it and back
 - [x] Front page: calmer, the same character; Crovious has a place of his own
 - [ ] Player: a record with real grooves, edge and light; a little more control
-- [ ] Theme choices that are pictures of the app, not drawings; nothing looks generated
-- [ ] Settings: every section and control gone over
+- [x] Theme choices that are pictures of the app, not drawings; nothing looks generated
+- [x] Settings: every section and control gone over
 - [ ] Try a few effects from [PixelFX](https://github.com/patch-gg/pixelfx) (MIT) in the scenes behind the notes: rain, falling leaves, fireflies. As picture strips; off in Black; keep only what does not look generated
 ### 6c.3 Crovious, a bandmate (design 3)
 - [x] With the front page: his shelf, a record he picks, and his nest with missed lines to practise

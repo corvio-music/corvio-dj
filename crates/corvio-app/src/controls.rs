@@ -179,7 +179,7 @@ impl Widget for Key {
 }
 
 /// Paints the body of a button. Returns how far its label moves down.
-fn raised(ui: &Ui, rect: Rect, face: Color32, down: bool) -> f32 {
+pub fn raised(ui: &Ui, rect: Rect, face: Color32, down: bool) -> f32 {
     let t = th();
     let p = ui.painter();
     if t.simple {

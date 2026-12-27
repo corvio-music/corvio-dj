@@ -189,6 +189,9 @@ impl App {
         if tab == Tab::Warm {
             self.send(Command::Pause);
         }
+        if tab == Tab::Settings {
+            self.look_for_devices();
+        }
         if matches!(tab, Tab::Words | Tab::Library) {
             self.refresh_review();
         }

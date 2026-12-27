@@ -236,6 +236,13 @@ pub fn th() -> Theme {
     NOW.get()
 }
 
+/// Draw something in another theme.
+pub fn wearing(t: Theme, draw: impl FnOnce()) {
+    let own = NOW.replace(t);
+    draw();
+    NOW.set(own);
+}
+
 impl Theme {
     /// File key, name in Settings, value.
     pub fn colours(&mut self) -> [(&'static str, &'static str, &mut Color32); 15] {

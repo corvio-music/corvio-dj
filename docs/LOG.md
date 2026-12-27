@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Settings on one page, with a search
+- **Why:** the owner asked for every section to be gone over, and said the theme choices looked like generated polygon art.
+- **What:** all settings on one page in ten parts, an index at the left and a search. A choice of theme is a small piece of the app itself, drawn with that theme's own colours, keys and knob. Every row has the same shape.
+- **Checked:** a test that finds settings by name and by part; pictures of three parts and in Dusk.
+- **Not tested:** a screen reader; every control by hand.
+
 ### A calmer front page, with a shelf for Crovious
 - **Why:** the owner liked the wall of covers but found it cluttered, and wanted Crovious to have a place that means something.
 - **What:** whole covers in straight rows that fill the width, with a narrow divider for each artist. Filters are behind a key. Above them a shelf: the last songs, Crovious, a song he picks from those not played lately, and his nest. Each egg is a line that was missed; click one to practise it.
