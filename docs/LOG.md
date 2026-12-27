@@ -4,6 +4,10 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### What is put off has its own document
+- **Why:** the owner wants the plan to show only what comes next, and an Android app soon after playing together.
+- **What:** the section Postponed is now [LATER.md](LATER.md), unchanged. 7.6 no longer depends on the talks. The order is: trainer, chords and words, follow mode, Band, Android.
+
 ### Sharp keys, and the normal font in the bar
 - **Why:** the owner: button edges look pixelated, the buttons do not suit the panels behind them, and the font in the bar is far too large. My pictures were all taken at 100% scaling; the owner's screen has 150%.
 - **What:** keys, round keys, bars and displays are drawn by one helper, `hud::block`, for the pixels of the screen. A key that is on lies in the panel with coloured text; the line under it ran into the text. Knobs are made smaller by the program, once for each size and position. The bar is lower, in the normal font: time 19, title 13.5, details 11. Seven pictures and the dot font are gone.

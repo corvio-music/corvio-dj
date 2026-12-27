@@ -64,7 +64,7 @@ Phases run one after another. A phase is finished when its check passes. Design 
 ### 2.5 Corrections
 - [x] Drag a word's start or end; tap words at half speed; save both
 
-**Check:** typical error 0.10 s or less and 85% of words within 0.3 s on the benchmark, not only on the demo. Not reached yet; the rest is under Postponed.
+**Check:** typical error 0.10 s or less and 85% of words within 0.3 s on the benchmark, not only on the demo. Not reached yet; the rest is in [LATER.md](docs/LATER.md).
 
 ## Phase 3: Learn (design 6)
 - [x] Separate Timing and Tune exercises; remove the one-note step
@@ -229,7 +229,7 @@ Only if SheetScroll is not enough for the same people.
 - [ ] Everyone picks words or chords; the page only shows, because browsers allow the microphone only on secure pages
 - [ ] Clocks kept together, drift corrected, a lost connection comes back; measure it
 ### 7.6 Small Android app
-Only if the talks in 7.1 speak for it.
+Soon after 7.5, decided on 27 December 2026.
 - [ ] Trainer and moving chords for files on the phone; the same core
 - [ ] A test with friends through Google's free account for students (up to 50 devices); read the 2027 rules first
 
@@ -254,36 +254,7 @@ An optional add-on, off by default. It separates a song into voice, drums, bass 
 - [ ] Use the separated voice for cleaner karaoke, pitch and word times; measure each against the built-in way
 - [ ] Edit parts: cut, fade and move pieces, if people ask for it
 
-## Postponed
-Not dropped. Each comes back only when people ask for it or Phase 7 is done.
-
-**Few people asked for it:**
-- [ ] Dub: video clips
-- [ ] Try a few effects from [PixelFX](https://github.com/patch-gg/pixelfx) (MIT) in the scenes behind the notes: rain, falling leaves, fireflies. As picture strips; off in Black; keep only what does not look generated
-- [ ] Trading phrases over a song, in its key
-- [ ] More for the plain music player: only faults are mended
-
-**Good enough for now; words can be moved by hand:**
-- [ ] Dense band recordings, where the finder still settles on wrong answers (80% of all words within 0.3 s; the aim is 85%)
-- [ ] Letting go within 0.10 s (now 0.23 s)
-
-**Band, the larger part:** after 7.5 has been used in a real rehearsal
-- [ ] Parts from MusicXML and MIDI files, or the melody Corvio finds; written pitch for instruments that need it
-- [ ] Setlist, count-in, click; a harmony part per person
-- [ ] An app of its own, only if it no longer fits into Corvio
-
-**Lesson packs (design 9):** a teacher or player who wants to write one comes first
-- [ ] Open file format: steps with notes, tabs, loops, target speed and what counts as passed; one folder per pack
-- [ ] Play a pack in Learn: voice first, then piano, guitar, bass, drums, flute and violin
-- [ ] Make and edit a pack inside Corvio, from a song or from nothing
-- [ ] Public collection on GitHub, one folder per instrument; every change checked by a script and a person
-- [ ] Browse, install and update packs in Corvio; free, no account; nothing is fetched until asked
-- [ ] Rules for contributors: own work, public domain or open licence only; no recordings, lyrics or notes of protected songs
-- [ ] First packs: one short course for each instrument
-- [ ] Link to support a pack's maker. Selling packs: decide after 1.0
-
-**Almost nobody in the form has one:**
-- [ ] iPhone app
+Put off for now: [docs/LATER.md](docs/LATER.md).
 
 ## With 1.0
 - [ ] Keep only the final edition for download, and take the test versions away
