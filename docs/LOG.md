@@ -4,6 +4,11 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 27 December 2026
 
+### Where to read about a song
+- **Why:** the owner wants to get from the lyrics to their meaning, context and inspiration.
+- **What:** About, beside Sync. It opens Genius, Wikipedia, a search for interviews, or MusicBrainz in the browser, with artist and title filled in. Corvio itself fetches and shows nothing, since what others wrote about songs is protected.
+- **Checked:** a test of how names become an address; a picture. **Not tested:** the four pages were not opened.
+
 ### What helps people learn a song, and the singer who leaves
 - **Why:** the owner asked what would really help in Learn.
 - **What:** the findings are in [DESIGN.md](DESIGN.md), section 6; most were already built. New: **New lines only**, beside Singer in Karaoke once a line is learned. The singer is silent in lines passed in both Timing and Tune, and sings the rest.

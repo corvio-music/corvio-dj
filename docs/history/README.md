@@ -159,3 +159,9 @@ One page with an index and a search. A theme is shown with real parts of the app
 Hear a phrase, then sing it back.
 
 <a href="16-second-look-solfege.webp"><img src="16-second-look-solfege.webp" width="49%" alt="Do re mi: solfege"></a>
+
+## About a song, 27 December
+
+Meaning, story, interviews and versions, opened in the browser.
+
+<a href="16-second-look-about.webp"><img src="16-second-look-about.webp" width="49%" alt="About a song: about"></a>

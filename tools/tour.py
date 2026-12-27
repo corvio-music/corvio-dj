@@ -39,7 +39,7 @@ PARTS = {
     "learn": f"open:{demo};click:Learn;wait:.5;shot:{{t}}_learn;click:Recall;"
              "wait:.1;click:Line 2;wait:.5;shot:{t}_recall;click:Whole line;wait:.1;click:slowly;click:line;"
              "wait:.1;shot:{t}_recall2;click:by;wait:.05;click:line;wait:.3;shot:{t}_recall3;"
-             "click:Player;wait:.1;click:Sync;wait:.3;shot:{t}_sync;click:Sync;",
+             "click:Player;wait:.1;click:Sync;wait:.3;shot:{t}_sync;click:Sync;wait:.1;click:About;wait:.2;shot:{t}_about;key:Escape;",
     "mini": f"open:{demo};click:Player;wait:1;click:Small bar;size:430,44;wait:.3;shot:{{t}}_mini;tap:150,20;wait:.2;shot:{{t}}_mini_hand;key:M;size:1200,760;wait:.2;",
     "rest": f"open:{demo};click:Library;wait:.1;click:Recordings;wait:.2;shot:{{t}}_recordings;click:Songs;wait:.3;shot:{{t}}_songs_playing;click:Settings;wait:.3;shot:{{t}}_settings;"
             "click:Sound;wait:.2;shot:{t}_settings_sound;click:Keys;wait:.2;shot:{t}_settings_keys;"

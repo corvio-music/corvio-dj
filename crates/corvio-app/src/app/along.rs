@@ -87,6 +87,7 @@ impl App {
                 top.spacing_mut().item_spacing.x = 6.0;
                 let big = top.add_enabled(free, full).clicked();
                 self.sync_key(&mut top);
+                self.about_key(&mut top);
                 if self.has_dub() {
                     let mut dub = self.dub.sing;
                     let r = top.switch(&mut dub, "Dub");

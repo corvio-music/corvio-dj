@@ -42,6 +42,39 @@ impl Sync {
     }
 }
 
+/// Name, page and what to look for besides artist and title.
+const ABOUT: [(&str, &str, &str); 4] = [
+    ("Meaning, on Genius", "https://genius.com/search?q=", ""),
+    (
+        "Story, on Wikipedia",
+        "https://en.wikipedia.org/w/index.php?search=",
+        "song",
+    ),
+    (
+        "Interviews",
+        "https://duckduckgo.com/?q=",
+        "songwriter interview inspiration",
+    ),
+    (
+        "Versions and writers",
+        "https://musicbrainz.org/search?type=recording&query=",
+        "",
+    ),
+];
+
+/// Text as part of an address.
+fn in_link(text: &str) -> String {
+    let mut out = String::new();
+    for b in text.trim().bytes() {
+        match b {
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'.' | b'_' => out.push(b as char),
+            b' ' => out.push('+'),
+            _ => out += &format!("%{b:02X}"),
+        }
+    }
+    out
+}
+
 impl App {
     pub(super) fn sync_key(&mut self, ui: &mut egui::Ui) {
         let any = !self.lyrics.lines.is_empty();
@@ -50,6 +83,23 @@ impl App {
         if r.on_hover_text("Bring the words in time").clicked() {
             self.sync.open ^= true;
         }
+    }
+
+    /// Where to read about the song. Nothing is fetched or shown here: the
+    /// pages open in the browser, and only when asked.
+    pub(super) fn about_key(&mut self, ui: &mut egui::Ui) {
+        let Some(song) = &self.song else { return };
+        let what = format!("{} {}", song.artist, song.title);
+        ui.menu_button("About", |ui| {
+            for (name, page, more) in ABOUT {
+                let r = ui.button(name).on_hover_text("Opens in the browser");
+                if r.clicked() {
+                    let link = format!("{page}{}", in_link(&format!("{what} {more}")));
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(link));
+                    ui.close_menu();
+                }
+            }
+        });
     }
 
     /// The line at the needle, or the next one.
@@ -311,5 +361,10 @@ mod tests {
         app.sync.held = Some((0..40, 1.0));
         app.set_lyrics_text("[00:01.00]New\n[00:02.60]Sing it back to me\n", true);
         assert!(!app.sync.dragging() && app.sync.before.is_none());
+    }
+
+    #[test]
+    fn a_song_name_fits_in_a_link() {
+        assert_eq!(super::in_link("AC/DC Où & Why "), "AC%2FDC+O%C3%B9+%26+Why");
     }
 }
