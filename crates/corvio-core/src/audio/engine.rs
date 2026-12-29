@@ -21,6 +21,7 @@ use cpal::traits::{DeviceTrait, StreamTrait};
 use cpal::{FromSample, SizedSample};
 
 use super::buffer::{AudioBuffer, Quiet, SharedTrack, Track};
+use crate::dsp::effects::Effects;
 use crate::dsp::eq::Equaliser;
 use crate::dsp::karaoke::Cancel;
 use crate::dsp::synth::{Knobs, Sound, Synth};
@@ -103,6 +104,10 @@ pub enum Command {
     Level(bool),
     /// Decibels for each band of [`crate::dsp::eq::BANDS`].
     Equalise([f32; 10]),
+    /// -1: only the low notes. 0: off. 1: only the high ones.
+    Filter(f32),
+    /// How loud an echo is, 0 to 1, and how many seconds later it comes.
+    Echo(f32, f32),
     Play,
     Pause,
     Seek(usize),
@@ -328,6 +333,7 @@ pub struct Renderer {
     beside_leaves: bool,
 
     hand: Hand,
+    effects: Effects,
 }
 
 /// A record moved by hand.
@@ -424,6 +430,7 @@ impl Renderer {
             beside_gain: 0.0,
             beside_leaves: false,
             hand: Hand::default(),
+            effects: Effects::new(device_rate),
         }
     }
 
@@ -437,6 +444,8 @@ impl Renderer {
                 Command::Crossfade(secs) => self.crossfade = secs.clamp(0.0, 12.0),
                 Command::Level(on) => self.level = Level(on),
                 Command::Equalise(db) => self.eq.set(&db),
+                Command::Filter(by) => self.effects.filter(by),
+                Command::Echo(by, secs) => self.effects.echo(by, secs),
                 Command::Hum(tones) => self.set_tones(tones),
                 // They fade out first.
                 Command::With(None) => self.beside_leaves = true,
@@ -794,7 +803,7 @@ impl Renderer {
                 (self.a[0] + (self.b[0] - self.a[0]) * self.phase as f32) * under + n + hand[0],
                 (self.a[1] + (self.b[1] - self.a[1]) * self.phase as f32) * under + n + hand[1],
             ];
-            let s = self.eq.run(s);
+            let s = self.eq.run(self.effects.run(s));
             self.phase += self.step;
             while self.phase >= 1.0 {
                 self.phase -= 1.0;

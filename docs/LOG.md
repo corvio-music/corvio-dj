@@ -4,6 +4,13 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### The Player: a larger record, and a board like a DJ's
+- **Why:** the owner: the record should have more of the screen and the rest less; more to do in the Player, "like a DJ board"; not too big, but sleek.
+- **What:** the record is as tall as the window allows, up to half of its width. Below the waveform is one slim board in place of four panels: play; eight cue pads; pads that repeat 1/4 to 2 beats while held (the song goes on behind them) and pads that jump 1 or 4 beats; the loop; the equaliser (beside the pads in a wide window, else a page); knobs, with two new ones, Filter and Echo; levels.
+- **How:** `dsp/effects.rs` is a state variable filter and an echo with memory taken at the start, both on the audio thread. The echo comes one beat later. `dsp/tempo.rs` finds the length of a beat from where it gets louder; it runs with the other work when a song is opened. The display shows the tempo.
+- **Checked:** core tests for the filter, the echo and the beat (84, 120 and 143 to the minute; none for a held note); an app test that a pad repeats and the song goes on behind it. Pictures in Black and Dusk, three window sizes.
+- **Not checked:** the tempo on real songs with known tempo (it can be half or double), and how it all sounds through real speakers.
+
 ### Three places in place of six names
 - **Why:** the owner: Learn, Player and Karaoke all seem to open the same thing, the large violet keys are ugly, the row of keys over the library is "like a microwave", and Words is big and talks down.
 - **What:** the top bar has Learn, Library and Player. The pages of a place stand beside them as quiet words: Lines, Warm-up and Words in Learn; Deck and Karaoke in the Player. A place opens where it was left. Names in title bars and over the library are words too, with a line under the chosen one. Learn shines violet instead of being a violet block.

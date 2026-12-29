@@ -1,10 +1,12 @@
 pub mod dtw;
+pub mod effects;
 pub mod eq;
 pub mod fingerprint;
 pub mod karaoke;
 pub mod loudness;
 pub mod spectrum;
 pub mod synth;
+pub mod tempo;
 pub mod vad;
 pub mod wsola;
 pub mod yin;

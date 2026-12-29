@@ -275,3 +275,10 @@ Learn, Library and Player, with their pages as quiet names beside them. No more 
 <a href="28-places-front.webp"><img src="28-places-front.webp" width="49%" alt="Three places: front"></a>
 <a href="28-places-learn.webp"><img src="28-places-learn.webp" width="49%" alt="Three places: learn"></a>
 <a href="28-places-words.webp"><img src="28-places-words.webp" width="49%" alt="Three places: words"></a>
+
+## The record first, 30 December
+
+The record takes nearly half of the screen. Everything else is on one slim board: play, cue pads, beat pads, loop, equaliser, knobs with a filter and an echo, and levels.
+
+<a href="29-deck-player.webp"><img src="29-deck-player.webp" width="49%" alt="The deck"></a>
+<a href="29-deck-wide.webp"><img src="29-deck-wide.webp" width="49%" alt="The deck in a wide window"></a>

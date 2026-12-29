@@ -82,6 +82,7 @@ pub struct LoadResult {
     peaks: Vec<(f32, f32)>,
     karaoke_ok: bool,
     centre: f32,
+    beat: Option<f64>,
     vocal_env: Vec<f32>,
     voice: Voice,
     cover: Option<Cover>,
@@ -111,6 +112,8 @@ struct Song {
     sample_rate: u32,
     duration: f64,
     peaks: Vec<(f32, f32)>,
+    /// Seconds of a beat, where one is found.
+    beat: Option<f64>,
     karaoke_ok: bool,
     centre: f32,
     /// Vocal-presence envelope (100 Hz), for lyric timing and word ticks.
@@ -191,7 +194,6 @@ pub struct App {
     pub playing: Playing,
     /// Tracks in `index` by their file, to name what is in the queue.
     by_path: std::collections::HashMap<PathBuf, usize>,
-    eq_open: bool,
     /// Background automatic-lyrics job, tagged with the song it belongs to.
     lyrics_rx: Option<(u64, Receiver<Result<Option<OnlineMatch>, String>>)>,
     lyrics_job: u64,
@@ -248,6 +250,11 @@ pub struct App {
     before_tap: Lyrics,
     /// The song is held by hand: where, and whether to play on afterwards.
     scrub: Option<(f64, bool)>,
+    /// The two knobs of a DJ: -1 to 1, and 0 to 1. Not kept.
+    filter: f64,
+    echo: f64,
+    /// A few beats repeated while a pad is held.
+    roll: Option<deck::Roll>,
     /// A loop from A to B, in seconds.
     ab: [Option<f64>; 2],
     pads: [Option<f64>; 8],
@@ -427,12 +434,13 @@ fn old_db_paths() -> Vec<PathBuf> {
 pub fn load_song(path: PathBuf) -> Result<LoadResult> {
     let (buf, meta) = decode_file(&path)?;
     // None of these needs another, so they run at the same time.
-    let (guide, fp, vocal_env, voice, gain, cover) = std::thread::scope(|s| {
+    let (guide, fp, vocal_env, voice, gain, beat, cover) = std::thread::scope(|s| {
         let guide = s.spawn(|| karaoke::vocal_guide(&buf));
         let fp = s.spawn(|| fingerprint::fingerprint(&buf));
         let env = s.spawn(|| align::vocal_envelope(&buf));
         let voice = s.spawn(|| words::listen(&buf));
         let gain = s.spawn(|| corvio_core::dsp::loudness::gain(&buf));
+        let beat = s.spawn(|| corvio_core::dsp::tempo::beat(&buf));
         let cover = s.spawn(|| {
             let bytes = corvio_core::audio::cover::find(&path)?;
             read_cover(&bytes)
@@ -444,6 +452,7 @@ pub fn load_song(path: PathBuf) -> Result<LoadResult> {
             env.join().map_err(failed)?,
             voice.join().map_err(failed)?,
             gain.join().map_err(failed)?,
+            beat.join().map_err(failed)?,
             // A bad picture is no reason to refuse the song.
             cover.join().unwrap_or_default(),
         ))
@@ -470,6 +479,7 @@ pub fn load_song(path: PathBuf) -> Result<LoadResult> {
         peaks,
         karaoke_ok,
         centre,
+        beat,
         vocal_env,
         voice,
         cover,
@@ -589,7 +599,6 @@ impl App {
             tab: Tab::Library,
             playing: Playing::new(&cc.egui_ctx),
             by_path: Default::default(),
-            eq_open: false,
             lyrics_rx: None,
             lyrics_job: 0,
             lyrics_source: String::new(),
@@ -665,6 +674,9 @@ impl App {
             hum: false,
             hummed: None,
             scrub: None,
+            filter: 0.0,
+            echo: 0.0,
+            roll: None,
             ab: [None; 2],
             pads: [None; 8],
             visual: Default::default(),
@@ -945,6 +957,7 @@ impl App {
             peaks: r.peaks,
             karaoke_ok: r.karaoke_ok,
             centre: r.centre,
+            beat: r.beat,
             vocal_env: Arc::new(r.vocal_env),
             voice: Arc::new(r.voice),
             cover: art,
@@ -954,6 +967,7 @@ impl App {
             tint,
             format: r.format,
         });
+        self.send_echo();
         self.start_song_map();
         self.hummed = None;
         self.load_dub();

@@ -9,6 +9,17 @@ use crate::theme::shade;
 use crate::widgets::Move;
 use egui::{pos2, vec2, Align2, FontId, Rect, Sense, Stroke};
 
+/// How high the board below the record and the waveform are.
+const CONSOLE: f32 = 122.0;
+const WAVE: f32 = 36.0;
+
+/// Beats repeated while a pad is held. The song goes on behind it.
+pub(super) struct Roll {
+    pad: usize,
+    from: f64,
+    since: std::time::Instant,
+}
+
 /// "-2", "0", "+1".
 pub(super) fn key_text(k: i32) -> String {
     if k > 0 {
@@ -40,23 +51,21 @@ impl App {
             }
             ui.spacing_mut().item_spacing = Vec2::splat(gap);
             let all = ui.available_rect_before_wrap();
-            let wide = all.width() > 1080.0;
-            let edge = if th().simple { 52.0 } else { 42.0 };
-            let foot = 122.0 + edge;
+            let wide = all.width() > 1500.0;
             let wave = if self.popped(Pane::Song) {
                 0.0
             } else {
-                52.0 + gap
+                WAVE + gap
             };
             let mut top = all;
-            top.max.y = all.bottom() - foot - gap - wave;
+            top.max.y = all.bottom() - CONSOLE - gap - wave;
             // The record, as large as the height allows.
-            let side = top.height().min(all.width() * 0.36);
+            let side = top.height().min(all.width() * 0.5);
             let plate = top.with_max_x(top.left() + side);
             let mut middle = top.with_min_x(plate.right() + gap);
             let queue = wide && !self.popped(Pane::Queue);
             if queue {
-                middle.max.x = top.right() - (all.width() * 0.22).clamp(230.0, 380.0) - gap;
+                middle.max.x = top.right() - (all.width() * 0.2).clamp(260.0, 380.0) - gap;
             }
             let place = |ui: &mut egui::Ui, r: Rect, name: &str| {
                 let b = egui::UiBuilder::new().max_rect(r).id_salt(name.to_owned());
@@ -74,15 +83,12 @@ impl App {
                 self.queue_view(&mut place(ui, r, "queue"));
             }
             if wave > 0.0 {
-                let r = Rect::from_min_size(
-                    pos2(all.left(), top.bottom() + gap),
-                    vec2(all.width(), 52.0),
-                );
-                self.wave_row(&mut place(ui, r, "wave"), 52.0);
+                let at = pos2(all.left(), top.bottom() + gap);
+                let r = Rect::from_min_size(at, vec2(all.width(), WAVE));
+                self.wave_row(&mut place(ui, r, "wave"), WAVE);
             }
-            let low = all.with_min_y(all.bottom() - foot);
-            let ui = &mut place(ui, low, "low");
-            self.controls_row(ui, wide);
+            let low = all.with_min_y(all.bottom() - CONSOLE);
+            self.console(&mut place(ui, low, "low"), low);
         });
     }
 
@@ -154,8 +160,8 @@ impl App {
         } else {
             hud::fade(&p, base, shade(t.panel, 0.10), shade(t.panel, -0.15));
         }
-        let c = rect.center() + vec2(-rect.width() * 0.04, rect.height() * 0.02);
-        let r = rect.width().min(rect.height()) * 0.44;
+        let c = rect.center() + vec2(-rect.width() * 0.04, rect.height() * 0.03);
+        let r = rect.width().min(rect.height()) * 0.442;
         let pos = self.position_secs();
         for k in 1..=4 {
             let c = c + vec2(1.0, 2.0) * k as f32;
@@ -184,7 +190,7 @@ impl App {
         }
 
         // The arm: its needle is as far in as the song has come.
-        let hinge = c + vec2(r * 1.02, -r * 0.86);
+        let hinge = c + vec2(r * 1.0, -r * 0.80);
         let long = r * 1.32;
         let (out, inside) = (r * 0.93, r * 0.47);
         let done = (pos / duration.max(0.1)).clamp(0.0, 1.0) as f32;
@@ -260,7 +266,9 @@ impl App {
             line(47.0, &album, 13.0, t.weak);
         }
         if side > 104.0 {
-            line(65.0, &song.format, 12.0, t.weak);
+            let bpm = song.beat.map(|b| format!("   {:.0} BPM", 60.0 / b));
+            let text = song.format.clone() + &bpm.unwrap_or_default();
+            line(65.0, &text, 12.0, t.weak);
         }
 
         // Bars or a wave, below the names. The record is beside it already.
@@ -310,7 +318,8 @@ impl App {
                 .max_rect(keys)
                 .layout(egui::Layout::right_to_left(Align::Center)),
         );
-        k.spacing_mut().item_spacing.x = 4.0;
+        k.spacing_mut().item_spacing.x = 0.0;
+        k.visuals_mut().button_frame = false;
         if !queue && !lyrics_out {
             Self::pop_key(&mut k, &mut out, Pane::Lyrics);
             big = k.key("Full screen").clicked();
@@ -347,49 +356,342 @@ impl App {
         }
     }
 
-    /// Buttons, cue points, equaliser, knobs, and the way to Learn.
-    fn controls_row(&mut self, ui: &mut egui::Ui, wide: bool) {
-        let gap = ui.spacing().item_spacing.x;
-        let margin = if th().simple { 28.0 } else { 14.0 };
-        let (last, knobs) = (136.0, 3.0 * 68.0 + 8.0 + margin);
-        let rest = ui.available_width() - last - knobs - 2.0 * gap;
-        let eq_out = self.popped(Pane::Eq);
-        let both = wide && !eq_out;
-        let deck = if both { 372.0 + margin } else { rest };
-        let area = ui.available_rect_before_wrap();
-        let high = area.height();
-        let mut x = area.left();
-        let mut block = |ui: &mut egui::Ui, w: f32, body: &mut dyn FnMut(&mut egui::Ui)| {
-            let r = Rect::from_min_size(pos2(x, area.top()), vec2(w, high));
-            x += w + gap;
-            let b = egui::UiBuilder::new().max_rect(r).id_salt(x as i32);
-            body(&mut ui.new_child(b));
+    /// One board: play, pads, loop, equaliser, knobs and levels.
+    fn console(&mut self, ui: &mut egui::Ui, all: Rect) {
+        const PLAY: f32 = 158.0;
+        const KNOBS: f32 = 5.0 * 56.0;
+        let t = th();
+        let p = ui.painter().clone();
+        p.add(hud::slab(&p, all, if t.simple { 18 } else { 8 }));
+        let inner = all.shrink2(vec2(16.0, 10.0));
+        let part = |ui: &mut egui::Ui, x: f32, wide: f32, name: &str| {
+            let r = Rect::from_min_size(pos2(x, inner.top()), vec2(wide, inner.height()));
+            ui.new_child(egui::UiBuilder::new().max_rect(r).id_salt(name))
         };
-        if both || !self.eq_open || eq_out {
-            block(ui, deck, &mut |ui| self.cue_block(ui, !wide && !eq_out));
-        }
-        if both || self.eq_open && !eq_out {
-            let w = if both { rest - deck - gap } else { rest };
-            block(ui, w, &mut |ui| self.eq_block(ui, !wide));
-        }
-        block(ui, knobs, &mut |ui| self.sound_block(ui));
-        block(ui, last, &mut |ui| {
-            let (r, _) = ui.allocate_exact_size(vec2(last, high), Sense::hover());
-            self.levels(ui, r);
+        let split = |x: f32| {
+            let line = Stroke::new(1.0, t.weak.gamma_multiply(0.18));
+            p.vline(x, inner.y_range().shrink(4.0), line);
+        };
+
+        let mut x = inner.left();
+        let mut own = part(ui, x, PLAY, "play");
+        own.add_space(4.0);
+        own.horizontal(|ui| self.transport(ui, 52.0));
+        own.add_space(8.0);
+        own.horizontal(|ui| {
+            ui.visuals_mut().button_frame = false;
+            ui.spacing_mut().item_spacing.x = 0.0;
+            self.order_keys(ui, vec2(34.0, 24.0));
+            self.build_up_key(ui, vec2(66.0, 24.0));
         });
+        x += PLAY + 14.0;
+        split(x - 7.0);
+
+        let last = inner.right() - 26.0;
+        let sound = last - 14.0 - KNOBS;
+        split(sound - 9.0);
+        self.board(&mut part(ui, x + 4.0, sound - 18.0 - x - 4.0, "board"));
+        self.mixer(&mut part(ui, sound, KNOBS, "mixer"));
+        let levels = Rect::from_min_max(pos2(last, inner.top()), inner.max);
+        self.levels(ui, levels);
+    }
+
+    /// What is under the hand: cue points, beats and the loop, or the
+    /// equaliser. With enough room, all of them.
+    fn board(&mut self, ui: &mut egui::Ui) {
+        const HEAD: f32 = 22.0;
+        const LOOP: f32 = 132.0;
+        let all = ui.max_rect();
+        let id = egui::Id::new("deck page");
+        let mut page: usize = ui.data(|d| d.get_temp(id)).unwrap_or(0);
+        let eq = !self.popped(Pane::Eq);
+        let roomy = all.width() > 560.0;
+        let both = all.width() > 980.0 && eq;
+        let names: &[(usize, &str)] = match (roomy, eq && !both) {
+            (true, true) => &[(0, "Pads"), (2, "Equaliser")],
+            (true, false) => &[(0, "Pads")],
+            (false, true) => &[(0, "Cues"), (1, "Beats"), (2, "Equaliser")],
+            (false, false) => &[(0, "Cues"), (1, "Beats")],
+        };
+        if !names.iter().any(|n| n.0 == page) {
+            page = 0;
+        }
+        let head = all.with_max_y(all.top() + HEAD);
+        let row = egui::Layout::left_to_right(Align::Center);
+        let mut own = ui.new_child(egui::UiBuilder::new().max_rect(head).layout(row));
+        own.visuals_mut().button_frame = false;
+        own.spacing_mut().interact_size.y = 20.0;
+        own.spacing_mut().button_padding.x = 6.0;
+        for (n, name) in names {
+            if names.len() == 1 {
+                own.label(RichText::new(*name).size(12.0).weak());
+            } else if own.add(Key::new(*name).on(page == *n).text(12.0)).clicked() {
+                page = *n;
+            }
+        }
+        let mut out = None;
+        if page == 2 || both {
+            Self::pop_key(&mut own, &mut out, Pane::Eq);
+        }
+        if page != 2 {
+            Self::pop_key(&mut own, &mut out, Pane::Song);
+        }
+        ui.data_mut(|d| d.insert_temp(id, page));
+        let mut rest = all.with_min_y(all.top() + HEAD + 2.0);
+        if both {
+            let own = rest.with_min_x(rest.right() - 400.0);
+            rest.max.x = own.left() - 20.0;
+            let tall = all.height();
+            let own = own.with_min_y(all.top());
+            self.eq_body(
+                &mut ui.new_child(egui::UiBuilder::new().max_rect(own)),
+                tall,
+            );
+        }
+        if page == 2 {
+            self.eq_body(
+                &mut ui.new_child(egui::UiBuilder::new().max_rect(rest)),
+                rest.height(),
+            );
+        } else {
+            let ends = rest.with_min_x(rest.right() - LOOP);
+            rest.max.x = ends.left() - 14.0;
+            if roomy {
+                let half = (rest.width() - 14.0) * 0.5;
+                self.cue_pads(ui, rest.with_max_x(rest.left() + half));
+                self.beat_pads(ui, rest.with_min_x(rest.right() - half));
+            } else if page == 0 {
+                self.cue_pads(ui, rest);
+            } else {
+                self.beat_pads(ui, rest);
+            }
+            self.loop_keys(&mut ui.new_child(egui::UiBuilder::new().max_rect(ends)));
+        }
+        if let Some(o) = out {
+            self.pop_out(o);
+        }
+    }
+
+    /// Eight moments to jump to.
+    pub(super) fn cue_pads(&mut self, ui: &mut egui::Ui, all: Rect) {
+        for i in 0..8 {
+            let (name, tip) = match self.pads[i] {
+                Some(t) => (widgets::fmt_time(t), "Go there. Right-click to clear"),
+                None => (format!("Cue {}", i + 1), "Click to keep this moment"),
+            };
+            let color = wall::hue(i as f32 / 8.0);
+            let r = pad(ui, all, i, &name, color, self.pads[i].is_some());
+            let r = r.on_hover_text(tip);
+            if r.clicked() {
+                self.press_pad(i);
+            }
+            if r.secondary_clicked() {
+                self.set_pad(i, None);
+            }
+        }
+    }
+
+    /// Above: beats to repeat while held. Below: beats to jump.
+    fn beat_pads(&mut self, ui: &mut egui::Ui, all: Rect) {
+        let beat = self.song.as_ref().and_then(|s| s.beat).unwrap_or(0.5);
+        let busy = self.practice.is_some() || self.singing.is_some();
+        let mut held = None;
+        ui.add_enabled_ui(!busy, |ui| {
+            let rolls = [("1/4", 0.25), ("1/2", 0.5), ("1", 1.0), ("2", 2.0)];
+            for (i, (name, beats)) in rolls.into_iter().enumerate() {
+                let on = self.roll.as_ref().is_some_and(|r| r.pad == i);
+                let r = pad(ui, all, i, name, th().song, on);
+                if r.is_pointer_button_down_on() && ui.is_enabled() {
+                    held = Some((i, beats * beat));
+                }
+                r.on_hover_text("Repeats this many beats while held");
+            }
+            let jumps = [("-4", -4.0), ("-1", -1.0), ("+1", 1.0), ("+4", 4.0)];
+            for (i, (name, beats)) in jumps.into_iter().enumerate() {
+                let r = pad(ui, all, i + 4, name, th().you, false);
+                if r.on_hover_text("Jumps this many beats").clicked() {
+                    let end = self.song.as_ref().map_or(0.0, |s| s.duration);
+                    let to = self.position_secs() + beats * beat;
+                    self.jump(to.clamp(0.0, end), true);
+                }
+            }
+        });
+        self.hold_roll(held);
+    }
+
+    /// A pad and the seconds it repeats, or none: let go.
+    fn hold_roll(&mut self, held: Option<(usize, f64)>) {
+        if held.map(|h| h.0) == self.roll.as_ref().map(|r| r.pad) {
+            return;
+        }
+        let old = self.roll.take().map(|r| {
+            // Where the song would be without it.
+            r.from + r.since.elapsed().as_secs_f64() * self.speed
+        });
+        let from = old.unwrap_or_else(|| self.position_secs());
+        match held {
+            Some((pad, secs)) => {
+                self.send(Command::PlayRegion(Region {
+                    start: self.secs_to_frame(from),
+                    end: self.secs_to_frame(from + secs.max(0.05)),
+                    mode: RegionMode::Loop,
+                }));
+                let since = std::time::Instant::now();
+                self.roll = Some(Roll { pad, from, since });
+            }
+            None => {
+                self.apply_loop();
+                self.seek_secs(from);
+            }
+        }
+    }
+
+    /// The loop: its ends, its length, the line being sung.
+    pub(super) fn loop_keys(&mut self, ui: &mut egui::Ui) {
+        let size = vec2((ui.available_width() - 4.0) * 0.5, 24.0);
+        ui.spacing_mut().item_spacing = Vec2::splat(4.0);
+        ui.spacing_mut().interact_size.y = size.y;
+        ui.spacing_mut().button_padding.x = 2.0;
+        let any = self.loop_line || self.ab != [None, None];
+        let ends = self.ab[0].zip(self.ab[1]);
+        let last = self.song.as_ref().map_or(0.0, |s| s.duration);
+        // Shorter than this it is a buzz.
+        let long = |by: f64| {
+            let to = ends.map(|(a, b)| a + (b - a) * by);
+            to.filter(|b| *b <= last && ends.is_some_and(|(a, _)| b - a >= 0.05))
+        };
+        let keys = [
+            (
+                "Loop in",
+                self.ab[0].is_some(),
+                true,
+                "The loop begins here",
+            ),
+            ("Loop out", self.ab[1].is_some(), true, "The loop ends here"),
+            ("Half", false, long(0.5).is_some(), "A loop half as long"),
+            ("Double", false, long(2.0).is_some(), "A loop twice as long"),
+            (
+                "Loop line",
+                self.loop_line,
+                true,
+                "Repeat the line being sung",
+            ),
+            ("No loop", false, any, "Play on"),
+        ];
+        let mut did = None;
+        for row in 0..3 {
+            ui.horizontal(|ui| {
+                for k in [row * 2, row * 2 + 1] {
+                    let (name, on, can, tip) = keys[k];
+                    let key = Key::new(name).on(on).text(11.5).min_size(size);
+                    if ui.add_enabled(can, key).on_hover_text(tip).clicked() {
+                        did = Some(k);
+                    }
+                }
+            });
+        }
+        match did {
+            Some(k @ (0 | 1)) => self.set_ab(k, Some(self.position_secs())),
+            Some(2) => self.set_ab(1, long(0.5)),
+            Some(3) => self.set_ab(1, long(2.0)),
+            Some(4) => {
+                self.loop_line ^= true;
+                self.selected = self.lyrics.line_at(self.position_secs());
+                self.apply_loop();
+            }
+            Some(_) => self.no_loop(),
+            None => {}
+        }
+    }
+
+    /// Five knobs in a row, the singer above them.
+    fn mixer(&mut self, ui: &mut egui::Ui) {
+        const SIZE: f32 = 46.0;
+        let quiet_ok = self.song.as_ref().is_some_and(|s| s.karaoke_ok);
+        let tip = self.singer_tip();
+        let mut singer = self.vocal == VocalMode::Original;
+        let fits = self.key_for_voice().filter(|b| *b != self.pitch);
+        ui.spacing_mut().item_spacing = Vec2::ZERO;
+        ui.horizontal(|ui| {
+            ui.set_height(22.0);
+            ui.visuals_mut().button_frame = false;
+            ui.spacing_mut().interact_size.y = 20.0;
+            ui.add_enabled_ui(quiet_ok, |ui| {
+                ui.add_space(4.0);
+                let r = ui.add(Key::new("Singer").on(singer).text(12.0));
+                let r = r.on_hover_text(tip);
+                let r = r.on_disabled_hover_text("Mono recording: the singer can't be separated");
+                singer ^= r.clicked();
+            });
+            if let Some(best) = fits {
+                let k = ui.add(Key::new(format!("Fits {}", key_text(best))).text(12.0));
+                if k.on_hover_text("The key that suits your range").clicked() {
+                    self.change_key(best);
+                }
+            }
+        });
+        self.set_singer(singer);
+        ui.add_space(4.0);
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 10.0;
+            ui.add_space(5.0);
+            self.pace_knobs(ui, SIZE);
+            let mut v = self.filter * 100.0;
+            let shown = match v {
+                v if v < 0.0 => format!("Low {:.0}", -v),
+                v if v > 0.0 => format!("High {v:.0}"),
+                _ => "Off".into(),
+            };
+            let d = Dial {
+                name: "Filter",
+                shown: &shown,
+                range: (-100.0, 100.0),
+                from: 0.0,
+                step: 5.0,
+                home: 0.0,
+            };
+            if hud::knob(ui, &mut v, &d, SIZE).changed() {
+                self.filter = v / 100.0;
+                self.send(Command::Filter(self.filter as f32));
+            }
+            let mut v = self.echo * 100.0;
+            let shown = match v {
+                0.0 => "Off".into(),
+                v => format!("{v:.0}%"),
+            };
+            let d = Dial {
+                name: "Echo",
+                shown: &shown,
+                range: (0.0, 100.0),
+                from: 0.0,
+                step: 5.0,
+                home: 0.0,
+            };
+            if hud::knob(ui, &mut v, &d, SIZE).changed() {
+                self.echo = v / 100.0;
+                self.send_echo();
+            }
+            self.volume_knob(ui, SIZE);
+        });
+    }
+
+    /// The echo comes a beat later, whatever the song's speed.
+    pub(super) fn send_echo(&mut self) {
+        let beat = self.song.as_ref().and_then(|s| s.beat).unwrap_or(0.5);
+        let secs = beat / self.speed.max(0.1);
+        self.send(Command::Echo(self.echo as f32 * 0.8, secs as f32));
     }
 
     /// How loud the left and the right side are at this moment.
     fn levels(&mut self, ui: &mut egui::Ui, rect: Rect) {
         let t = th();
         let p = ui.painter();
-        hud::glass(p, rect);
         let song = self.song.as_ref().unwrap();
         let sound = &song.track.original;
         let from = (self.position_secs() * sound.sample_rate as f64) as isize;
-        let inner = rect.shrink2(vec2(14.0, 14.0));
-        let tall = ((inner.height() - 24.0) * 0.5).clamp(8.0, 18.0);
-        for (k, name) in ["L", "R"].into_iter().enumerate() {
+        const LAMPS: usize = 16;
+        let step = rect.height() / LAMPS as f32;
+        for k in 0..2 {
             let side = k.min(sound.num_channels() - 1);
             let level = if self.is_playing() {
                 let all = (0..512).map(|i| sound.get(side, from + i * 3).powi(2));
@@ -399,76 +701,22 @@ impl App {
             } else {
                 0.0
             };
-            let y = inner.center().y + (k as f32 - 0.5) * (tall + 14.0);
-            let font = FontId::proportional(11.0);
-            let at = pos2(inner.left(), y);
-            p.text(at, Align2::LEFT_CENTER, name, font, t.weak);
-            let bar = Rect::from_center_size(inner.center(), vec2(inner.width(), tall));
-            let bar = bar.with_min_x(inner.left() + 14.0);
-            hud::ladder(p, bar.translate(vec2(0.0, y - inner.center().y)), level);
-        }
-    }
-
-    fn cue_block(&mut self, ui: &mut egui::Ui, swap: bool) {
-        let mut out = None;
-        let mut eq = false;
-        section(
-            ui,
-            "Deck",
-            |ui| {
-                Self::pop_key(ui, &mut out, Pane::Song);
-                if swap {
-                    eq = ui.key("Equaliser").clicked();
-                }
-            },
-            |ui| {
-                ui.set_height(122.0);
-                ui.spacing_mut().item_spacing = vec2(4.0, 5.0);
-                ui.horizontal(|ui| {
-                    self.transport(ui, 54.0);
-                    ui.add_space(6.0);
-                    ui.spacing_mut().item_spacing.x = 4.0;
-                    self.order_keys(ui, vec2(40.0, 40.0));
-                    self.loop_keys(ui);
-                });
-                self.cues(ui);
-            },
-        );
-        if eq {
-            self.eq_open = true;
-        }
-        if let Some(p) = out {
-            self.pop_out(p);
-        }
-    }
-
-    /// Slowly to full speed, and the loop half or twice as long.
-    fn loop_keys(&mut self, ui: &mut egui::Ui) {
-        let size = vec2(46.0, 19.0);
-        if ui.available_width() < 58.0 + size.x + 4.0 {
-            return;
-        }
-        self.build_up_key(ui, vec2(58.0, 40.0));
-        let ends = self.ab[0].zip(self.ab[1]);
-        let last = self.song.as_ref().map_or(0.0, |s| s.duration);
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = 2.0;
-            ui.spacing_mut().interact_size.y = size.y;
-            ui.spacing_mut().button_padding.x = 2.0;
-            for (name, by, tip) in [
-                ("Half", 0.5, "A loop half as long"),
-                ("Double", 2.0, "A loop twice as long"),
-            ] {
-                // Shorter than this it is a buzz.
-                let to = ends.map(|(a, b)| a + (b - a) * by);
-                let to = to.filter(|b| *b <= last && ends.is_some_and(|(a, _)| b - a >= 0.05));
-                let key = Key::new(name).text(11.0).min_size(size);
-                let r = ui.add_enabled(to.is_some(), key);
-                if r.on_hover_text(tip).clicked() {
-                    self.set_ab(1, to);
-                }
+            for i in 0..LAMPS {
+                let f = i as f32 / LAMPS as f32;
+                let color = match f {
+                    f if f > 0.88 => t.miss,
+                    f if f > 0.70 => t.song,
+                    _ => t.you,
+                };
+                let color = color.gamma_multiply(if f < level { 1.0 } else { 0.13 });
+                let at = pos2(
+                    rect.left() + 4.0 + 12.0 * k as f32,
+                    rect.bottom() - step * (i + 1) as f32,
+                );
+                let lamp = Rect::from_min_size(at, vec2(9.0, step - 2.0));
+                p.rect_filled(lamp, 1.0, color);
             }
-        });
+        }
     }
 
     /// What is being repeated: from A to B, or the line.
@@ -526,92 +774,6 @@ impl App {
             if self.speed >= 1.0 {
                 self.climb = None;
             }
-        }
-    }
-
-    /// Eight cue points and the loop, in two rows.
-    pub(super) fn cues(&mut self, ui: &mut egui::Ui) {
-        let own = if ui.available_width() > 420.0 {
-            84.0
-        } else {
-            68.0
-        };
-        let w = (ui.available_width() - 5.0 * 4.0 - 10.0 - 2.0 * own) * 0.25;
-        let size = vec2(w.min(84.0), 29.0);
-        ui.spacing_mut().button_padding.x = 2.0;
-        for row in 0..2 {
-            ui.horizontal(|ui| {
-                for i in row * 4..row * 4 + 4 {
-                    let (name, tip) = match self.pads[i] {
-                        Some(t) => (widgets::fmt_time(t), "Go there. Right-click to clear"),
-                        None => (format!("Cue {}", i + 1), "Click to keep this moment"),
-                    };
-                    let mut k = Key::new(name).text(12.5).min_size(size);
-                    if self.pads[i].is_some() {
-                        k = k.fill(th().song);
-                    }
-                    let r = ui.add(k).on_hover_text(tip);
-                    if r.clicked() {
-                        self.press_pad(i);
-                    }
-                    if r.secondary_clicked() {
-                        self.set_pad(i, None);
-                    }
-                }
-                ui.add_space(6.0);
-                let loops: &[usize] = if row == 0 { &[0, 1] } else { &[2, 3] };
-                for &k in loops {
-                    let (name, on, tip) = [
-                        ("Loop in", self.ab[0].is_some(), "The loop begins here"),
-                        ("Loop out", self.ab[1].is_some(), "The loop ends here"),
-                        ("Loop line", self.loop_line, "Repeat the line being sung"),
-                        ("No loop", false, "Play on"),
-                    ][k];
-                    let any = self.loop_line || self.ab != [None, None];
-                    let key = Key::new(name).on(on).text(12.0).min_size(vec2(own, 29.0));
-                    if !ui
-                        .add_enabled(k < 3 || any, key)
-                        .on_hover_text(tip)
-                        .clicked()
-                    {
-                        continue;
-                    }
-                    match k {
-                        0 | 1 => {
-                            let now = self.position_secs();
-                            self.set_ab(k, Some(now));
-                        }
-                        2 => {
-                            self.loop_line ^= true;
-                            self.selected = self.lyrics.line_at(self.position_secs());
-                            self.apply_loop();
-                        }
-                        _ => self.no_loop(),
-                    }
-                }
-            });
-        }
-    }
-
-    fn eq_block(&mut self, ui: &mut egui::Ui, swap: bool) {
-        let mut out = None;
-        let mut back = false;
-        section(
-            ui,
-            "Equaliser",
-            |ui| {
-                Self::pop_key(ui, &mut out, Pane::Eq);
-                if swap {
-                    back = ui.key("Deck").clicked();
-                }
-            },
-            |ui| self.eq_body(ui, 122.0),
-        );
-        if back {
-            self.eq_open = false;
-        }
-        if let Some(p) = out {
-            self.pop_out(p);
         }
     }
 
@@ -704,6 +866,11 @@ impl App {
 
     /// Speed, key and volume.
     pub(super) fn sound_knobs(&mut self, ui: &mut egui::Ui, size: f32) {
+        self.pace_knobs(ui, size);
+        self.volume_knob(ui, size);
+    }
+
+    fn pace_knobs(&mut self, ui: &mut egui::Ui, size: f32) {
         let locked = self.singing.is_some() || self.practice.is_some() || self.hearing_take;
         ui.add_enabled_ui(!locked, |ui| {
             let mut v = self.speed * 100.0;
@@ -733,7 +900,6 @@ impl App {
                 self.change_key(k.round() as i32);
             }
         });
-        self.volume_knob(ui, size);
     }
 
     /// The volume where the knobs are, with its name below.
@@ -780,6 +946,48 @@ impl App {
         }
         r.on_hover_text(shown);
     }
+}
+
+/// One of eight pads in two rows: rubber with a light under it.
+fn pad(
+    ui: &mut egui::Ui,
+    all: Rect,
+    i: usize,
+    name: &str,
+    color: Color32,
+    lit: bool,
+) -> egui::Response {
+    const GAP: f32 = 5.0;
+    let t = th();
+    let size = (all.size() + Vec2::splat(GAP)) / vec2(4.0, 2.0) - Vec2::splat(GAP);
+    let at = vec2((i % 4) as f32, (i / 4) as f32) * (size + Vec2::splat(GAP));
+    let r = Rect::from_min_size(all.min + at, size);
+    let resp = ui.interact(r, ui.id().with(("pad", name, i)), Sense::click());
+    let kind = egui::WidgetType::Button;
+    resp.widget_info(|| egui::WidgetInfo::labeled(kind, ui.is_enabled(), name));
+    let down = resp.is_pointer_button_down_on();
+    let near = resp.hovered() || resp.has_focus();
+    let round = if t.simple { 10 } else { 5 };
+    let p = ui.painter();
+    let light = match (down, lit, near) {
+        (true, ..) => 0.85,
+        (_, true, true) => 0.55,
+        (_, true, _) => 0.42,
+        (_, _, true) => 0.16,
+        _ => 0.0,
+    };
+    let rubber = t.over(shade(t.well, if t.simple { 0.06 } else { 0.10 }));
+    p.rect_filled(r, round, rubber);
+    p.rect_filled(r, round, color.gamma_multiply(light));
+    let edge = match light > 0.3 {
+        true => color,
+        false => t.weak.gamma_multiply(0.22),
+    };
+    p.rect_stroke(r, round, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
+    let ink = if light > 0.3 { t.lit } else { t.weak };
+    let font = FontId::proportional((r.width() * 0.22).clamp(10.0, 12.5));
+    p.text(r.center(), Align2::CENTER_CENTER, name, font, ink);
+    resp
 }
 
 #[cfg(test)]
@@ -833,6 +1041,32 @@ mod tests {
         look.run("click:Double;wait:0.1;click:Double;wait:0.1;click:Double;wait:0.1;click:Double;wait:0.1");
         // The song ends before a loop of 32 seconds would.
         assert_eq!(look.app.state().app().ab, [Some(4.0), Some(20.0)]);
+    }
+
+    #[test]
+    fn a_pad_repeats_beats_and_the_song_goes_on_behind_it() {
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let demo = demo.join("Corvio Demo - Line by Line.wav");
+        let mut look = Look::new();
+        look.run(&format!("open:{};click:Player;wait:0.2", demo.display()));
+        look.app.state().app().seek_secs(8.0);
+        look.run("wait:0.2");
+        let from = look.app.state().app().position_secs();
+        look.app.state_mut().app().hold_roll(Some((0, 0.25)));
+        let since = std::time::Instant::now();
+        // The pad is not under the mouse, so the next picture would let go.
+        std::thread::sleep(std::time::Duration::from_millis(900));
+        {
+            let state = look.app.state();
+            let app = state.app();
+            let at = app.position_secs();
+            assert!(at >= from - 0.05 && at < from + 0.35, "{at} from {from}");
+        }
+        look.app.state_mut().app().hold_roll(None);
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        let gone = since.elapsed().as_secs_f64();
+        let at = look.app.state().app().position_secs();
+        assert!((at - from - gone).abs() < 0.25, "{at} after {gone}");
     }
 
     #[test]

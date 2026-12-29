@@ -146,7 +146,7 @@ impl Widget for Key {
             (Some(f), _) => on(f),
             (None, true) if quiet => self.ink.unwrap_or(t.song),
             (None, true) => t.lit,
-            (None, false) if quiet && self.on.is_some() => t.weak,
+            (None, false) if quiet => t.weak,
             (None, false) => self.ink.unwrap_or(t.text),
         };
         let height = ui.spacing().interact_size.y;
