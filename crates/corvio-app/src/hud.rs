@@ -77,7 +77,21 @@ fn dye(m: &mut Mesh, r: Rect, top: Color32, bottom: Color32) {
 fn made(p: &Painter, shape: RectShape) -> Mesh {
     let dots = p.ctx().pixels_per_point();
     let mut m = Mesh::default();
-    Tessellator::new(dots, Default::default(), [1, 1], Vec::new()).tessellate_rect(&shape, &mut m);
+    let mut t = Tessellator::new(dots, Default::default(), [1, 1], Vec::new());
+    let half = shape.rect.width() * 0.5;
+    if shape.rect.height() == 2.0 * half && shape.corner_radius.nw as f32 >= half {
+        // A rectangle as round as this has two corners in one point at each
+        // side, and a stray bright pixel there.
+        let c = egui::epaint::CircleShape {
+            center: shape.rect.center(),
+            radius: half - shape.stroke.width * 0.5,
+            fill: shape.fill,
+            stroke: shape.stroke,
+        };
+        t.tessellate_circle(c, &mut m);
+    } else {
+        t.tessellate_rect(&shape, &mut m);
+    }
     m
 }
 
@@ -620,6 +634,9 @@ pub fn plate(
             m.add_triangle(a + 1, a + N + 1, a + N + 2);
         }
     }
+    if lean != Vec2::ZERO {
+        soften(&mut m, N, 1.0 / p.ctx().pixels_per_point());
+    }
     p.add(m);
     [
         place(0.0, 0.0),
@@ -627,6 +644,32 @@ pub fn plate(
         place(1.0, 1.0),
         place(0.0, 1.0),
     ]
+}
+
+/// Let the slanted edges of a grid of `n` by `n` fade over one pixel.
+fn soften(m: &mut Mesh, n: u32, pixel: f32) {
+    let at = |i, j| j * (n + 1) + i;
+    let sides: [&dyn Fn(u32) -> u32; 4] = [&|k| at(k, 0), &|k| at(n, k), &|k| at(n - k, n), &|k| {
+        at(0, n - k)
+    }];
+    for side in sides {
+        let (a, b) = (
+            m.vertices[side(0) as usize].pos,
+            m.vertices[side(n) as usize].pos,
+        );
+        let out = (b - a).normalized().rot90() * pixel;
+        let first = m.vertices.len() as u32;
+        for k in 0..=n {
+            let mut v = m.vertices[side(k) as usize];
+            v.pos += out;
+            v.color = Color32::TRANSPARENT;
+            m.vertices.push(v);
+        }
+        for k in 0..n {
+            m.add_triangle(side(k), side(k + 1), first + k);
+            m.add_triangle(side(k + 1), first + k, first + k + 1);
+        }
+    }
 }
 
 /// An outline around the corners a plate has.

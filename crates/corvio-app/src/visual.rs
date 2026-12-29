@@ -310,26 +310,35 @@ impl Visual {
             None => egui::Mesh::default(),
         };
         let paper = shade(t.song, -0.08);
-        let mut corner = |at: Vec2| {
+        let mut corner = |at: Vec2, far: f32, solid: bool| {
             m.vertices.push(egui::epaint::Vertex {
-                pos: c + turn * at * label,
+                pos: c + turn * at * far,
                 uv: match s.cover {
                     Some(_) => Pos2::new(0.5, 0.5) + at * 0.5,
                     None => egui::epaint::WHITE_UV,
                 },
                 color: match s.cover {
+                    _ if !solid => Color32::TRANSPARENT,
                     Some(_) => Color32::WHITE,
                     None => paper,
                 },
             });
         };
-        corner(Vec2::ZERO);
+        corner(Vec2::ZERO, 0.0, true);
         const N: u32 = 64;
-        for k in 0..N {
-            corner(Vec2::angled(k as f32 / N as f32 * std::f32::consts::TAU));
+        // The rim fades over one pixel, or a small label would be jagged.
+        let pixel = 1.0 / p.ctx().pixels_per_point();
+        for (far, solid) in [(label, true), (label + pixel, false)] {
+            for k in 0..N {
+                let at = Vec2::angled(k as f32 / N as f32 * std::f32::consts::TAU);
+                corner(at, far, solid);
+            }
         }
         for k in 0..N {
-            m.add_triangle(0, 1 + k, 1 + (k + 1) % N);
+            let (a, b) = (1 + k, 1 + (k + 1) % N);
+            m.add_triangle(0, a, b);
+            m.add_triangle(a, b, a + N);
+            m.add_triangle(b, a + N, b + N);
         }
         p.add(m);
         let ink = shade(on(paper), 0.12);

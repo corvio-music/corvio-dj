@@ -4,6 +4,10 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 29 December 2026
 
+### No ragged edges
+- **Found by enlarging pictures at 150%:** round keys had a bright pixel at the left and right, covers that lean had hard steps along their edges, and so had the label of the record.
+- **What:** round keys are drawn as circles; slanted edges and the label fade over one pixel.
+
 ### The record turns evenly
 - **Why:** the owner saw it jerk. It was meant to be shown 30 times a second.
 - **Measured** with the window outside the screen, 6 s each, and with nothing else busy: only 22 pictures a second came, 47 ms apart. Corvio's own work took 1 to 2 ms of that. The rest was the graphics driver (AMD, OpenGL) waiting in steps of about 15 ms. Asking for 60 changed nothing.
