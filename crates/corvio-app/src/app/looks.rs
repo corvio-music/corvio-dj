@@ -413,7 +413,7 @@ impl App {
         let mut r = ui.new_child(egui::UiBuilder::new().max_rect(right).layout(l));
         self.volume_dial(&mut r, 46.0);
         r.add_space(8.0);
-        if r.add(Key::new("Learn").fill(shell::learn_colour()))
+        if r.add(Key::new("Learn").glow(shell::learn_colour()))
             .clicked()
         {
             self.go_way(Way::Learn);

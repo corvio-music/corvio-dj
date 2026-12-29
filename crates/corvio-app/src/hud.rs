@@ -53,15 +53,23 @@ pub fn dome(p: &Painter, c: Pos2, r: f32, face: Color32) {
 
 /// Text that shines a little, as in a lit display.
 pub fn glow(p: &Painter, at: Pos2, align: Align2, text: &str, size: f32, color: Color32) -> Rect {
-    let font = FontId::proportional(size);
-    if !th().is_light() {
-        let soft = color.gamma_multiply(0.10);
-        for k in 0..6 {
-            let d = Vec2::angled(k as f32 / 6.0 * TAU) * (1.0 + size * 0.05);
-            p.text(at + d, align, text, font.clone(), soft);
-        }
+    let g = p.layout_no_wrap(text.to_owned(), FontId::proportional(size), color);
+    let r = align.anchor_size(at, g.size());
+    halo(p, r.min, &g, color);
+    p.galley(r.min, g, color);
+    r
+}
+
+/// The light around text that shines.
+pub fn halo(p: &Painter, at: Pos2, g: &std::sync::Arc<egui::Galley>, color: Color32) {
+    if th().is_light() {
+        return;
     }
-    p.text(at, align, text, font, color)
+    let soft = color.gamma_multiply(0.10);
+    for k in 0..6 {
+        let d = Vec2::angled(k as f32 / 6.0 * TAU) * (1.0 + g.size().y * 0.04);
+        p.galley_with_override_text_color(at + d, g.clone(), soft);
+    }
 }
 
 /// Give a white mesh a colour that changes downwards. Its soft edges stay.
@@ -493,8 +501,6 @@ pub struct Tab<'a> {
     pub on: bool,
     /// Stands out in this colour.
     pub color: Option<Color32>,
-    /// A key of that colour, not only a name in it.
-    pub full: bool,
     pub size: f32,
     pub tall: f32,
 }
@@ -534,23 +540,11 @@ pub fn tab(ui: &mut Ui, tab: &Tab) -> Response {
     } else {
         0.0
     };
-    let mut ink = ink;
-    if let (true, Some(c)) = (tab.full, tab.color) {
-        let cap = rect.shrink2(vec2(3.0, 7.0)).translate(vec2(0.0, down));
-        let round = if t.simple { 14 } else { 7 };
-        let c = if near { shade(c, 0.07) } else { c };
-        p.add(block(p, cap, round, c, false));
-        ink = on(c);
-        if tab.on {
-            let line = cap.shrink2(vec2(round as f32, 0.0));
-            p.rect_filled(
-                line.with_min_y(cap.bottom() - 4.0)
-                    .with_max_y(cap.bottom() - 2.0),
-                1.0,
-                ink,
-            );
-        }
-    } else if tab.on {
+    let ink = match tab.on && tab.name.is_empty() {
+        true => t.song,
+        false => ink,
+    };
+    if tab.on && !tab.name.is_empty() {
         // A key that stands out of the plate, with light under it.
         let c = tab.color.unwrap_or(t.song);
         let cap = rect.shrink2(vec2(1.0, 2.0)).translate(vec2(0.0, down));
@@ -580,6 +574,9 @@ pub fn tab(ui: &mut Ui, tab: &Tab) -> Response {
     }
     // By its capitals, not by its line.
     let up = g.size().y * 0.5;
+    if tab.color.is_some() {
+        halo(p, pos2(x, mid - up), &g, ink);
+    }
     p.galley_with_override_text_color(pos2(x, mid - up), g, ink);
     r
 }

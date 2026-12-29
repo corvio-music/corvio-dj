@@ -869,7 +869,10 @@ mod tests {
         let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
         let demo = demo.join("Corvio Demo - Line by Line.wav");
         let mut look = Look::new();
-        look.run(&format!("open:{};click:Karaoke", demo.display()));
+        look.run(&format!(
+            "open:{};click:Player;click:Karaoke",
+            demo.display()
+        ));
         for _ in 0..200 {
             look.wait(0.05);
             if !look.app.state().app().map.busy() {
@@ -918,14 +921,14 @@ mod tests {
             }
             look.wait(0.05);
         }
-        look.run("click:Karaoke;wait:0.1");
+        look.run("click:Player;click:Karaoke;wait:0.1");
         {
             let state = look.app.state();
             let mut app = state.app();
             app.send(Command::Pause);
             app.seek_secs(7.0);
         }
-        look.run("wait:0.1;click:Warm-up;wait:0.1");
+        look.run("wait:0.1;click:Learn;click:Warm-up;wait:0.1");
         assert!(look.app.state().app().tab == Tab::Warm);
         look.app.state().app().seek_secs(1.0);
         look.wait(0.1);

@@ -223,7 +223,7 @@ impl App {
         if !singing && self.lyrics.is_synced() {
             let i = self.line_here();
             let k = Key::new(format!("Practise line {}", i + 1));
-            let k = k.fill(shell::learn_colour()).min_size(vec2(0.0, 42.0));
+            let k = k.glow(shell::learn_colour()).min_size(vec2(0.0, 42.0));
             let tip = "Hear it, sing it, get a score";
             if r.add(k).on_hover_text(tip).clicked() {
                 return self.drill_here(i);

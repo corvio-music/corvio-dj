@@ -360,30 +360,6 @@ impl App {
         }
     }
 
-    /// The keys in the title bar of the Words screen, right to left.
-    pub(super) fn dub_keys(&mut self, ui: &mut egui::Ui) {
-        use vocabulary::Page;
-        let page = self.words_shown();
-        for (this, name) in [
-            (Page::Review, "Review"),
-            (Page::Starter, "Singing words"),
-            (Page::Dub, "Dub"),
-            (Page::Lyrics, "Lyrics"),
-        ] {
-            if self.song.is_none() && matches!(this, Page::Dub | Page::Lyrics) {
-                continue;
-            }
-            let due = self.due_cards.len();
-            let name = match this {
-                Page::Review if due > 0 => format!("Review {due}"),
-                _ => name.to_string(),
-            };
-            if ui.add(Key::new(name).on(page == this)).clicked() {
-                self.words_page = this;
-            }
-        }
-    }
-
     pub(super) fn sing_dub(&mut self, on: bool) {
         self.dub.sing = on;
         // Two texts at once is a mess, so the singer makes room.
@@ -427,7 +403,7 @@ mod tests {
         let demo = demo.join("Corvio Demo - Line by Line.wav");
         let mut look = Look::new();
         look.run(&format!(
-            "open:{};click:Words;click:Dub;wait:0.1",
+            "open:{};click:Menu;click:Dub;click:Own words;wait:0.1",
             demo.display()
         ));
         look.wait(1.0);
@@ -453,7 +429,7 @@ mod tests {
         look.run("click:Dub;wait:0.1");
         assert!(look.shows("Sing it back to me"));
         // Corrected once, a word counts so everywhere.
-        look.run("click:Words;click:Dub;wait:0.1;click:5 / 5;wait:0.1;click:home  1;wait:0.1");
+        look.run("click:Menu;click:Dub;click:Own words;wait:0.1;click:5 / 5;wait:0.1;click:home  1;wait:0.1");
         assert!(look.shows("6 / 5") && look.shows("home  2"));
         {
             let mut app = look.app.state_mut().app();
@@ -462,7 +438,7 @@ mod tests {
         look.run("wait:0.1");
         assert!(look.shows("6 / 5"));
         // Other lyrics: one line more at the top, one gone.
-        look.run("click:Words;wait:0.1");
+        look.run("click:Learn;wait:0.1");
         {
             let mut app = look.app.state_mut().app();
             app.set_lyrics_text("[00:01.00]New\n[00:02.60]Sing it back to me\n", true);
@@ -470,7 +446,7 @@ mod tests {
             // A line that is gone, and an instrumental one in its place.
             app.set_lyrics_text("[00:01.00]New\n[00:02.60]...\n", true);
         }
-        look.run("click:Dub;wait:0.1");
+        look.run("click:Menu;click:Dub;click:Own words;wait:0.1");
         assert!(look.shows("Other lines") && look.shows("Bring it home to tea"));
     }
 
@@ -479,7 +455,10 @@ mod tests {
         let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
         let demo = demo.join("Corvio Demo - Line by Line.wav");
         let mut look = Look::new();
-        look.run(&format!("open:{};click:Words;wait:0.1", demo.display()));
+        look.run(&format!(
+            "open:{};click:Learn;click:Words;wait:0.1",
+            demo.display()
+        ));
         {
             let mut app = look.app.state_mut().app();
             let text = "[00:01.00]さくら corazón\n[00:04.00]사랑해\n";

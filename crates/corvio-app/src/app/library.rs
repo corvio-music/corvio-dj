@@ -272,6 +272,7 @@ impl App {
         self.shelf.covers.take_in(ui.ctx());
         let mut import = false;
         ui.horizontal(|ui| {
+            ui.visuals_mut().button_frame = false;
             let before = self.shelf.view;
             let v = &mut self.shelf.view;
             for (view, name) in [

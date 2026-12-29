@@ -27,8 +27,18 @@ struct Line {
     points: f32,
 }
 
+/// The pages of Dub.
+#[derive(Clone, Copy, PartialEq, Default)]
+pub(super) enum Page {
+    #[default]
+    Game,
+    /// Your own words to the whole song.
+    Own,
+}
+
 #[derive(Default)]
 pub(super) struct Round {
+    page: Page,
     lines: Vec<Line>,
     since: Option<Instant>,
     /// Your words with the song's times, while singing.
@@ -104,12 +114,13 @@ impl App {
         self.round = Round {
             lines,
             best,
+            page: self.round.page,
             ..Round::default()
         };
     }
 
     pub(super) fn tick_round(&mut self) {
-        if self.tab != Tab::Round {
+        if self.tab != Tab::Round || self.round.page != Page::Game {
             if self.singing_round() {
                 self.stop_singing();
             }
@@ -265,7 +276,8 @@ impl App {
 
     pub(super) fn round_screen(&mut self, ctx: &egui::Context) {
         let bare = egui::Frame::new().fill(th().back()).inner_margin(6);
-        if self.song.is_some() {
+        let own = self.round.page == Page::Own;
+        if self.song.is_some() && !own {
             egui::TopBottomPanel::bottom("round_bar")
                 .frame(bare)
                 .show_separator_line(false)
@@ -278,8 +290,11 @@ impl App {
                     ui.label(RichText::new(format!("Best {b}")).weak());
                 }
             };
-            section(ui, "Dub game", side, |ui| {
-                if self.song.is_none() {
+            let bar = ui.available_rect_before_wrap();
+            section(ui, "Dub", side, |ui| {
+                if own && self.song.is_some() {
+                    self.dub_view(ui);
+                } else if self.song.is_none() {
                     self.shelf.covers.take_in(ui.ctx());
                     self.wall_view(ui);
                 } else if self.round.lines.is_empty() {
@@ -295,6 +310,11 @@ impl App {
                         .auto_shrink([false; 2])
                         .show(ui, |ui| self.round_lines(ui));
                 }
+            });
+            let bar = bar.with_max_x(bar.left() + 220.0);
+            crate::controls::title_keys(ui, bar, |ui| {
+                ui.pick(&mut self.round.page, Page::Own, "Own words");
+                ui.pick(&mut self.round.page, Page::Game, "Game");
             });
         });
     }
@@ -505,7 +525,7 @@ impl App {
             let own = self.round.own();
             let free = self.can_keep_lines(&own);
             let k = Key::new("Keep words").min_size(big);
-            let tip = "Adds them to Dub in Words";
+            let tip = "Adds them to Own words";
             if r.add_enabled(free, k).on_hover_text(tip).clicked() {
                 self.keep_lines(&own);
             }
@@ -552,7 +572,7 @@ mod tests {
         let demo = demo.join("Corvio Demo - Line by Line.wav");
         let mut look = Look::new();
         look.run(&format!(
-            "open:{};click:Menu;click:Dub game;wait:0.3",
+            "open:{};click:Menu;click:Dub;wait:0.3",
             demo.display()
         ));
         let until = |look: &mut Look, fits: &dyn Fn(&crate::app::App) -> bool| {
@@ -589,7 +609,7 @@ mod tests {
         }
         look.run("click:Hear it;wait:0.3");
         assert!(look.app.state().app().round.hearing);
-        look.run("click:Keep words;click:Words;click:Dub;wait:0.2");
+        look.run("click:Keep words;click:Own words;wait:0.2");
         {
             let state = look.app.state();
             let app = state.app();

@@ -739,12 +739,15 @@ impl App {
             label(at, side, &title, &artist);
             at += side + 10.0;
             if n == 0 {
-                let key = Rect::from_min_size(pos2(at, top - 64.0), vec2(132.0, 56.0));
-                let k = Key::new("Learn").fill(shell::learn_colour()).text(22.0);
-                if ui.put(key, k.min_size(key.size())).clicked() {
+                let key = Rect::from_min_size(pos2(at - 4.0, top - 34.0), vec2(62.0, 26.0));
+                let k = Key::new("Learn").glow(shell::learn_colour()).text(16.0);
+                let own = egui::UiBuilder::new().max_rect(key);
+                let mut own = ui.new_child(own);
+                own.visuals_mut().button_frame = false;
+                if own.put(key, k.min_size(key.size())).clicked() {
                     took = Some(Shelved::Learn(i));
                 }
-                at += key.width() + 12.0;
+                at += key.width() + 8.0;
             }
         }
         took
@@ -1089,20 +1092,20 @@ pub(super) fn choice(
         let by = if on { 0.16 } else { 0.07 };
         p.rect_filled(r, t.corner.min(6), t.lit.gamma_multiply(by));
     }
-    let lamp = Rect::from_center_size(r.left_center() + vec2(9.0, 0.0), vec2(6.0, 6.0));
-    let c = color.unwrap_or(t.song);
-    let dim = if on || color.is_some() { 1.0 } else { 0.25 };
-    p.rect_filled(lamp, 1.0, c.gamma_multiply(dim));
+    if on {
+        let bar = r.shrink2(vec2(0.0, 4.0)).with_max_x(r.left() + 2.0);
+        p.rect_filled(bar, 1.0, color.unwrap_or(t.song));
+    }
+    let left = r.left() + if color.is_some() { 22.0 } else { 12.0 };
+    if let Some(c) = color {
+        p.circle_filled(r.left_center() + vec2(13.0, 0.0), 2.5, c);
+    }
     let ink = if on { t.lit } else { t.text };
     let small = FontId::proportional(13.0);
     let mut job = egui::text::LayoutJob::simple_singleline(name.into(), small, ink);
     job.wrap = egui::text::TextWrapping::truncate_at_width(r.width() - 60.0);
     let g = p.layout_job(job);
-    p.galley(
-        pos2(r.left() + 20.0, r.center().y - g.size().y * 0.5),
-        g,
-        ink,
-    );
+    p.galley(pos2(left, r.center().y - g.size().y * 0.5), g, ink);
     let right = r.right_center() - vec2(6.0, 0.0);
     p.text(
         right,

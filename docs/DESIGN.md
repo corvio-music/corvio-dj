@@ -250,7 +250,9 @@ Paid services teach several instruments with courses, thousands of songs, notes 
 What the first users said on 26 December 2026: the front page is dull, Player has nothing going for it, Karaoke looks the same as Player, and the same buttons appear two and three times. The answer is one idea carried through: **Corvio is a hi-fi deck of the 1980s, as clear as a new one.**
 
 - **Parts you want to touch.** Knobs in a ring of lamps, faders, a record to turn by hand, covers that lean towards the mouse. Each moves only when touched, so a still screen costs nothing.
-- **Every control once.** The top bar says where you are. A screen never repeats it. Learn is the one exception (29 December 2026): it comes first in the top bar, is the largest key in the Player and stands beside the last song on the front page.
+- **Every control once.** The top bar says where you are. A screen never repeats it.
+- **Three places** (30 December 2026): Learn (Lines, Warm-up, Words), Library and Player (Deck, Karaoke). Six names side by side seemed to open the same thing. Dub is in the menu.
+- **Names are not blocks.** In the top bar, in title bars and over the library a choice is a word with a line under it. Raised keys are for what you play with. Learn shines violet; it is never a filled violet block.
 - **Every control says what it does.** "Cue 1" and "Loop in", not "1" and "A".
 - **Colour has meaning.** Orange is the song, teal is your voice and Karaoke, violet is Learn. Artists have colours of their own on the wall.
 

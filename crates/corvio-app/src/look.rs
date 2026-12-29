@@ -2,7 +2,7 @@
 //! screens. Nothing appears on the desktop and no library is opened but an
 //! empty one of its own.
 //!
-//! `CORVIO_STEPS="click:Karaoke;wait:1;shot:sing" cargo test look -- --ignored --nocapture`
+//! `CORVIO_STEPS="click:Player;click:Karaoke;wait:1;shot:sing" cargo test look -- --ignored --nocapture`
 //! writes `sing.png` into `target/look`. Steps, separated by `;`:
 //! `music:folder` (into the library), `open:file or folder`, `double:name`, `click:name`, `right:name`, `tap:x,y`, `drag:x,y,x,y`, `wheel:x,y,by`,
 //! `key:name`, `hold:key,ms`, `type:text`, `wait:secs`, `size:w,h`,
@@ -309,8 +309,7 @@ fn every_screen_opens() {
         ("Karaoke", "Demo song"),
         ("Learn", "Demo song"),
         ("Warm-up", "Find range"),
-        ("Words", "Add all"),
-        ("Review", "None due, 0 in deck"),
+        ("Words", "0 cards, none due"),
         ("Settings", "Theme"),
     ] {
         assert!(app.click(tab), "no button {tab}");

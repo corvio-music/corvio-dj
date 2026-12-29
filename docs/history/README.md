@@ -267,3 +267,11 @@ First in the top bar as the only coloured key, largest in the Player, and beside
 Before, and now in Black and Dusk. The record slides out of its sleeve while a song plays, beside the line being sung.
 
 <a href="27-bar-before_after.webp"><img src="27-bar-before_after.webp" width="49%" alt="A small bar with a record in it: before_after"></a>
+
+## Three places, 30 December
+
+Learn, Library and Player, with their pages as quiet names beside them. No more filled violet keys. Words is one page: lyrics, dictionary and what was saved.
+
+<a href="28-places-front.webp"><img src="28-places-front.webp" width="49%" alt="Three places: front"></a>
+<a href="28-places-learn.webp"><img src="28-places-learn.webp" width="49%" alt="Three places: learn"></a>
+<a href="28-places-words.webp"><img src="28-places-words.webp" width="49%" alt="Three places: words"></a>

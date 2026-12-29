@@ -22,7 +22,27 @@ pub(super) struct Place {
     recall: bool,
     view: library::View,
     page: Option<library::Page>,
-    words: vocabulary::Page,
+}
+
+/// The three places of Corvio. The rest of its screens are pages of them.
+#[derive(Clone, Copy, PartialEq)]
+enum Home {
+    Learn,
+    Library,
+    Player,
+}
+
+/// A screen: the tab, and for `Tab::Practice` which of its two.
+pub(super) type Leaf = (Tab, Way);
+
+impl Home {
+    fn first(self) -> Leaf {
+        match self {
+            Home::Learn => (Tab::Practice, Way::Learn),
+            Home::Library => (Tab::Library, Way::Learn),
+            Home::Player => (Tab::Player, Way::Learn),
+        }
+    }
 }
 
 const TALL: f32 = 44.0;
@@ -44,6 +64,25 @@ pub(super) fn learn_colour() -> Color32 {
 }
 
 impl App {
+    fn page(&self) -> Leaf {
+        let way = if self.tab == Tab::Practice {
+            self.way
+        } else {
+            Way::Learn
+        };
+        (self.tab, way)
+    }
+
+    /// Which of the three places is open. None: the dub game or Settings.
+    fn place(&self) -> Option<Home> {
+        match self.page() {
+            (Tab::Practice, Way::Along) | (Tab::Player, _) => Some(Home::Player),
+            (Tab::Practice | Tab::Words | Tab::Warm, _) => Some(Home::Learn),
+            (Tab::Library, _) => Some(Home::Library),
+            _ => None,
+        }
+    }
+
     pub(super) fn top_bar(&mut self, ctx: &egui::Context) {
         let t = th();
         let frame = egui::Frame::new().fill(t.over(t.case));
@@ -62,7 +101,6 @@ impl App {
                         icon,
                         on,
                         color,
-                        full: false,
                         size,
                         tall: TALL,
                     };
@@ -76,34 +114,24 @@ impl App {
                     });
                     hud::divider(ui, TALL);
                     let narrow = ui.available_width() < 760.0;
-                    let size = if narrow { 12.0 } else { 13.0 };
-                    let main = size + if narrow { 2.0 } else { 3.0 };
-                    let sing = |way| self.tab == Tab::Practice && self.way == way;
-                    let (along, learn) = (sing(Way::Along), sing(Way::Learn));
+                    let size = if narrow { 13.0 } else { 14.0 };
+                    let here = self.place();
                     let mut to = None;
-                    // What Corvio is for comes first, and is the only key
-                    // that is coloured in.
-                    let k = tab("Learn", None, learn, Some(learn_colour()), main);
-                    if hud::tab(ui, &hud::Tab { full: true, ..k }).clicked() {
-                        to = Some((Tab::Practice, Some(Way::Learn)));
-                    }
-                    for (this, name) in [(Tab::Library, "Library"), (Tab::Player, "Player")] {
-                        let on = self.tab == this;
-                        if hud::tab(ui, &tab(name, None, on, None, size)).clicked() {
-                            to = Some((this, None));
-                        }
-                        hud::divider(ui, TALL);
-                    }
-                    let mic = Some(Icon::Mic);
-                    let k = tab("Karaoke", mic, along, Some(t.you), size);
-                    if hud::tab(ui, &k).clicked() {
-                        to = Some((Tab::Practice, Some(Way::Along)));
-                    }
-                    hud::divider(ui, TALL);
-                    for (this, name) in [(Tab::Warm, "Warm-up"), (Tab::Words, "Words")] {
-                        let on = self.tab == this;
-                        if hud::tab(ui, &tab(name, None, on, None, size)).clicked() {
-                            to = Some((this, None));
+                    for (place, name, color) in [
+                        (Home::Learn, "Learn", Some(learn_colour())),
+                        (Home::Library, "Library", None),
+                        (Home::Player, "Player", None),
+                    ] {
+                        let k = tab(name, None, here == Some(place), color, size);
+                        if hud::tab(ui, &k).clicked() {
+                            // A place opens where it was left; from inside,
+                            // its name leads to its first page.
+                            to = Some(match place {
+                                Home::Library => (Tab::Library, Way::Learn),
+                                p if here == Some(p) => p.first(),
+                                Home::Learn => self.last_learn,
+                                Home::Player => self.last_player,
+                            });
                         }
                     }
                     let own = egui::Rect::from_x_y_ranges(
@@ -113,9 +141,38 @@ impl App {
                     let round = if t.simple { 15 } else { 8 };
                     let slab = hud::slab(ui.painter(), own, round);
                     ui.painter().set(plate, slab);
+
+                    // The pages of the place someone is in.
+                    ui.add_space(if narrow { 10.0 } else { 20.0 });
+                    let words = (Tab::Words, Way::Learn);
+                    let warm = (Tab::Warm, Way::Learn);
+                    let pages: &[_] = match here {
+                        Some(Home::Learn) => &[
+                            (Home::Learn.first(), "Lines"),
+                            (warm, "Warm-up"),
+                            (words, "Words"),
+                        ],
+                        Some(Home::Player) => &[
+                            (Home::Player.first(), "Deck"),
+                            ((Tab::Practice, Way::Along), "Karaoke"),
+                        ],
+                        _ => &[],
+                    };
+                    ui.visuals_mut().button_frame = false;
+                    let colour = match here {
+                        Some(Home::Learn) => learn_colour(),
+                        _ => t.song,
+                    };
+                    for (page, name) in pages {
+                        let on = self.page() == *page;
+                        let k = Key::new(*name).on(on).ink(colour).text(size - 0.5);
+                        if ui.add(k.min_size(vec2(0.0, 30.0))).clicked() {
+                            to = Some(*page);
+                        }
+                    }
                     match to {
-                        Some((_, Some(way))) => self.go_way(way),
-                        Some((tab, None)) => self.go_to(tab),
+                        Some((Tab::Practice, way)) => self.go_way(way),
+                        Some((tab, _)) => self.go_to(tab),
                         None => {}
                     }
                     if self.playing.opening()
@@ -152,7 +209,14 @@ impl App {
     fn back_key(&mut self, ui: &mut egui::Ui) {
         let here = self.song.as_ref().map(|s| &s.path);
         let left = self.left.as_ref().filter(|l| Some(&l.song) == here);
-        let there = |l: &&Left| self.tab == Tab::Practice && self.way == l.way;
+        // In Learn or the Player it is one of the names beside this already.
+        let there = |l: &&Left| {
+            let home = match l.way {
+                Way::Learn => Home::Learn,
+                Way::Along => Home::Player,
+            };
+            self.place() == Some(home)
+        };
         let Some(l) = left.filter(|l| !there(l)) else {
             return;
         };
@@ -162,7 +226,8 @@ impl App {
             "Karaoke"
         };
         let name = format!("Back to {name}  {}", widgets::fmt_clock(l.pos));
-        let k = Key::new(name).fill(th().song);
+        ui.visuals_mut().button_frame = false;
+        let k = Key::new(name).glow(th().song);
         if ui.add(k.min_size(vec2(0.0, 28.0))).clicked() {
             self.go_back();
         }
@@ -194,13 +259,17 @@ impl App {
                 Tab::Library => {
                     self.shelf.view == p.view && page(&self.shelf.page) == page(&p.page)
                 }
-                Tab::Words => self.words_page == p.words,
                 _ => true,
             }
     }
 
     /// Remember every screen that is left, however it was left.
     pub(super) fn tick_trail(&mut self) {
+        match self.place() {
+            Some(Home::Learn) => self.last_learn = self.page(),
+            Some(Home::Player) => self.last_player = self.page(),
+            _ => {}
+        }
         if self.here.as_ref().is_some_and(|p| self.is_here(p)) {
             return;
         }
@@ -210,7 +279,6 @@ impl App {
             recall: self.recalling(),
             view: self.shelf.view,
             page: self.shelf.page.clone(),
-            words: self.words_page,
         };
         if let Some(old) = self.here.replace(now) {
             self.trail.push(old);
@@ -250,7 +318,6 @@ impl App {
         if let Some(library::Page::List(id)) = self.shelf.page {
             self.open_playlist(id);
         }
-        self.words_page = p.words;
         self.here = Some(p);
     }
 
@@ -273,11 +340,18 @@ impl App {
         let Some(song) = &self.song else { return };
         let going = self.singing.as_ref().is_some_and(|s| s.open_end());
         let sung = self.singing.as_ref().map(|s| s.at);
+        let going = going || self.practice.is_some();
+        let pos = sung.unwrap_or_else(|| self.position_secs());
+        // Passing through Learn on the way to one of its pages is no stop.
+        let passing = |l: &Left| l.song == song.path && (l.pos - pos).abs() < 0.5;
+        if !going && self.left.as_ref().is_some_and(passing) {
+            return;
+        }
         self.left = Some(Left {
             way: self.way,
             song: song.path.clone(),
-            pos: sung.unwrap_or_else(|| self.position_secs()),
-            going: going || self.practice.is_some(),
+            pos,
+            going,
         });
     }
 
@@ -454,7 +528,6 @@ impl App {
                 icon: Some(Icon::Large),
                 on: false,
                 color: None,
-                full: false,
                 size: 12.0,
                 tall: 34.0,
             };
@@ -550,8 +623,8 @@ mod tests {
         let mut look = Look::new();
         look.run(&format!("open:{};wait:0.1", demo.display()));
         let steps = [
-            "Karaoke", "Learn", "Recall", "Tune", "Player", "Words", "Warm-up", "Settings",
-            "Library", "Artists",
+            "Player", "Karaoke", "Learn", "Recall", "Tune", "Player", "Deck", "Learn", "Words",
+            "Warm-up", "Settings", "Library", "Artists",
         ];
         let shown = |look: &Look| {
             let state = look.app.state();

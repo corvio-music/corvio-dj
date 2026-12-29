@@ -34,6 +34,7 @@ pub struct Key {
     ink: Option<Color32>,
     min: Vec2,
     size: Option<f32>,
+    glow: Option<Color32>,
     /// The symbol stands before the words, not in their place.
     both: bool,
 }
@@ -48,6 +49,7 @@ impl Key {
             ink: None,
             min: Vec2::ZERO,
             size: None,
+            glow: None,
             both: false,
         }
     }
@@ -61,7 +63,6 @@ impl Key {
     }
 
     /// A symbol and words.
-    #[allow(dead_code)]
     pub fn with_icon(icon: Icon, name: &str) -> Self {
         Self {
             both: true,
@@ -85,6 +86,12 @@ impl Key {
         self
     }
 
+    /// Its text shines in this colour, whether it is on or not.
+    pub fn glow(mut self, c: Color32) -> Self {
+        self.glow = Some(c);
+        self
+    }
+
     /// The colour of its text.
     pub fn ink(mut self, c: Color32) -> Self {
         self.ink = Some(c);
@@ -97,19 +104,55 @@ impl Key {
     }
 }
 
+impl Key {
+    /// Its symbol and words around `c`.
+    fn label(
+        &self,
+        ui: &Ui,
+        c: Pos2,
+        words: Option<std::sync::Arc<egui::Galley>>,
+        ink: Color32,
+        tall: f32,
+    ) {
+        let Some(g) = words else {
+            if let Some(i) = self.icon {
+                symbol(ui, i, c, (tall * 0.42).round(), ink);
+            }
+            return;
+        };
+        let mut at = c - g.size() * 0.5;
+        if let Some(i) = self.icon {
+            let sign = g.size().y * 1.2;
+            let c = Pos2::new(at.x - sign * 0.2, c.y);
+            symbol(ui, i, c, (sign * 0.6).round(), ink);
+            at.x += sign * 0.5;
+        }
+        if self.glow.is_some() {
+            crate::hud::halo(ui.painter(), at, &g, ink);
+        }
+        ui.painter().galley_with_override_text_color(at, g, ink);
+    }
+}
+
 impl Widget for Key {
     fn ui(self, ui: &mut Ui) -> Response {
         let t = th();
         let lit = self.on == Some(true);
+        // In a title bar or a row of names it is a word, not a block.
+        let quiet = !ui.visuals().button_frame && self.fill.is_none();
         let face = self.fill.unwrap_or(t.key);
         let ink = match (self.fill, lit) {
+            _ if self.glow.is_some() => self.glow.unwrap(),
             (Some(f), _) => on(f),
+            (None, true) if quiet => self.ink.unwrap_or(t.song),
             (None, true) => t.lit,
+            (None, false) if quiet && self.on.is_some() => t.weak,
             (None, false) => self.ink.unwrap_or(t.text),
         };
         let height = ui.spacing().interact_size.y;
         let mut font = egui::TextStyle::Button.resolve(ui.style());
         font.size = self.size.unwrap_or(font.size);
+        let font_size = font.size;
         let sign = if self.both { font.size * 1.5 } else { 0.0 };
         let galley = self
             .icon
@@ -125,7 +168,25 @@ impl Widget for Key {
             Some(on) => egui::WidgetInfo::selected(kind, ui.is_enabled(), on, &self.text),
             None => egui::WidgetInfo::labeled(kind, ui.is_enabled(), &self.text),
         });
-        if ui.is_rect_visible(rect) {
+        if ui.is_rect_visible(rect) && quiet {
+            let near = r.hovered() || r.has_focus();
+            let down = r.is_pointer_button_down_on() as u8 as f32;
+            let ink = match near && self.glow.is_none() && !lit {
+                true => t.lit,
+                false => ink,
+            };
+            let c = rect.center() + Vec2::new(0.0, down);
+            if lit || near {
+                let wide = galley.as_ref().map_or(size.y * 0.5, |g| g.size().x);
+                let line = Rect::from_center_size(
+                    Pos2::new(c.x, c.y + font_size * 0.5 + 5.0),
+                    Vec2::new(wide, 1.5),
+                );
+                let under = if lit { ink } else { t.weak.gamma_multiply(0.5) };
+                ui.painter().rect_filled(line, 1.0, under);
+            }
+            self.label(ui, c, galley, ink, size.y);
+        } else if ui.is_rect_visible(rect) {
             // In simple themes colour shows what is on, and rows stay level.
             let down = lit && !t.simple || r.is_pointer_button_down_on();
             let face = if r.hovered() && !down {
@@ -134,6 +195,7 @@ impl Widget for Key {
                 face
             };
             let (face, ink) = match (t.simple, lit, self.fill) {
+                _ if self.glow.is_some() => (face, ink),
                 // Plain to see: a switch that is on has another colour.
                 (true, true, None) => (t.lit, on(t.lit)),
                 (false, true, None) => (face, t.song),
@@ -142,19 +204,7 @@ impl Widget for Key {
             let sunk = raised(ui, rect, face, down);
             // The label moves with the face.
             let c = rect.center() + Vec2::new(0.0, sunk);
-            match (galley, self.icon) {
-                (Some(g), i) => {
-                    let mut at = c - g.size() * 0.5;
-                    if let Some(i) = i {
-                        let c = Pos2::new(at.x - sign * 0.2, c.y);
-                        symbol(ui, i, c, (sign * 0.6).round(), ink);
-                        at.x += sign * 0.5;
-                    }
-                    ui.painter().galley_with_override_text_color(at, g, ink);
-                }
-                (None, Some(i)) => symbol(ui, i, c, (size.y * 0.42).round(), ink),
-                _ => {}
-            }
+            self.label(ui, c, galley, ink, size.y);
             if r.has_focus() {
                 let s = Stroke::new(1.0, t.lit);
                 ui.painter()
@@ -308,14 +358,15 @@ pub fn symbol(ui: &Ui, icon: Icon, c: Pos2, size: f32, ink: Color32) {
             }
         }
         Icon::Gear => {
-            for k in 0..8 {
-                let d = Vec2::angled(k as f32 / 8.0 * std::f32::consts::TAU);
-                p.line_segment(
-                    [c + d * h * 0.6, c + d * h * 1.1],
-                    Stroke::new(h * 0.42, ink),
-                );
+            // Three faders: a cog this small is a blot.
+            for (k, at) in [0.45, -0.4, 0.1].into_iter().enumerate() {
+                let y = c.y + (k as f32 - 1.0) * h * 0.72;
+                let line = Stroke::new(1.3, ink);
+                let (x, r) = (c.x + at * h, h * 0.24);
+                p.hline(c.x - h..=x - r, y, line);
+                p.hline(x + r..=c.x + h, y, line);
+                p.circle_stroke(Pos2::new(x, y), r, line);
             }
-            p.circle_stroke(c, h * 0.62, Stroke::new(h * 0.40, ink));
         }
         Icon::Small => {
             let at = |x: f32, y: f32| c + Vec2::new(x * h, y * h);
@@ -385,6 +436,7 @@ pub fn title_keys(ui: &mut Ui, at: Rect, keys: impl FnOnce(&mut Ui)) {
             .layout(egui::Layout::right_to_left(egui::Align::Center)),
     );
     r.spacing_mut().interact_size.y = if t.simple { 24.0 } else { 18.0 };
+    r.visuals_mut().button_frame = false;
     keys(&mut r);
 }
 
@@ -424,6 +476,7 @@ pub fn section<R>(
                     .layout(egui::Layout::right_to_left(egui::Align::Center)),
             );
             r.spacing_mut().interact_size.y = if t.simple { 24.0 } else { 18.0 };
+            r.visuals_mut().button_frame = false;
             right(&mut r);
             ui.reset_style();
             egui::Frame::new()

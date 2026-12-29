@@ -374,13 +374,7 @@ impl App {
         }
         block(ui, knobs, &mut |ui| self.sound_block(ui));
         block(ui, last, &mut |ui| {
-            let levels = 58.0;
-            let k = Key::new("Learn").fill(shell::learn_colour()).text(26.0);
-            let size = vec2(last, high - gap - levels);
-            if ui.add(k.min_size(size)).clicked() {
-                self.go_way(Way::Learn);
-            }
-            let (r, _) = ui.allocate_exact_size(vec2(last, levels), Sense::hover());
+            let (r, _) = ui.allocate_exact_size(vec2(last, high), Sense::hover());
             self.levels(ui, r);
         });
     }
@@ -799,7 +793,10 @@ mod tests {
         let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
         let demo = demo.join("Corvio Demo - Line by Line.wav");
         let mut look = Look::new();
-        look.run(&format!("open:{};click:Karaoke;wait:0.2", demo.display()));
+        look.run(&format!(
+            "open:{};click:Player;click:Karaoke;wait:0.2",
+            demo.display()
+        ));
         let mut at = |line: usize, on: bool| {
             {
                 let state = look.app.state_mut();
@@ -844,7 +841,7 @@ mod tests {
         let demo = demo.join("Corvio Demo - Line by Line.wav");
         let mut look = Look::new();
         look.run(&format!("open:{};click:Learn;wait:0.2", demo.display()));
-        look.run("click:Recall;wait:0.1;click:Player;wait:0.1;click:Karaoke;click:Learn;wait:0.1");
+        look.run("click:Recall;wait:0.1;click:Player;wait:0.1;click:Player;click:Karaoke;click:Learn;wait:0.1");
         look.run("click:Slowly line by line;wait:0.1;click:Build up;wait:0.1");
         let state = look.app.state();
         let app = state.app();

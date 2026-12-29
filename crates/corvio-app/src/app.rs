@@ -264,7 +264,9 @@ pub struct App {
     /// Corvio was started again, perhaps with a song to open.
     pub called: Option<std::sync::mpsc::Receiver<Option<PathBuf>>>,
     /// The page of Words that is open.
-    words_page: vocabulary::Page,
+    /// The pages Learn and Player were left at.
+    last_learn: shell::Leaf,
+    last_player: shell::Leaf,
     /// The words that are on a card already.
     card_fronts: std::collections::HashSet<String>,
     map: SongMap,
@@ -636,7 +638,8 @@ impl App {
             trail: Vec::new(),
             mini: None,
             called: None,
-            words_page: Default::default(),
+            last_learn: (Tab::Practice, Way::Learn),
+            last_player: (Tab::Player, Way::Learn),
             card_fronts: Default::default(),
             map: SongMap::default(),
             singing: None,
@@ -1960,41 +1963,7 @@ impl App {
             Tab::Practice => {
                 self.sing_screen(ctx);
             }
-            Tab::Words => {
-                let page = self.words_shown();
-                if page == vocabulary::Page::Lyrics {
-                    self.side_panel(ctx);
-                }
-                egui::CentralPanel::default()
-                    .frame(egui::Frame::new().fill(th().back()).inner_margin(6))
-                    .show(ctx, |ui| {
-                        // The title bar's keys need the app too, so they are
-                        // drawn over it afterwards.
-                        let bar = ui.available_rect_before_wrap();
-                        section(
-                            ui,
-                            match () {
-                                _ if page == vocabulary::Page::Review => "Review",
-                                _ if page == vocabulary::Page::Starter => "Singing words",
-                                _ if page == vocabulary::Page::Dub => "Dub",
-                                _ => "Lyrics",
-                            },
-                            |_| {},
-                            |ui| {
-                                if page == vocabulary::Page::Review {
-                                    self.review_view(ui)
-                                } else if page == vocabulary::Page::Starter {
-                                    self.starter_view(ui)
-                                } else if page == vocabulary::Page::Dub {
-                                    self.dub_view(ui)
-                                } else {
-                                    self.lyrics_view(ui)
-                                }
-                            },
-                        );
-                        crate::controls::title_keys(ui, bar, |ui| self.dub_keys(ui));
-                    });
-            }
+            Tab::Words => self.words_screen(ctx),
             Tab::Settings => {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::new().fill(th().back()).inner_margin(6))
@@ -2092,7 +2061,7 @@ impl App {
             ui.close_menu();
             self.pop_out(panes::Pane::Synth);
         }
-        if ui.button("Dub game").clicked() {
+        if ui.button("Dub").clicked() {
             ui.close_menu();
             self.go_to(Tab::Round);
         }
@@ -2318,7 +2287,7 @@ impl App {
                                                 .map(fmt_time)
                                                 .unwrap_or_else(|| "--:--".into());
                                             ui.label(RichText::new(ts).monospace().weak().small());
-                                            let size = if is_now { 22.0 } else { 17.0 };
+                                            let size = if is_now { 17.0 } else { 14.5 };
                                             if is_now && !line.words.is_empty() {
                                                 // Word-level karaoke fill.
                                                 for w in &line.words {
@@ -2407,311 +2376,6 @@ impl App {
                 }
             }
         }
-    }
-
-    fn side_panel(&mut self, ctx: &egui::Context) {
-        egui::SidePanel::right("side")
-            .default_width(340.0)
-            .resizable(true)
-            .show(ctx, |ui| {
-                egui::ScrollArea::vertical()
-                    .auto_shrink([false; 2])
-                    .show(ui, |ui| {
-                        let Some(i) = self.selected.filter(|&i| i < self.lyrics.lines.len()) else {
-                            ui.label(RichText::new("No line selected").weak());
-                            return;
-                        };
-                        let line = self.lyrics.lines[i].clone();
-                        ui.heading(format!("Line {}", i + 1));
-                        if let (Some(s), Some(e)) = (line.start, line.end) {
-                            ui.label(
-                                RichText::new(format!("{} - {}", fmt_time(s), fmt_time(e)))
-                                    .weak()
-                                    .monospace(),
-                            );
-                        }
-                        ui.label(RichText::new(&line.text).size(18.0).strong());
-                        if let Some(r) = roman::romanise(&line.text) {
-                            ui.label(RichText::new(r).weak());
-                        }
-                        ui.horizontal(|ui| {
-                            let can = self.practice.is_none() && line.start.is_some();
-                            if ui.add_enabled(can, Key::new("Play line")).clicked() {
-                                self.play_line(i);
-                            }
-                            if ui.add_enabled(can, Key::new("Play at 70%")).clicked() {
-                                self.speed = 0.7;
-                                self.send(Command::SetSpeed(0.7));
-                                self.play_line(i);
-                            }
-                        });
-
-                        ui.separator();
-                        ui.label(RichText::new("Dictionary").small().weak());
-                        ui.horizontal_wrapped(|ui| {
-                            for w in tokenize(&line.text) {
-                                let sel = self.lookup_word.as_deref() == Some(w.as_str());
-                                if ui.selectable_label(sel, &w).clicked() {
-                                    self.note_word = w.clone();
-                                    self.card_front = w.clone();
-                                    self.lookup_word = Some(w);
-                                }
-                            }
-                        });
-                        if let Some(w) = self.lookup_word.clone() {
-                            egui::Frame::group(ui.style()).show(ui, |ui| {
-                                ui.set_width(ui.available_width());
-                                ui.label(RichText::new(&w).strong().size(16.0));
-                                if let Some(r) = roman::romanise(&w) {
-                                    ui.label(r);
-                                }
-                                match &self.dict {
-                                    Some(d) => {
-                                        let entries = d.lookup(&w);
-                                        if entries.is_empty() {
-                                            ui.label(RichText::new("Not in dictionary").weak());
-                                        }
-                                        if let Some(ipa) =
-                                            entries.iter().find_map(|e| e.ipa.as_ref())
-                                        {
-                                            ui.label(ipa).on_hover_text("Pronunciation");
-                                        }
-                                        for e in entries.iter().take(4) {
-                                            ui.label(RichText::new(&e.pos).italics().weak());
-                                            for (k, g) in e.glosses.iter().take(3).enumerate() {
-                                                ui.label(format!("{}. {g}", k + 1));
-                                            }
-                                        }
-                                        if let Some(g) =
-                                            entries.first().and_then(|e| e.glosses.first())
-                                        {
-                                            if ui.key("Make card").clicked() {
-                                                self.card_front = w.clone();
-                                                self.card_back = g.clone();
-                                            }
-                                        }
-                                    }
-                                    None => {
-                                        ui.label(RichText::new("No dictionary loaded").weak());
-                                    }
-                                }
-                            });
-                        }
-
-                        ui.separator();
-                        ui.label(RichText::new("Notes").strong());
-                        let mut delete = None;
-                        for a in self.annotations.iter().filter(|a| a.line_index == i as i64) {
-                            egui::Frame::group(ui.style()).show(ui, |ui| {
-                                ui.set_width(ui.available_width());
-                                ui.horizontal(|ui| {
-                                    let head = match &a.word {
-                                        Some(w) if !w.is_empty() => {
-                                            format!("{}: \"{}\"", a.kind, w)
-                                        }
-                                        _ => a.kind.clone(),
-                                    };
-                                    ui.label(RichText::new(head).small().color(th().lit));
-                                    ui.with_layout(
-                                        egui::Layout::right_to_left(Align::Center),
-                                        |ui| {
-                                            if ui
-                                                .key("Delete")
-                                                .on_hover_text("Delete note")
-                                                .clicked()
-                                            {
-                                                delete = Some(a.id);
-                                            }
-                                        },
-                                    );
-                                });
-                                ui.label(&a.text);
-                            });
-                        }
-                        if let (Some(id), Some(st)) = (delete, &self.store) {
-                            let _ = st.delete_annotation(id);
-                            self.reload_song_data();
-                        }
-
-                        let song_id = self.song.as_ref().and_then(|s| s.id);
-                        ui.add_space(4.0);
-                        ui.horizontal(|ui| {
-                            egui::ComboBox::from_id_salt("note_kind")
-                                .selected_text(&self.note_kind)
-                                .show_ui(ui, |ui| {
-                                    for k in ANNOTATION_KINDS {
-                                        ui.selectable_value(&mut self.note_kind, k.to_string(), k);
-                                    }
-                                });
-                            ui.add(
-                                egui::TextEdit::singleline(&mut self.note_word)
-                                    .hint_text("Word")
-                                    .desired_width(120.0),
-                            );
-                        });
-                        ui.add(
-                            egui::TextEdit::multiline(&mut self.note_text)
-                                .hint_text("Note")
-                                .desired_rows(3)
-                                .desired_width(f32::INFINITY),
-                        );
-                        if ui
-                            .add_enabled(
-                                song_id.is_some() && !self.note_text.trim().is_empty(),
-                                Key::new("Save note"),
-                            )
-                            .clicked()
-                        {
-                            if let (Some(st), Some(id)) = (&self.store, song_id) {
-                                let word = Some(self.note_word.trim()).filter(|w| !w.is_empty());
-                                let _ = st.add_annotation(
-                                    id,
-                                    i as i64,
-                                    word,
-                                    &self.note_kind,
-                                    self.note_text.trim(),
-                                );
-                                self.note_text.clear();
-                                self.reload_song_data();
-                            }
-                        }
-
-                        ui.separator();
-                        ui.label(RichText::new("Flashcard").strong());
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.card_front)
-                                .hint_text("Front")
-                                .desired_width(f32::INFINITY),
-                        );
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.card_back)
-                                .hint_text("Back")
-                                .desired_width(f32::INFINITY),
-                        );
-                        ui.horizontal(|ui| {
-                            if ui.key("Whole line").clicked() {
-                                self.card_front = line.text.clone();
-                            }
-                            let ok = !self.card_front.trim().is_empty()
-                                && !self.card_back.trim().is_empty();
-                            if ui.add_enabled(ok, Key::new("Add card")).clicked() {
-                                if let Some(st) = &self.store {
-                                    let _ = st.add_card(
-                                        song_id,
-                                        self.card_front.trim(),
-                                        self.card_back.trim(),
-                                    );
-                                    self.status =
-                                        format!("Flashcard added: {}", self.card_front.trim());
-                                    self.card_front.clear();
-                                    self.card_back.clear();
-                                }
-                            }
-                        });
-                    });
-            });
-    }
-
-    fn review_view(&mut self, ui: &mut egui::Ui) {
-        ui.columns(2, |cols| {
-            let mut open: Option<(SongRow, usize)> = None;
-            section(
-                &mut cols[0],
-                &format!("Lines due: {}", self.due_lines.len()),
-                |_| {},
-                |ui| {
-                    egui::ScrollArea::vertical()
-                        .id_salt("due_lines")
-                        .show(ui, |ui| {
-                            for d in &self.due_lines {
-                                egui::Frame::group(ui.style()).show(ui, |ui| {
-                                    ui.set_width(ui.available_width());
-                                    ui.label(
-                                        RichText::new(format!(
-                                            "{} - {}",
-                                            d.song.artist, d.song.title
-                                        ))
-                                        .small()
-                                        .weak(),
-                                    );
-                                    ui.label(RichText::new(&d.text).size(16.0));
-                                    ui.horizontal(|ui| {
-                                        ui.label(
-                                            RichText::new(format!(
-                                                "best {:.0} | {} attempts",
-                                                d.progress.best_score, d.progress.attempts
-                                            ))
-                                            .small(),
-                                        );
-                                        if ui.key("Practice").clicked() {
-                                            open = Some((d.song.clone(), d.line as usize));
-                                        }
-                                    });
-                                });
-                            }
-                            if self.due_lines.is_empty() {
-                                ui.label(RichText::new("None").weak());
-                            }
-                        });
-                },
-            );
-            if let Some((song, line)) = open {
-                self.practise_line(&song, line);
-            }
-
-            section(
-                &mut cols[1],
-                &format!("Flashcards due: {}", self.due_cards.len()),
-                |_| {},
-                |ui| {
-                    if let Some(card) = self.due_cards.first().cloned() {
-                        egui::Frame::group(ui.style())
-                            .inner_margin(16.0)
-                            .show(ui, |ui| {
-                                ui.set_width(ui.available_width());
-                                ui.label(RichText::new(&card.front).size(24.0).strong());
-                                ui.add_space(8.0);
-                                if self.card_revealed {
-                                    ui.label(RichText::new(&card.back).size(18.0));
-                                    ui.add_space(8.0);
-                                    ui.horizontal(|ui| {
-                                        for (label, q) in
-                                            [("Again", 1u8), ("Hard", 3), ("Good", 4), ("Easy", 5)]
-                                        {
-                                            if ui.key(label).clicked() {
-                                                if let Some(st) = &self.store {
-                                                    let _ = st.review_card(&card, q, srs::now());
-                                                }
-                                                self.due_cards.remove(0);
-                                                self.card_revealed = false;
-                                            }
-                                        }
-                                        if ui.key("Delete").on_hover_text("Delete card").clicked() {
-                                            if let Some(st) = &self.store {
-                                                let _ = st.delete_card(card.id);
-                                            }
-                                            self.due_cards.remove(0);
-                                            self.card_revealed = false;
-                                        }
-                                    });
-                                } else if ui.key("Show answer").clicked() {
-                                    self.card_revealed = true;
-                                }
-                            });
-                    } else {
-                        let total = self
-                            .store
-                            .as_ref()
-                            .and_then(|s| s.card_count().ok())
-                            .unwrap_or(0);
-                        ui.label(format!("None due, {total} in deck"));
-                    }
-                    if ui.key("Refresh").clicked() {
-                        self.refresh_review();
-                    }
-                },
-            );
-        });
     }
 
     fn windows(&mut self, ctx: &egui::Context) {

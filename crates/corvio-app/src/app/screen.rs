@@ -1066,7 +1066,7 @@ impl App {
         let part = |r: egui::Rect, l| egui::UiBuilder::new().max_rect(r).layout(l);
         let going = self.practice.is_some();
 
-        let mid = egui::Rect::from_center_size(rect.center(), Vec2::new(206.0, 50.0));
+        let mid = egui::Rect::from_center_size(rect.center(), Vec2::new(170.0, 42.0));
         let mut m = ui.new_child(egui::UiBuilder::new().max_rect(mid));
         if going {
             let k = Key::new("Stop").fill(t.miss).text(18.0);
@@ -1081,7 +1081,7 @@ impl App {
             } else {
                 "Start song".into()
             };
-            let k = Key::new(name).fill(shell::learn_colour()).text(18.0);
+            let k = Key::new(name).glow(shell::learn_colour()).text(16.0);
             if m.add(k.min_size(mid.size())).clicked() {
                 self.drill_line(i);
             }

@@ -4,6 +4,14 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Three places in place of six names
+- **Why:** the owner: Learn, Player and Karaoke all seem to open the same thing, the large violet keys are ugly, the row of keys over the library is "like a microwave", and Words is big and talks down.
+- **What:** the top bar has Learn, Library and Player. The pages of a place stand beside them as quiet words: Lines, Warm-up and Words in Learn; Deck and Karaoke in the Player. A place opens where it was left. Names in title bars and over the library are words too, with a line under the chosen one. Learn shines violet instead of being a violet block.
+- **Words** is one page: the lyrics, the dictionary with the 52 singing words in small rows, and what was saved. Before, these were four pages, and the 52 words were large cards. Own words for a whole song moved to Dub in the menu.
+- **Also:** the sign for Settings is three faders, as a cog that small was a blot; no squares before the names in Settings and Filter.
+- **Lost:** cards that turn over, "Add all", and the key that played a line at 70%.
+- **Checked:** 64 app tests; pictures in Black and Dusk.
+
 ### Turning the record is heard
 - **What:** the song sounds while the record, or the board of notes, is moved by hand: as fast and as high as it is turned, and backwards. Held still, it is silent.
 - **Why:** the owner missed it. Until now the song was paused while it was held.
