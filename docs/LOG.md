@@ -4,6 +4,10 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Every change is built and tested on GitHub
+- **Why:** test runs on the owner's computer open windows (an antivirus sandbox) and since 01:06 its antivirus holds every newly built program, so nothing could be run here.
+- **What:** `.github/workflows/check.yml` builds on a Windows machine of GitHub's, runs all tests and draws the screens listed in `tools/look.txt`, if that file is there. The made-up albums for the pictures are on the branch `pictures`.
+
 ### Test runs that cannot come to the front
 - **Why:** the owner: windows pop up while watching something.
 - **Cause:** the tests open no window. But antivirus (Norton here) holds a new program for about half a minute and starts it again in a terminal window in front of everything. Seen by listing new windows during a run.

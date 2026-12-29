@@ -1,0 +1,50 @@
+# Builds Corvio, runs every test, and draws screens: each line of
+# tools/look.txt is one row of steps as in crates/corvio-app/src/look.rs.
+name: Check
+on:
+  push:
+    branches: [main, next]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: Build
+        run: cargo test --locked --no-run
+      - name: Pictures
+        if: hashFiles('tools/look.txt') != ''
+        env:
+          CORVIO_SCALE: "1.5"
+        run: |
+          # Made-up albums for the pictures.
+          git fetch -q --depth 1 origin pictures && git worktree add -q ../pictures FETCH_HEAD
+          P=$(cd ../pictures && pwd -W)
+          while IFS= read -r steps; do
+            [ -z "$steps" ] && continue
+            CORVIO_STEPS="${steps//PICTURES/$P}" timeout 240 cargo test --locked -q -p corvio-app look::look -- --exact --ignored --nocapture 2>&1 | grep -E "MISSING|panicked|result" || true
+          done < tools/look.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look
+          path: target/look
+          if-no-files-found: ignore
+      - name: Test the core
+        run: cargo test --locked -p corvio-core
+      - name: Test the app
+        if: always()
+        run: cargo test --locked -p corvio-app
