@@ -98,6 +98,8 @@ struct Tile {
 /// What was clicked on the shelf.
 enum Shelved {
     Song(usize),
+    /// The last song, to learn it.
+    Learn(usize),
     Pick(usize),
     /// A pinned song, by its path.
     Track(String),
@@ -427,6 +429,18 @@ impl App {
                     self.open_song(p);
                 }
             }
+            Some(Shelved::Learn(i)) => {
+                let s = &self.library[i];
+                let (id, path) = (s.id, PathBuf::from(&s.path));
+                if !path.exists() {
+                    self.status = format!("File not found: {}", path.display());
+                    return;
+                }
+                self.go_way(Way::Learn);
+                if self.song.as_ref().and_then(|s| s.id) != Some(id) {
+                    self.open_song(path);
+                }
+            }
             Some(Shelved::Track(path)) => {
                 self.go_to(Tab::Player);
                 self.open_list(vec![path.into()], 0, true);
@@ -724,6 +738,14 @@ impl App {
             }
             label(at, side, &title, &artist);
             at += side + 10.0;
+            if n == 0 {
+                let key = Rect::from_min_size(pos2(at, top - 64.0), vec2(132.0, 56.0));
+                let k = Key::new("Learn").fill(shell::learn_colour()).text(22.0);
+                if ui.put(key, k.min_size(key.size())).clicked() {
+                    took = Some(Shelved::Learn(i));
+                }
+                at += key.width() + 12.0;
+            }
         }
         took
     }
@@ -1139,6 +1161,22 @@ mod tests {
         let state = look.app.state();
         let app = state.app();
         assert!(app.tab == Tab::Practice && app.way == Way::Along);
+    }
+
+    #[test]
+    fn the_last_song_can_be_learned_from_the_shelf() {
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let demo = demo.join("Corvio Demo - Line by Line.wav");
+        let mut look = crate::look::Look::new();
+        look.run(&format!("open:{};click:Library;wait:0.3", demo.display()));
+        // One in the bar at the top, one on the shelf below it.
+        let keys = look.names(|n| n == "Learn");
+        let shelf = keys.iter().find(|k| k.1.y > 44.0).expect("no key").1;
+        look.run(&format!("tap:{},{};wait:0.2", shelf.x, shelf.y));
+        let state = look.app.state();
+        let app = state.app();
+        assert!(app.tab == Tab::Practice && app.way == Way::Learn);
+        assert!(app.song.is_some() && !app.playing.opening());
     }
 
     #[test]

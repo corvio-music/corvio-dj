@@ -254,3 +254,10 @@ A small game in the menu: your own words to a few lines of the song, sung and co
 <a href="25-dub-write.webp"><img src="25-dub-write.webp" width="49%" alt="Dub game: write"></a>
 <a href="25-dub-sing.webp"><img src="25-dub-sing.webp" width="49%" alt="Dub game: sing"></a>
 <a href="25-dub-points.webp"><img src="25-dub-points.webp" width="49%" alt="Dub game: points"></a>
+
+## Learn comes first, 29 December
+
+First in the top bar as the only coloured key, largest in the Player, and beside the last song on the front page.
+
+<a href="26-learn-front.webp"><img src="26-learn-front.webp" width="49%" alt="Learn comes first: front"></a>
+<a href="26-learn-player.webp"><img src="26-learn-player.webp" width="49%" alt="Learn comes first: player"></a>

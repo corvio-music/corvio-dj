@@ -464,6 +464,8 @@ pub struct Tab<'a> {
     pub on: bool,
     /// Stands out in this colour.
     pub color: Option<Color32>,
+    /// A key of that colour, not only a name in it.
+    pub full: bool,
     pub size: f32,
     pub tall: f32,
 }
@@ -503,7 +505,23 @@ pub fn tab(ui: &mut Ui, tab: &Tab) -> Response {
     } else {
         0.0
     };
-    if tab.on {
+    let mut ink = ink;
+    if let (true, Some(c)) = (tab.full, tab.color) {
+        let cap = rect.shrink2(vec2(3.0, 7.0)).translate(vec2(0.0, down));
+        let round = if t.simple { 14 } else { 7 };
+        let c = if near { shade(c, 0.07) } else { c };
+        p.add(block(p, cap, round, c, false));
+        ink = on(c);
+        if tab.on {
+            let line = cap.shrink2(vec2(round as f32, 0.0));
+            p.rect_filled(
+                line.with_min_y(cap.bottom() - 4.0)
+                    .with_max_y(cap.bottom() - 2.0),
+                1.0,
+                ink,
+            );
+        }
+    } else if tab.on {
         // A key that stands out of the plate, with light under it.
         let c = tab.color.unwrap_or(t.song);
         let cap = rect.shrink2(vec2(1.0, 2.0)).translate(vec2(0.0, down));

@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 29 December 2026
 
+### Learn comes first
+- **Why:** the owner: "learn should be prime".
+- **What:** Learn is the first name in the top bar and the only coloured key there; Karaoke went back to the size of the others. In the Player it is the largest key. On the front page it stands beside the last song and opens that song.
+- **Against a rule:** design 10 says that no key appears twice. Learn is now the one exception.
+- **Checked:** a test for the key on the shelf; pictures in Black and Dusk, also at 900x600.
+
 ### No ragged edges
 - **Found by enlarging pictures at 150%:** round keys had a bright pixel at the left and right, covers that lean had hard steps along their edges, and so had the label of the record.
 - **What:** round keys are drawn as circles; slanted edges and the label fade over one pixel.

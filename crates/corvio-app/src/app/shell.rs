@@ -62,6 +62,7 @@ impl App {
                         icon,
                         on,
                         color,
+                        full: false,
                         size,
                         tall: TALL,
                     };
@@ -80,10 +81,13 @@ impl App {
                     let sing = |way| self.tab == Tab::Practice && self.way == way;
                     let (along, learn) = (sing(Way::Along), sing(Way::Learn));
                     let mut to = None;
-                    for (this, name, size) in [
-                        (Tab::Library, "Library", main),
-                        (Tab::Player, "Player", size),
-                    ] {
+                    // What Corvio is for comes first, and is the only key
+                    // that is coloured in.
+                    let k = tab("Learn", None, learn, Some(learn_colour()), main);
+                    if hud::tab(ui, &hud::Tab { full: true, ..k }).clicked() {
+                        to = Some((Tab::Practice, Some(Way::Learn)));
+                    }
+                    for (this, name) in [(Tab::Library, "Library"), (Tab::Player, "Player")] {
                         let on = self.tab == this;
                         if hud::tab(ui, &tab(name, None, on, None, size)).clicked() {
                             to = Some((this, None));
@@ -91,14 +95,9 @@ impl App {
                         hud::divider(ui, TALL);
                     }
                     let mic = Some(Icon::Mic);
-                    let k = tab("Karaoke", mic, along, Some(t.you), main);
+                    let k = tab("Karaoke", mic, along, Some(t.you), size);
                     if hud::tab(ui, &k).clicked() {
                         to = Some((Tab::Practice, Some(Way::Along)));
-                    }
-                    hud::divider(ui, TALL);
-                    let k = tab("Learn", None, learn, Some(learn_colour()), main);
-                    if hud::tab(ui, &k).clicked() {
-                        to = Some((Tab::Practice, Some(Way::Learn)));
                     }
                     hud::divider(ui, TALL);
                     for (this, name) in [(Tab::Warm, "Warm-up"), (Tab::Words, "Words")] {
@@ -426,7 +425,8 @@ impl App {
                 icon: Some(Icon::Large),
                 on: false,
                 color: None,
-                size: 13.0,
+                full: false,
+                size: 12.0,
                 tall: 34.0,
             };
             large |= named(hud::tab(&mut ui, &up), "Full window").clicked();

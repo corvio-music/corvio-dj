@@ -374,13 +374,14 @@ impl App {
         }
         block(ui, knobs, &mut |ui| self.sound_block(ui));
         block(ui, last, &mut |ui| {
-            let top = vec2(last, high - gap - 62.0);
-            let (r, _) = ui.allocate_exact_size(top, Sense::hover());
-            self.levels(ui, r);
-            let k = Key::new("Learn").fill(shell::learn_colour()).text(21.0);
-            if ui.add(k.min_size(vec2(last, 62.0))).clicked() {
+            let levels = 58.0;
+            let k = Key::new("Learn").fill(shell::learn_colour()).text(26.0);
+            let size = vec2(last, high - gap - levels);
+            if ui.add(k.min_size(size)).clicked() {
                 self.go_way(Way::Learn);
             }
+            let (r, _) = ui.allocate_exact_size(vec2(last, levels), Sense::hover());
+            self.levels(ui, r);
         });
     }
 
