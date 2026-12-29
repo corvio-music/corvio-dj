@@ -12,7 +12,7 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 - **What:** while a song plays, the record slides out of its sleeve and turns; paused, it slides back. Click it to pause, turn it to move in the song. The line being sung stands where the artist was. Words went from 14 to 12 and 11 points; the volume is a thin line.
 - **Its pictures** are made in their own small size, since a large one made small by the graphics card is ragged.
 - **Not chosen:** Crovious on top of it. He is in three places, and design 3 says he never appears uncalled.
-- **Cost:** 9% of a core with 29 pictures a second, as much as 4 pictures took before.
+- **Cost:** 9% of a core with 29 pictures a second. Before, 4 pictures a second took 2 to 9%, so it can cost more than it did.
 - **Checked:** a test for the volume, the record and the way back; pictures in Black.
 - **Not tested:** turning the small record with a real mouse.
 
