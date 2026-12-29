@@ -12,6 +12,12 @@ Everything below is a suggestion.
 
 **One program or two:** one for now. Corvio: Band is a button in Corvio and a page that phones open.
 
+## Three names
+Decided on 29 December 2026.
+- **Corvio:** learn a song and sing it, by yourself.
+- **Corvio: Band:** play it with others. It begins as a button in Corvio that phones join.
+- **Corvio: Studio:** make your own music: record, cut, mix, export. Later, and only if it is still wanted. The synth stays in Corvio.
+
 ## What goes where
 **If one person can use it alone, it is Corvio. If it needs a second person, it is Corvio: Band.**
 
@@ -32,7 +38,8 @@ Everything below is a suggestion.
 
 - **Written once, used by both:** a song's words, chords, named parts and their times.
 - **Later in Band:** sheet music, tabs, page turning and pens.
-- **In neither:** money, chat, accounts, playing from different houses, mixing. Dates only if a group asks.
+- **In neither:** money, chat, accounts, playing from different houses. Dates only if a group asks.
+- **In Studio, if it comes:** cutting, arranging and mixing your own music.
 - **The bridge:** a part marked at rehearsal is in everyone's trainer at home. Bandmates get words, chords and marks, never the recording; Corvio puts them on their own copy.
 
 ## When it becomes a program of its own

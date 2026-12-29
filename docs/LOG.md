@@ -4,6 +4,9 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 29 December 2026
 
+### Three names
+- **Decided by the owner:** Corvio is for learning and singing by yourself, Corvio: Band for playing with others, Corvio: Studio for making your own music. Studio comes later, and only if it is still wanted. The synth stays in Corvio. Written into the plan and [BAND.md](BAND.md); mixing moved from "in neither" to Studio.
+
 ### A small bar with a record in it
 - **Why:** the owner wanted it smaller in its words and with some character. Its volume knob was squeezed.
 - **What:** while a song plays, the record slides out of its sleeve and turns; paused, it slides back. Click it to pause, turn it to move in the song. The line being sung stands where the artist was. Words went from 14 to 12 and 11 points; the volume is a thin line.

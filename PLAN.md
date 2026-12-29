@@ -200,7 +200,14 @@ Asked for on 26 December 2026 after using the deck.
 
 ## Phase 7: Learn your part, play together ([docs/BAND.md](docs/BAND.md), design 8, R9)
 
-Decided on 27 December 2026 after the first form and a look at other apps. Corvio helps each person in a group learn their own tricky part at home, for free, so that playing together works. It comes before 1.0. Alone is Corvio; together is **Corvio: Band**, a button in Corvio and a page on phones, not a second program. [What goes where](docs/BAND.md#what-goes-where).
+Decided on 27 December 2026 after the first form and a look at other apps. Corvio helps each person in a group learn their own tricky part at home, for free, so that playing together works. It comes before 1.0. Alone is Corvio; together is **Corvio: Band**, a button in Corvio and a page on phones, not a second program.
+
+**Three names** (decided on 29 December 2026):
+- **Corvio:** learn a song and sing it, by yourself. Learn comes first on every screen.
+- **Corvio: Band:** play it with others. It begins as a button in Corvio that phones join.
+- **Corvio: Studio:** make your own music: record, cut, mix, export. Later, and only if it is still wanted; nothing is planned for it. The synth stays in Corvio.
+
+What goes where: [docs/BAND.md](docs/BAND.md#what-goes-where).
 
 ### 7.1 Ask and look first
 - [ ] Try Singbud, SheetScroll and CueTracks (each with a second device), Anytune and Moises for 20 minutes each; write down what they lack
@@ -240,6 +247,9 @@ Words and chords on the real recording, slowed and looped together. This is step
 Soon after 7.5, decided on 27 December 2026.
 - [ ] Trainer and moving chords for files on the phone; the same core
 - [ ] A test with friends through Google's free account for students (up to 50 devices); read the 2027 rules first
+
+### 7.7 Learn first
+- [x] Learn is first in the top bar and the only coloured key there; the largest key in the Player; beside the last song on the front page
 
 ## Later: Crovious moving
 - [x] His parts, drawn by the owner: `art/crovious`, with joints in `rig.json`
