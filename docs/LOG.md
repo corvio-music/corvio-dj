@@ -2,6 +2,18 @@
 
 What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](../PLAN.md).
 
+## 29 December 2026
+
+### The record turns evenly
+- **Why:** the owner saw it jerk. It was meant to be shown 30 times a second.
+- **Measured** with the window outside the screen, 6 s each, and with nothing else busy: only 22 pictures a second came, 47 ms apart. Corvio's own work took 1 to 2 ms of that. The rest was the graphics driver (AMD, OpenGL) waiting in steps of about 15 ms. Asking for 60 changed nothing.
+- **Tried:** OpenGL without waiting for the screen: 57 a second, but 112% of a core. Vulkan: 31 a second, 9 to 17%.
+- **What:** Corvio draws with DirectX 12 on Windows. The Player shows 60 pictures a second while the record turns and the window is in front; otherwise the old rates. Whoever set fewer than 30 keeps that.
+- **Result:** 60.0 a second, 16.6 ms apart, never more than 18.7. It takes 34% of a core; before, 22 a second took 35%.
+- **Failed on the way:** the first build did not start, because DirectX was not built in unless asked for. For the same reason the first "DirectX" numbers were Vulkan's.
+- **Limits:** a computer without DirectX 12 cannot start it (Windows 10 and later have it). The program is 4 MB larger.
+- **Not tested:** other graphics cards, a screen with more than 60 pictures a second, and how it looks to an eye on a real screen.
+
 ## 27 December 2026
 
 ### Dub game, in the menu

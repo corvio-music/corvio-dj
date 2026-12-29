@@ -2050,6 +2050,20 @@ impl App {
         } else {
             4.0
         };
+        // The large record moves 11 pixels from one picture to the next at 30,
+        // which is seen as jerks. Whoever chose fewer than 30 saves power.
+        let record = self.tab == Tab::Player && self.set.player_look != "Cover and lyrics";
+        let turns = record && looking && self.song.is_some() && self.is_playing();
+        let fps = if turns && self.set.fps >= 30.0 {
+            60.0
+        } else {
+            fps
+        };
+        if fps >= 60.0 {
+            // As soon as it is due: a timer would come late.
+            ctx.request_repaint();
+            return;
+        }
         // egui takes one predicted frame off any delay, so add it back.
         ctx.request_repaint_after(Duration::from_secs_f64(1.0 / fps + 1.0 / 60.0));
     }

@@ -25,6 +25,21 @@ mod theme;
 mod visual;
 mod widgets;
 
+/// OpenGL is not used on Windows: a driver was found that waits for the screen
+/// in steps of 15 ms, so that it shows every third picture.
+fn graphics() -> eframe::egui_wgpu::WgpuConfiguration {
+    use eframe::{egui_wgpu as gpu, wgpu};
+    let mut new = gpu::WgpuSetupCreateNew::default();
+    if cfg!(windows) {
+        new.instance_descriptor.backends = wgpu::Backends::DX12;
+    }
+    new.power_preference = wgpu::PowerPreference::LowPower;
+    gpu::WgpuConfiguration {
+        wgpu_setup: gpu::WgpuSetup::CreateNew(new),
+        ..Default::default()
+    }
+}
+
 fn main() -> eframe::Result<()> {
     // "Open with", or a file dropped on the exe.
     let song = std::env::args_os().nth(1).map(std::path::PathBuf::from);
@@ -43,6 +58,7 @@ fn main() -> eframe::Result<()> {
             .with_inner_size([1200.0, 760.0])
             .with_min_inner_size([860.0, 540.0])
             .with_maximized(true),
+        wgpu_options: graphics(),
         ..Default::default()
     };
     let done = eframe::run_native(

@@ -12,13 +12,17 @@ path = "src/main.rs"
 [dependencies]
 corvio-core = { path = "../corvio-core" }
 anyhow = "1"
-eframe = "0.31"
+# Drawn with DirectX 12 on Windows: with OpenGL a graphics driver took a third
+# of a core for 22 pictures a second, now 60 take less.
+eframe = { version = "0.31", default-features = false, features = ["accesskit", "default_fonts", "wayland", "wgpu", "x11"] }
 egui = "0.31"
 rfd = "0.15"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 
 # Media keys, and the song in Windows' own controls.
 [target.'cfg(windows)'.dependencies]
+# Only to build DirectX 12 into the one eframe uses.
+wgpu = { version = "24", default-features = false, features = ["dx12"] }
 souvlaki = { version = "0.9", default-features = false }
 raw-window-handle = "0.6"
 

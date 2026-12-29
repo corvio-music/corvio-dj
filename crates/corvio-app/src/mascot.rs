@@ -55,13 +55,9 @@ pub fn load(ctx: &egui::Context, t: Theme) -> Option<TextureHandle> {
     let bytes = include_bytes!("../assets/crovious.png");
     let sheet = image::load_from_memory(bytes).ok()?.to_rgba8();
     let size = [sheet.width() as usize, sheet.height() as usize / 3];
-    let options = egui::TextureOptions {
-        mipmap_mode: Some(egui::TextureFilter::Linear),
-        ..egui::TextureOptions::LINEAR
-    };
     let him = dressed(sheet.as_raw(), t);
     let pic = egui::ColorImage::from_rgba_unmultiplied(size, &him);
-    Some(ctx.load_texture("crovious", pic, options))
+    Some(ctx.load_texture("crovious", pic, egui::TextureOptions::LINEAR))
 }
 
 /// His size when `height` is what shows above the ledge.

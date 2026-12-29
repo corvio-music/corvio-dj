@@ -37,11 +37,9 @@ fn picture(p: &Painter, part: Part) -> TextureHandle {
     let pic = eframe::icon_data::from_png_bytes(file(part)).expect("built in");
     let size = [pic.width as usize, pic.height as usize];
     let pic = egui::ColorImage::from_rgba_unmultiplied(size, &pic.rgba);
-    let how = egui::TextureOptions {
-        mipmap_mode: Some(egui::TextureFilter::Linear),
-        ..egui::TextureOptions::LINEAR
-    };
-    let t = p.ctx().load_texture(format!("{part:?}"), pic, how);
+    let t = p
+        .ctx()
+        .load_texture(format!("{part:?}"), pic, egui::TextureOptions::LINEAR);
     p.ctx().data_mut(|d| d.insert_temp(id, t.clone()));
     t
 }
