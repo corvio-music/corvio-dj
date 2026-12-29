@@ -2,6 +2,14 @@
 
 What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](../PLAN.md).
 
+## 30 December 2026
+
+### Turning the record is heard
+- **What:** the song sounds while the record, or the board of notes, is moved by hand: as fast and as high as it is turned, and backwards. Held still, it is silent.
+- **Why:** the owner missed it. Until now the song was paused while it was held.
+- **How:** the window tells the sound thread where the hand is; the needle follows as if on a damped spring, about 30 ms behind, so that 60 messages a second are not heard as steps.
+- **Checked:** a tone turned at 1, 2 and -1.5 times its speed has that pitch within 3%. **Not tested:** by ear, on real speakers.
+
 ## 29 December 2026
 
 ### New pictures in the README

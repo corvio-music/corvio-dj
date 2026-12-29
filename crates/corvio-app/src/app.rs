@@ -1299,7 +1299,7 @@ impl App {
         self.send(Command::Seek(f));
     }
 
-    /// Move the song by hand. It stands still while it is held.
+    /// Move the song by hand, and hear it as fast as it is moved.
     fn scrub_by(&mut self, secs: f64) {
         let Some(end) = self.song.as_ref().map(|s| s.duration) else {
             return;
@@ -1310,12 +1310,16 @@ impl App {
         if self.scrub.is_none() && playing {
             self.send(Command::Pause);
         }
-        self.scrub = Some(((at + secs).clamp(0.0, end), playing));
+        let at = (at + secs).clamp(0.0, end);
+        self.scrub = Some((at, playing));
+        let rate = self.song.as_ref().map_or(0, |s| s.sample_rate);
+        self.send(Command::Hold(Some(at * rate as f64)));
     }
 
     /// The hand let go: carry on from there.
     fn end_scrub(&mut self) {
         if let Some((at, playing)) = self.scrub.take() {
+            self.send(Command::Hold(None));
             self.seek_secs(at);
             if let Some(i) = self.lyrics.line_at(at) {
                 self.selected = Some(i);

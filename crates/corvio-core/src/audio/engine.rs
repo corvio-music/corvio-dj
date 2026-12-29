@@ -106,6 +106,10 @@ pub enum Command {
     Play,
     Pause,
     Seek(usize),
+    /// The record is held and its needle is at this source frame: the sound
+    /// follows the hand, faster and higher the faster it moves, and backwards.
+    /// None: let go. Pause and seek as well; this does neither.
+    Hold(Option<f64>),
     /// Set (or clear) the active region. Does not move the playhead.
     SetRegion(Option<Region>),
     /// Set the region, jump to its start and play.
@@ -322,6 +326,51 @@ pub struct Renderer {
     beside_at: f64,
     beside_gain: f32,
     beside_leaves: bool,
+
+    hand: Hand,
+}
+
+/// A record moved by hand.
+#[derive(Default)]
+struct Hand {
+    want: Option<f64>,
+    /// The needle, in source frames, and how far it goes per sample.
+    at: f64,
+    pace: f64,
+    gain: f32,
+}
+
+impl Hand {
+    fn hold(&mut self, want: Option<f64>) {
+        if let (Some(w), None, true) = (want, self.want, self.gain == 0.0) {
+            (self.at, self.pace) = (w, 0.0);
+        }
+        self.want = want;
+    }
+
+    /// The next sample. `rate`: source frames per sample of the device.
+    fn next(&mut self, sound: &AudioBuffer, rate: f64, device: f64) -> [f32; 2] {
+        // The mouse tells where it is some 60 times a second. A weight on a
+        // damped spring goes after it without steps, about 30 ms behind.
+        const STIFF: f64 = 65.0;
+        let w = STIFF / device;
+        let to = self.want.unwrap_or(self.at);
+        self.pace += w * w * (to - self.at) - 2.0 * w * self.pace;
+        self.at = (self.at + self.pace).clamp(0.0, sound.len() as f64);
+        // A record that is held still is silent.
+        let moves = (self.pace.abs() / rate * 8.0).min(1.0) as f32;
+        let gain = if self.want.is_some() { moves } else { 0.0 };
+        self.gain += (gain - self.gain) * (400.0 / device as f32);
+        if self.gain < 1e-4 {
+            self.gain = 0.0;
+        }
+        let (i, f) = (self.at as isize, self.at.fract() as f32);
+        [0, 1].map(|c| {
+            let c = c.min(sound.num_channels() - 1);
+            let (a, b) = (sound.get(c, i), sound.get(c, i + 1));
+            (a + (b - a) * f) * self.gain
+        })
+    }
 }
 
 impl Renderer {
@@ -374,6 +423,7 @@ impl Renderer {
             beside_at: 0.0,
             beside_gain: 0.0,
             beside_leaves: false,
+            hand: Hand::default(),
         }
     }
 
@@ -426,6 +476,7 @@ impl Renderer {
                     }
                     self.from = f as f64;
                 }
+                Command::Hold(at) => self.hand.hold(at),
                 Command::SetRegion(r) => self.region = r,
                 Command::PlayRegion(r) => {
                     self.region = Some(r);
@@ -547,6 +598,24 @@ impl Renderer {
         let w = self.hum_at * std::f32::consts::TAU;
         let v = w.sin() + 0.4 * (2.0 * w).sin() + 0.2 * (3.0 * w).sin();
         v * self.hum * self.gain * self.volume
+    }
+
+    /// The next sample of a record moved by hand.
+    fn by_hand(&mut self) -> [f32; 2] {
+        let Some(t) = &self.track else {
+            return [0.0; 2];
+        };
+        if self.hand.want.is_none() && self.hand.gain == 0.0 {
+            return [0.0; 2];
+        }
+        let device = self.device_rate as f64;
+        let rate = t.original.sample_rate as f64 / device;
+        let mut f = self.hand.next(self.vocal.of(t), rate, device);
+        let cancel = self.vocal == VocalMode::Karaoke && matches!(t.quiet, Quiet::Cancel);
+        if cancel && self.gain == 0.0 {
+            f = self.cancel.run(f);
+        }
+        f.map(|x| x * self.level.of(t) * self.volume)
     }
 
     /// Have a song freed off this thread.
@@ -720,9 +789,10 @@ impl Renderer {
             let (v, under) = self.sing_beside(hurry);
             let n = self.synth.next() * keys + self.hum(pos) + v;
             pos += along;
+            let hand = self.by_hand();
             let s = [
-                (self.a[0] + (self.b[0] - self.a[0]) * self.phase as f32) * under + n,
-                (self.a[1] + (self.b[1] - self.a[1]) * self.phase as f32) * under + n,
+                (self.a[0] + (self.b[0] - self.a[0]) * self.phase as f32) * under + n + hand[0],
+                (self.a[1] + (self.b[1] - self.a[1]) * self.phase as f32) * under + n + hand[1],
             ];
             let s = self.eq.run(s);
             self.phase += self.step;
@@ -977,6 +1047,40 @@ mod tests {
         let want = 440.0 * 2f64.powf(-5.0 / 12.0);
         assert!((hz - want).abs() < 5.0, "down 5 semitones: {hz} vs {want}");
         assert!((used - 2.8).abs() < 0.15, "70% speed kept: {used}");
+    }
+
+    #[test]
+    fn a_record_moved_by_hand_sounds_as_fast_as_it_moves() {
+        let rate = 48_000u32;
+        let wave = |i: usize| (std::f32::consts::TAU * 440.0 * i as f32 / rate as f32).sin();
+        let tone: Vec<f32> = (0..rate as usize * 8).map(|i| wave(i) * 0.5).collect();
+        let track = Arc::new(Track::new(AudioBuffer::new(rate, vec![tone]), Quiet::Same));
+        let (mut tx, rx) = rtrb::RingBuffer::new(64);
+        let (gtx, _grx) = rtrb::RingBuffer::new(4);
+        let mut r = Renderer::new(rate, rx, gtx, Default::default());
+        let _ = tx.push(Command::Load(track, Box::new(Wsola::new(rate))));
+        // A second of the hand at so many times the usual speed, told 60
+        // times a second as the window does.
+        let mut at = 4.0 * rate as f64;
+        let mut turn = |times: f64| {
+            let mut heard = Vec::new();
+            for _ in 0..60 {
+                at += 800.0 * times;
+                let _ = tx.push(Command::Hold(Some(at)));
+                let mut out = vec![0.0f32; 1600];
+                r.render(&mut out, 2, 0.0);
+                heard.extend(out.chunks(2).map(|f| f[0]));
+            }
+            heard.split_off(24_000)
+        };
+        for times in [1.0, 2.0, -1.5] {
+            let heard = turn(times);
+            let hz = zero_crossing_hz(&heard, rate);
+            let want = 440.0 * times.abs();
+            assert!((hz - want).abs() < want * 0.03, "{times}: {hz}");
+            assert!(heard.iter().any(|x| x.abs() > 0.4));
+        }
+        assert!(turn(0.0).iter().all(|x| x.abs() < 0.01), "held still");
     }
 
     #[test]
