@@ -357,8 +357,10 @@ impl App {
         tell(ViewportCommand::WindowLevel(level));
     }
 
-    /// The song, 44 points high. The keys come with the mouse. Drag it by any
-    /// free place; a double-click brings the window back.
+    /// The song, 44 points high: its sleeve, the record that comes out of it
+    /// and turns while it plays, and the line being sung. The keys come with
+    /// the mouse. Drag it by any free place; a double-click brings the window
+    /// back.
     pub(super) fn mini_bar(&mut self, ctx: &egui::Context) {
         let t = th();
         let frame = egui::Frame::new().fill(t.panel);
@@ -372,31 +374,58 @@ impl App {
                 ctx.send_viewport_cmd(ViewportCommand::StartDrag);
             }
             let mut large = back.double_clicked();
+            let (playing, pos) = (self.is_playing(), self.position_secs());
             let song = self.song.as_ref().unwrap();
-            let art = egui::Rect::from_min_size(all.min, vec2(44.0, 44.0)).shrink(4.0);
-            player::cover(&p, art, song.cover.as_ref(), &song.title);
-            let (duration, pos) = (song.duration, self.position_secs());
-            let hand = ui.input(|i| i.pointer.hover_pos().is_some() || i.pointer.any_down());
-            let keys = if hand { 262.0 } else { 74.0 };
-            let words = egui::Rect::from_min_max(
-                egui::pos2(art.right() + 10.0, all.top()),
-                egui::pos2(all.right() - keys, all.bottom()),
+            let duration = song.duration;
+
+            // Seen first: the record, half in its sleeve. It turns and stops
+            // like the one in the Player, and by hand too.
+            let art = egui::Rect::from_min_size(all.min, vec2(44.0, 44.0)).shrink(5.0);
+            let out = ctx.animate_bool_with_time(ui.id().with("out"), playing, 0.35);
+            let disc = egui::Rect::from_center_size(
+                art.center() + vec2(26.0 * out, 0.0),
+                egui::Vec2::splat(33.0),
             );
-            let clip = p.with_clip_rect(words);
-            for (y, text, size, ink) in [
-                (6.0, &song.title, 14.0, t.lit),
-                (23.0, &song.artist, 11.5, t.weak),
-            ] {
-                let font = egui::FontId::proportional(size);
-                let mut job = egui::text::LayoutJob::simple_singleline(text.clone(), font, ink);
-                job.wrap = egui::text::TextWrapping::truncate_at_width(words.width());
-                clip.galley(words.min + vec2(0.0, y), clip.layout_job(job), ink);
+            let mut hand = None;
+            if out > 0.0 {
+                let show = crate::visual::Show {
+                    kind: "Record",
+                    sound: &song.track.original,
+                    pos,
+                    playing,
+                    cover: song.tiny.as_ref().map(|c| c.id()),
+                    title: "",
+                    artist: "",
+                    free: self.practice.is_none(),
+                };
+                hand = self.visual.paint(ui, disc, &show);
             }
+            player::cover(&p, art, song.tiny.as_ref(), &song.title);
+
+            let mouse = ui.input(|i| i.pointer.hover_pos().is_some() || i.pointer.any_down());
+            let keys = if mouse { 256.0 } else { 58.0 };
+            let left = art.right().max(disc.right()) + 9.0;
+            let room = (all.right() - keys - left).max(0.0);
+            let row = |y: f32, text: &str, size: f32, ink| {
+                wall::one_line(&p, egui::pos2(left, all.top() + y), room, text, size, ink)
+            };
+            row(7.0, &song.title, 12.0, t.lit);
+            let sung = self.lyrics.line_at(pos).map(|i| &self.lyrics.lines[i].text);
+            match sung.filter(|s| !s.trim().is_empty()) {
+                Some(line) => row(22.0, line, 11.0, t.song),
+                None => row(22.0, &song.artist, 11.0, t.weak),
+            }
+            match hand {
+                Some(crate::visual::Hand::Next) => self.toggle_play(),
+                Some(crate::visual::Hand::Turn(by)) => self.scrub_by(by),
+                None => {}
+            }
+
             // Where in the song: the lower edge, thicker under the mouse.
-            let line = all.with_min_y(all.bottom() - 7.0);
+            let line = all.with_min_y(all.bottom() - 5.0);
             let sense = egui::Sense::click_and_drag();
             let r = ui.interact(line, ui.id().with("place"), sense);
-            let tall = if r.hovered() || r.dragged() { 5.0 } else { 2.0 };
+            let tall = if r.hovered() || r.dragged() { 4.0 } else { 2.0 };
             let line = line.with_min_y(all.bottom() - tall);
             p.rect_filled(line, 0.0, t.well);
             let f = (pos / duration.max(0.1)).clamp(0.0, 1.0) as f32;
@@ -406,14 +435,14 @@ impl App {
                 let f = ((at.x - line.left()) / line.width()).clamp(0.0, 1.0);
                 self.seek_secs(f as f64 * duration);
             }
-            if !hand {
-                let at = all.right_center() - vec2(14.0, 1.0);
+            if !mouse {
+                let at = all.right_center() - vec2(13.0, 1.0);
                 let clock = widgets::fmt_clock(pos);
-                hud::glow(&p, at, egui::Align2::RIGHT_CENTER, &clock, 17.0, t.song);
+                hud::glow(&p, at, egui::Align2::RIGHT_CENTER, &clock, 13.0, t.song);
                 return;
             }
-            let area = all.with_min_x(words.right()).shrink2(vec2(6.0, 0.0));
-            let area = area.with_max_y(all.bottom() - 6.0);
+            let area = all.with_min_x(all.right() - keys).shrink2(vec2(6.0, 0.0));
+            let area = area.with_max_y(all.bottom() - 4.0);
             let mut ui = ui.new_child(
                 egui::UiBuilder::new()
                     .max_rect(area)
@@ -430,18 +459,23 @@ impl App {
                 tall: 34.0,
             };
             large |= named(hud::tab(&mut ui, &up), "Full window").clicked();
-            self.volume_dial(&mut ui, 38.0);
+            self.volume_line(&mut ui, 72.0);
             ui.allocate_ui_with_layout(
-                vec2(108.0, 36.0),
+                vec2(96.0, 32.0),
                 egui::Layout::left_to_right(Align::Center),
-                |ui| self.transport(ui, 34.0),
+                |ui| self.transport(ui, 30.0),
             );
             if large {
                 self.show_mini(false);
             }
         });
-        let fps = if self.is_playing() { 4.0 } else { 1.0 };
-        ctx.request_repaint_after(Duration::from_secs_f64(1.0 / fps));
+        // At this size the record's rim moves two pixels at a time with 30.
+        let fps = if self.is_playing() {
+            self.set.fps.min(30.0)
+        } else {
+            1.0
+        };
+        ctx.request_repaint_after(Duration::from_secs_f64(1.0 / fps + 1.0 / 60.0));
     }
 
     /// What just happened, for a few seconds, in what is left of the bar.
@@ -486,6 +520,28 @@ fn named(r: egui::Response, name: &str) -> egui::Response {
 mod tests {
     use crate::look::Look;
     use std::path::PathBuf;
+
+    #[test]
+    fn the_small_bar_sets_the_volume_and_its_record_stops_the_song() {
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let demo = demo.join("Corvio Demo - Line by Line.wav");
+        let mut look = Look::new();
+        look.run(&format!("open:{};wait:0.3;click:Player", demo.display()));
+        look.run("click:Small bar;size:430,44;wait:0.6");
+        let at = |look: &Look, name| look.names(|n| n == name).first().map(|x| x.1);
+        let knob = at(&look, "Volume").expect("no volume");
+        // The left end of the line, and past it.
+        look.run(&format!("tap:{},{};wait:0.1", knob.x - 34.0, knob.y));
+        assert_eq!(look.app.state().app().set.volume, 0.0);
+        if !look.app.state().app().is_playing() {
+            look.app.state().app().toggle_play();
+        }
+        look.run("wait:0.6;tap:62,22;wait:0.2");
+        assert!(!look.app.state().app().is_playing());
+        // The record is back in its sleeve, and the keys still work.
+        look.run("wait:0.6;click:Full window;wait:0.1");
+        assert!(look.app.state().app().mini.is_none());
+    }
 
     #[test]
     fn there_is_a_way_back_from_every_screen() {

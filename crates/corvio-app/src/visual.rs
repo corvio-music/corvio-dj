@@ -20,7 +20,7 @@ pub struct Visual {
     /// Markers that fall slowly from the top of each bar.
     top: [f32; BARS],
     /// The record's grooves, and the song and colours they were cut for.
-    disc: Option<((usize, usize, Color32, Color32), TextureHandle)>,
+    disc: Option<((usize, usize, Color32, Color32, usize), TextureHandle)>,
     /// Hairlines, dust and prints of fingers, by which it is seen to turn.
     wear: Option<TextureHandle>,
 }
@@ -134,8 +134,8 @@ const LABEL: f32 = 0.40;
 /// A record cut from this sound: loud parts are rough and catch the light,
 /// quiet ones are smooth and dark. The light stays where it is while a record
 /// turns and its grooves are circles, so this picture never has to turn.
-fn cut(sound: &AudioBuffer, black: Color32, light: Color32) -> egui::ColorImage {
-    const SIDE: usize = 720;
+/// It is `side` pixels wide.
+fn cut(sound: &AudioBuffer, black: Color32, light: Color32, side: usize) -> egui::ColorImage {
     const TURNS: usize = 150;
     let step = (sound.len() / TURNS).max(1);
     let mut loud: Vec<f32> = (0..TURNS)
@@ -150,10 +150,10 @@ fn cut(sound: &AudioBuffer, black: Color32, light: Color32) -> egui::ColorImage 
         let h = (k as u32).wrapping_mul(2_654_435_761) >> 16;
         h as f32 / 65_536.0
     };
-    let half = SIDE as f32 * 0.5;
-    let mut px = Vec::with_capacity(SIDE * SIDE);
-    for y in 0..SIDE {
-        for x in 0..SIDE {
+    let half = side as f32 * 0.5;
+    let mut px = Vec::with_capacity(side * side);
+    for y in 0..side {
+        for x in 0..side {
             let at = Vec2::new(x as f32 + 0.5 - half, y as f32 + 0.5 - half) / half;
             let d = at.length();
             if d >= 1.0 {
@@ -164,8 +164,8 @@ fn cut(sound: &AudioBuffer, black: Color32, light: Color32) -> egui::ColorImage 
             // The lamp is above, a little to the left. Grooves throw its light
             // along two opposite wedges, a wide one and a narrow one in it.
             let to = (way.x * -0.42 + way.y * -0.907).abs();
-            let side = (way.x * 0.93 + way.y * -0.36).abs();
-            let wedge = to.powi(26) * 0.34 + to.powi(5) * 0.10 + side.powi(40) * 0.10;
+            let across = (way.x * 0.93 + way.y * -0.36).abs();
+            let wedge = to.powi(26) * 0.34 + to.powi(5) * 0.10 + across.powi(40) * 0.10;
             let shine = if d > 0.988 {
                 // The rounded edge: lit on the side of the lamp.
                 0.05 + 0.40 * (-way.y * 0.9 - way.x * 0.42).max(0.0)
@@ -194,7 +194,7 @@ fn cut(sound: &AudioBuffer, black: Color32, light: Color32) -> egui::ColorImage 
         }
     }
     egui::ColorImage {
-        size: [SIDE, SIDE],
+        size: [side, side],
         pixels: px,
     }
 }
@@ -277,14 +277,23 @@ impl Visual {
         let r = radius - 1.0;
         let black = shade(if t.is_light() { t.text } else { t.well }, -0.5);
         let light = if t.is_light() { t.panel } else { t.text };
-        let key = (s.sound as *const _ as usize, s.sound.len(), black, light);
+        // A large picture made this small by the graphics card would be ragged.
+        let tiny = r * p.ctx().pixels_per_point() < 60.0;
+        let side = if tiny { 96 } else { 720 };
+        let key = (
+            s.sound as *const _ as usize,
+            s.sound.len(),
+            black,
+            light,
+            side,
+        );
         if self.disc.as_ref().is_none_or(|d| d.0 != key) {
-            let options = egui::TextureOptions {
-                mipmap_mode: Some(egui::TextureFilter::Linear),
-                ..egui::TextureOptions::LINEAR
-            };
-            let pic = cut(s.sound, black, light);
-            self.disc = Some((key, p.ctx().load_texture("disc", pic, options)));
+            let pic = cut(s.sound, black, light, side);
+            self.disc = Some((
+                key,
+                p.ctx()
+                    .load_texture("disc", pic, egui::TextureOptions::LINEAR),
+            ));
         }
         let whole = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
         if let Some((_, disc)) = &self.disc {
@@ -293,13 +302,15 @@ impl Visual {
         }
         // The light stays; the marks on the vinyl and the label turn as one.
         let angle = (s.pos / TURN).fract() as f32 * std::f32::consts::TAU;
-        let wear = self.wear.get_or_insert_with(|| {
-            let how = egui::TextureOptions::LINEAR;
-            p.ctx().load_texture("wear", wear(), how)
-        });
-        let middle = Vec2::splat(0.5);
-        let ink = light.gamma_multiply(0.75);
-        crate::parts::swung(p, wear.id(), Vec2::splat(2.0 * r), (c, middle), angle, ink);
+        if !tiny {
+            let wear = self.wear.get_or_insert_with(|| {
+                p.ctx()
+                    .load_texture("wear", wear(), egui::TextureOptions::LINEAR)
+            });
+            let middle = Vec2::splat(0.5);
+            let ink = light.gamma_multiply(0.75);
+            crate::parts::swung(p, wear.id(), Vec2::splat(2.0 * r), (c, middle), angle, ink);
+        }
 
         // The label: the cover cut round, or plain paper with the title.
         let turn = egui::emath::Rot2::from_angle(angle);
@@ -357,6 +368,11 @@ impl Visual {
             print(s.title, -label * 0.45, label * 0.17, label * 1.45);
             print(s.artist, label * 0.42, label * 0.13, label * 1.45);
         }
+        if s.cover.is_none() && label <= 30.0 {
+            // Too small to print on; one line shows that it turns.
+            let at = |x: f32| c + turn * Vec2::new(0.0, -label * x);
+            p.line_segment([at(0.45), at(0.85)], Stroke::new(1.5, ink));
+        }
         // Pressed into the vinyl: a dent around the hole, and the metal pin.
         p.circle_stroke(
             c,
@@ -390,7 +406,7 @@ mod tests {
             }
         };
         let sound = AudioBuffer::mono(8000, (0..80_000).map(x).collect());
-        let pic = cut(&sound, Color32::BLACK, Color32::WHITE);
+        let pic = cut(&sound, Color32::BLACK, Color32::WHITE, 720);
         let [w, _] = pic.size;
         // Along the brighter wedge, from the lamp's side.
         let bright = |d: f32| {

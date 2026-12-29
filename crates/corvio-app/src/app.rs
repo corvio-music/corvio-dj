@@ -92,6 +92,8 @@ pub struct LoadResult {
 struct Cover {
     large: egui::ColorImage,
     art: egui::ColorImage,
+    /// For the small bar.
+    tiny: egui::ColorImage,
     back: egui::ColorImage,
     tint: Color32,
 }
@@ -116,6 +118,7 @@ struct Song {
     /// What the word finder heard.
     voice: Arc<Voice>,
     cover: Option<egui::TextureHandle>,
+    tiny: Option<egui::TextureHandle>,
     large: Option<egui::TextureHandle>,
     backdrop: Option<egui::TextureHandle>,
     /// The colour of its cover.
@@ -523,10 +526,12 @@ fn read_cover(bytes: &[u8]) -> Option<Cover> {
     let large = pic.resize_to_fill(640, 640, FilterType::Triangle).to_rgb8();
     let art = pic.resize_to_fill(256, 256, FilterType::Triangle).to_rgb8();
     let small = pic.resize_to_fill(96, 96, FilterType::Triangle).to_rgb8();
+    let tiny = pic.resize_to_fill(64, 64, FilterType::Triangle).to_rgb8();
     Some(Cover {
         tint: tint_of(&small),
         large: to_egui(&large),
         art: to_egui(&art),
+        tiny: to_egui(&tiny),
         back: to_egui(&blur(&small, 3.0)),
     })
 }
@@ -912,11 +917,12 @@ impl App {
         self.send(Command::SetVocal(self.vocal));
         self.send(Command::SetVolume(self.set.volume as f32));
         self.hearing_take = false;
-        let (mut art, mut back, mut large) = (None, None, None);
+        let (mut art, mut tiny, mut back, mut large) = (None, None, None, None);
         let tint = r.cover.as_ref().map(|c| c.tint);
         if let Some(c) = r.cover {
             let load = |n: &str, i| self.ctx.load_texture(n, i, egui::TextureOptions::LINEAR);
             art = Some(load("cover", c.art));
+            tiny = Some(load("tiny cover", c.tiny));
             back = Some(load("backdrop", c.back));
             large = Some(load("large cover", c.large));
         }
@@ -939,6 +945,7 @@ impl App {
             vocal_env: Arc::new(r.vocal_env),
             voice: Arc::new(r.voice),
             cover: art,
+            tiny,
             large,
             backdrop: back,
             tint,

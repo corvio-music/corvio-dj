@@ -261,3 +261,9 @@ First in the top bar as the only coloured key, largest in the Player, and beside
 
 <a href="26-learn-front.webp"><img src="26-learn-front.webp" width="49%" alt="Learn comes first: front"></a>
 <a href="26-learn-player.webp"><img src="26-learn-player.webp" width="49%" alt="Learn comes first: player"></a>
+
+## A small bar with a record in it, 29 December
+
+Before, and now in Black and Dusk. The record slides out of its sleeve while a song plays, beside the line being sung.
+
+<a href="27-bar-before_after.webp"><img src="27-bar-before_after.webp" width="49%" alt="A small bar with a record in it: before_after"></a>

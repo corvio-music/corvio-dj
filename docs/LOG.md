@@ -4,6 +4,15 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 29 December 2026
 
+### A small bar with a record in it
+- **Why:** the owner wanted it smaller in its words and with some character. Its volume knob was squeezed.
+- **What:** while a song plays, the record slides out of its sleeve and turns; paused, it slides back. Click it to pause, turn it to move in the song. The line being sung stands where the artist was. Words went from 14 to 12 and 11 points; the volume is a thin line.
+- **Its pictures** are made in their own small size, since a large one made small by the graphics card is ragged.
+- **Not chosen:** Crovious on top of it. He is in three places, and design 3 says he never appears uncalled.
+- **Cost:** 9% of a core with 29 pictures a second, as much as 4 pictures took before.
+- **Checked:** a test for the volume, the record and the way back; pictures in Black.
+- **Not tested:** turning the small record with a real mouse.
+
 ### Learn comes first
 - **Why:** the owner: "learn should be prime".
 - **What:** Learn is the first name in the top bar and the only coloured key there; Karaoke went back to the size of the others. In the Player it is the largest key. On the front page it stands beside the last song and opens that song.

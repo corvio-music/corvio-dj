@@ -757,6 +757,18 @@ impl App {
     }
 
     pub(super) fn volume_dial(&mut self, ui: &mut egui::Ui, size: f32) {
+        self.volume_with(ui, |ui, v, d| hud::volume(ui, v, d, size));
+    }
+
+    pub(super) fn volume_line(&mut self, ui: &mut egui::Ui, wide: f32) {
+        self.volume_with(ui, |ui, v, d| hud::slim(ui, v, d, wide));
+    }
+
+    fn volume_with(
+        &mut self,
+        ui: &mut egui::Ui,
+        show: impl FnOnce(&mut egui::Ui, &mut f64, &Dial) -> egui::Response,
+    ) {
         let mut v = self.set.volume * 100.0;
         let shown = format!("Volume {v:.0}%");
         let d = Dial {
@@ -767,7 +779,7 @@ impl App {
             step: 5.0,
             home: 100.0,
         };
-        let r = hud::volume(ui, &mut v, &d, size);
+        let r = show(ui, &mut v, &d);
         if r.changed() {
             self.set.volume = v / 100.0;
             self.send(Command::SetVolume(self.set.volume as f32));

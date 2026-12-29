@@ -248,6 +248,35 @@ pub fn volume(ui: &mut Ui, v: &mut f64, d: &Dial, size: f32) -> Response {
     dial(ui, v, d, size, 0.0, Part::Volume)
 }
 
+/// A thin line to pull along, where a knob would be too large. The wheel and
+/// a double-click do what they do on a knob.
+pub fn slim(ui: &mut Ui, v: &mut f64, d: &Dial, wide: f32) -> Response {
+    let t = th();
+    let (rect, mut r) = ui.allocate_exact_size(vec2(wide, 24.0), Sense::click_and_drag());
+    turn(ui, &mut r, v, d.range, d.step, d.home);
+    let line = Rect::from_center_size(rect.center(), vec2(wide - 10.0, 3.0));
+    if let (true, Some(at)) = (r.dragged() || r.clicked(), r.interact_pointer_pos()) {
+        if !r.double_clicked() {
+            let f = ((at.x - line.left()) / line.width()).clamp(0.0, 1.0) as f64;
+            *v = d.range.0 + f * (d.range.1 - d.range.0);
+            r.mark_changed();
+        }
+    }
+    r.widget_info(|| WidgetInfo::slider(ui.is_enabled(), *v, d.name));
+    let f = ((*v - d.range.0) / (d.range.1 - d.range.0)) as f32;
+    let at = pos2(line.left() + f * line.width(), line.center().y);
+    let near = r.hovered() || r.dragged() || r.has_focus();
+    let p = ui.painter();
+    p.rect_filled(line, 1.5, t.well);
+    p.rect_filled(line.with_max_x(at.x), 1.5, t.song);
+    p.circle_filled(
+        at,
+        if near { 5.0 } else { 4.0 },
+        if near { t.lit } else { t.text },
+    );
+    r
+}
+
 /// The knob itself, turned `far` from 0 to 1.
 pub fn body(p: &Painter, c: Pos2, side: f32, part: Part, far: f32, near: bool) {
     for k in 1..=3 {
