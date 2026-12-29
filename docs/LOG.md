@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Test runs that cannot come to the front
+- **Why:** the owner: windows pop up while watching something.
+- **Cause:** the tests open no window. But antivirus (Norton here) holds a new program for about half a minute and starts it again in a terminal window in front of everything. Seen by listing new windows during a run.
+- **What:** `tools/unseen.py` runs a program on a desktop nobody sees, from a copy marked as having no terminal, and reports any window that appears. Runs since then opened none; Norton's own small notice about a new program still comes.
+- **Also:** the queue test used songs of 1.2 s, too short to be noticed on a busy computer. Now 3 s.
+
 ### The Player: a larger record, and a board like a DJ's
 - **Why:** the owner: the record should have more of the screen and the rest less; more to do in the Player, "like a DJ board"; not too big, but sleek.
 - **What:** the record is as tall as the window allows, up to half of its width. Below the waveform is one slim board in place of four panels: play; eight cue pads; pads that repeat 1/4 to 2 beats while held (the song goes on behind them) and pads that jump 1 or 4 beats; the loop; the equaliser (beside the pads in a wide window, else a page); knobs, with two new ones, Filter and Echo; levels.

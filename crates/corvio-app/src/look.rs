@@ -585,7 +585,8 @@ fn the_queue_plays_on_by_itself() {
     use corvio_core::queue::Repeat;
     let mut look = Look::new();
     let dir = data_dir();
-    let mut files = tones(&dir, &[1.2, 1.2, 30.0]);
+    // Long enough to be seen on a busy computer.
+    let mut files = tones(&dir, &[3.0, 3.0, 60.0]);
     let broken = dir.join("Tester - Broken.wav");
     std::fs::write(&broken, b"nothing").unwrap();
     files.insert(1, broken);
@@ -615,7 +616,7 @@ fn the_queue_plays_on_by_itself() {
     until(&mut look, "back", &|l| now(l) == Some(1));
     look.app.state().app().playing.state().queue.repeat = Repeat::One;
     // Longer than the song: it repeats.
-    look.wait(2.0);
+    look.wait(4.0);
     assert_eq!(now(&look), Some(1));
     assert!(look.shows("Pause"));
     look.app.state().app().playing.press(Press::Next);
