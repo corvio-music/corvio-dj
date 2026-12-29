@@ -4,7 +4,7 @@
 
 Learn to sing the songs you already own. Play one, sing over it, watch your pitch against the tune, then practise the lines you missed.
 
-![Recording along to the demo song](docs/screenshot.png)
+![The front page: albums on a shelf, with Crovious the crow](docs/front.webp)
 
 It's a Windows app for your own audio files. It works offline and needs no AI. **This is the first release**, and it's still early, so expect rough edges.
 
@@ -18,18 +18,30 @@ Windows will probably say the publisher is unknown, because I haven't paid for a
 
 ## What it does
 
+- **Learn:** one line at a time, first its timing, then its tune. Miss it three times and it slows down, get it right and it speeds up.
 - **Karaoke** with your pitch drawn live, a score for each line, and playback of your take.
-- **Learn:** one line at a time. Miss it three times and it slows down, get it right and it speeds up.
 - **Slow a line to half speed** without the voice going deep, or move the song up to six semitones either way.
 - **Turn the singer down.** This works best when the voice is in the middle of the mix.
 - **Lyrics** from the file, a `.lrc` beside it, or [LRCLIB](https://lrclib.net). Most only time whole lines, so Corvio finds each word itself: [how](docs/WORD_TIMING.md).
-- **A proper music library** with search, and six themes you can change.
+- **A proper music player:** a wall of covers, a record that turns, an equaliser, playlists, a small bar for the corner of the screen, and six themes you can change.
+- **Warm-ups** with scales, and a harmony to sing above or below the tune.
+- **The dub game:** write your own words to a few lines, then sing them.
 
 [Everything it does, and how each part works](docs/FEATURES.md)
 
+Karaoke: orange is the tune, teal is you.
+
+![Recording along to the demo song, with a score for each line](docs/screenshot.webp)
+
+Learn: say or sing each word at its moment.
+
+![Learning the first line of the demo song](docs/learn.webp)
+
+The same screen in Black, Dusk, End credits and Tokyo night:
+
 ![Black, Dusk, End credits and Tokyo night](docs/themes.jpg)
 
-It looked very different a few days ago: [how it grew, in pictures](docs/history/README.md).
+The pictures show the newest code. The download is a few days older, so the dub game, the new small bar and the bigger Learn button come with the next release. It looked very different a week ago: [how it grew](docs/history/README.md).
 
 ## Your music stays with you
 

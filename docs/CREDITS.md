@@ -16,4 +16,23 @@ Used to render the knobs, faders, record player and shelf (`tools/render_parts.p
 | Light and reflections | [Studio Small 09](https://polyhaven.com/a/studio_small_09) | [Poly Haven](https://polyhaven.com) | CC0 1.0 |
 | The shelf's wood | [Smoked Walnut Veneer](https://polyhaven.com/a/smoked_walnut_veneer) | Poly Haven | CC0 1.0 |
 
+Album covers in the README's pictures. The albums and bands are made up; the covers are paintings and prints from the [Cleveland Museum of Art](https://www.clevelandart.org/open-access), all CC0 1.0, cropped to a square.
+
+| Picture | By |
+|---|---|
+| [Vase of Flowers](https://clevelandart.org/art/1958.46) | Odilon Redon |
+| [Twilight in the Wilderness](https://clevelandart.org/art/1965.233) | Frederic Edwin Church |
+| [Mount Sainte-Victoire](https://clevelandart.org/art/1958.21) | Paul Cezanne |
+| [Café Wepler](https://clevelandart.org/art/1950.90) | Édouard Vuillard |
+| [Fight Between a Tiger and a Buffalo](https://clevelandart.org/art/1949.186) | Henri Rousseau |
+| [The Large Tree](https://clevelandart.org/art/1975.263) | Paul Gauguin |
+| [Vase of Flowers](https://clevelandart.org/art/1935.233) | Odilon Redon |
+| [The Pigeon Tower at Bellevue](https://clevelandart.org/art/1936.19) | Paul Cezanne |
+| [The Burning of the Houses of Lords and Commons, 16 October 1834](https://clevelandart.org/art/1942.647) | Joseph Mallord William Turner |
+| [Poem by Emperor Sanjo, from the series One Hundred Poems by One Hundred Poets Explained by an Old Nurse](https://clevelandart.org/art/1985.326) | Katsushika Hokusai |
+| [Violette Heymann](https://clevelandart.org/art/1926.1976) | Odilon Redon |
+| [Orpheus](https://clevelandart.org/art/1926.25) | Odilon Redon |
+| [The Parrot Addresses Khujasta at the Beginning of the Twenty-second Night, from a Tuti-nama (Tales of a Parrot)](https://clevelandart.org/art/1962.279.154.a) | Mughal India, court of Akbar |
+| [A Puppet Made from a Bucket, A Lady of the Enpō Era (1673–1681), from the series Thirty-six Elegant Selections](https://clevelandart.org/art/2017.75) | Mizuno Toshikata |
+
 Crovious and the Corvio logo were drawn by the project's owner.

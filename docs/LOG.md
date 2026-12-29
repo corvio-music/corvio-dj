@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 29 December 2026
 
+### New pictures in the README
+- **Why:** they were from before the redesign. The owner asked for colourful ones.
+- **What:** the front page, Karaoke, Learn and four themes as they are now. The albums are made up; their covers are CC0 paintings from the Cleveland Museum of Art, listed in the credits. Real album covers belong to others, and this repository is public.
+- **Also:** the README names Warm-up, harmony, the dub game and the small bar, and says what the download does not have yet.
+- **Failed on the way:** five picture runs at the same time hung in the graphics driver. One at a time works.
+
 ### Three names
 - **Decided by the owner:** Corvio is for learning and singing by yourself, Corvio: Band for playing with others, Corvio: Studio for making your own music. Studio comes later, and only if it is still wanted. The synth stays in Corvio. Written into the plan and [BAND.md](BAND.md); mixing moved from "in neither" to Studio.
 
