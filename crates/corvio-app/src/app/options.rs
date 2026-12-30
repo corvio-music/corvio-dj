@@ -20,10 +20,46 @@ const NAMES: f32 = 210.0;
 thread_local! {
     /// What is searched for, in small letters. Rows that do not have it in
     /// their name are left out.
+    static DJ: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static FIND: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
 }
 
+/// What Corvio DJ has no use for.
+const NOT_DJ: [&str; 28] = [
+    "Crovious",
+    "Crovious's text box",
+    "Names in the library",
+    "Lyric font",
+    "Sung line size",
+    "Lyric list size",
+    "Note names",
+    "Player",
+    "Small window",
+    "Small window size",
+    "Behind the notes",
+    "Dimming behind the notes",
+    "Pale notes",
+    "Note borders",
+    "Cover behind the song name",
+    "Cover dimming",
+    "Headphone delay",
+    "Measure headphone delay",
+    "Microphone",
+    "Microphone level",
+    "Voice delay",
+    "Open the last song",
+    "Pictures a second, singing",
+    "Playing",
+    "Singing",
+    "Lyrics",
+    "Keys",
+    "Winamp skins",
+];
+
 fn fits(name: &str) -> bool {
+    if DJ.get() && NOT_DJ.contains(&name) {
+        return false;
+    }
     FIND.with_borrow(|f| f.is_empty() || name.to_lowercase().contains(f.as_str()))
 }
 
@@ -378,6 +414,8 @@ impl App {
     }
 
     pub(super) fn settings_view(&mut self, ui: &mut egui::Ui) {
+        let dj = self.dj_only;
+        DJ.set(dj);
         let mut here = "";
         egui::SidePanel::left("settings_index")
             .exact_width(176.0)
@@ -392,7 +430,7 @@ impl App {
                 );
                 ui.add_space(10.0);
                 ui.spacing_mut().item_spacing.y = 2.0;
-                for name in PARTS {
+                for name in PARTS.into_iter().filter(|n| !(dj && NOT_DJ.contains(n))) {
                     let on = self.settings_find.is_empty() && self.settings_here == name;
                     if wall::choice(ui, name, "", on, None) {
                         self.settings_find.clear();
@@ -415,7 +453,7 @@ impl App {
                         let top = ui.clip_rect().top();
                         ui.set_max_width(ui.available_width().min(900.0) - 14.0);
                         ui.spacing_mut().item_spacing.y = 4.0;
-                        for name in PARTS {
+                        for name in PARTS.into_iter().filter(|n| !(dj && NOT_DJ.contains(n))) {
                             // A part whose name is searched for shows whole.
                             let own = name.to_lowercase().contains(&find);
                             let rows = if own { String::new() } else { find.clone() };
@@ -819,8 +857,10 @@ impl App {
         }
         if whole() {
             ui.add_space(6.0);
-            ui.label(RichText::new("Winamp skins").size(15.0));
-            self.skins_part(ui);
+            if fits("Winamp skins") {
+                ui.label(RichText::new("Winamp skins").size(15.0));
+                self.skins_part(ui);
+            }
             ui.add_space(6.0);
         }
         let s = &mut self.set;
@@ -1020,6 +1060,7 @@ impl App {
     }
 
     fn system_part(&mut self, ui: &mut egui::Ui) {
+        let dj = self.dj_only;
         let s = &mut self.set;
         yes(ui, "Open the last song", &mut s.reopen);
         yes(ui, "Crovious", &mut s.crovious);
@@ -1034,13 +1075,13 @@ impl App {
         num(ui, name, &mut s.fps_away, 1.0..=30.0, 1.0, "");
         #[cfg(windows)]
         row(ui, "Start menu", |ui| {
-            let there = crate::install::shortcut().is_some_and(|s| s.exists());
+            let there = crate::install::shortcut(dj).is_some_and(|s| s.exists());
             let text = if there { "Remove" } else { "Add" };
             if ui.key(text).clicked() {
                 let done = if there {
-                    crate::install::remove()
+                    crate::install::remove(dj)
                 } else {
-                    crate::install::add()
+                    crate::install::add(dj)
                 };
                 self.status = match done {
                     Ok(()) if there => "Removed from the Start menu".into(),

@@ -9,7 +9,7 @@ one theme; PARTS=sing,learn does some screens. A made-up voice sings along.
 import glob, os, subprocess, sys
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace("\\", "/")
-exe = max(glob.glob(f"{root}/target/debug/deps/corvio-*.exe"), key=os.path.getmtime)
+exe = max(glob.glob(f"{root}/target/debug/deps/corvio_app-*.exe"), key=os.path.getmtime)
 demo = f"{root}/demo/Corvio Demo - Line by Line.wav"
 voice = f"{root}/target/look/voice.wav"
 music = os.path.abspath(sys.argv[1]).replace("\\", "/") if len(sys.argv) > 1 else None

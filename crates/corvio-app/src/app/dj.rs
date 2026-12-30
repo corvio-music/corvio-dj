@@ -430,6 +430,35 @@ impl App {
         }
     }
 
+    /// Other speakers were chosen: the same songs and places on a new desk.
+    pub(super) fn desk_again(&mut self) {
+        let Some(old) = self.dj.desk.take() else {
+            return;
+        };
+        let at: [f64; DECKS] = std::array::from_fn(|i| old.status.decks[i].position());
+        drop(old);
+        self.dj_phones(None);
+        self.dj_open();
+        let Some(desk) = &self.dj.desk else { return };
+        for (i, at) in at.into_iter().enumerate() {
+            if let Some(d) = &self.dj.decks[i].disc {
+                desk.load(i, d.track.clone(), d.grid);
+                self.deck_do(i, Do::Seek(at));
+                self.send_deck(i);
+            }
+        }
+        (0..self.dj.units.len()).for_each(|k| self.send_unit(k));
+        self.send_cross();
+    }
+
+    /// Where a song goes when nobody says where.
+    pub(super) fn free_deck(&self) -> usize {
+        let empty = |i: &usize| self.dj.decks[*i].disc.is_none();
+        let quiet = |i: &usize| !self.deck_plays(*i);
+        let find = |f: &dyn Fn(&usize) -> bool| (0..DECKS).find(f);
+        find(&empty).or(find(&quiet)).unwrap_or(0)
+    }
+
     /// Put a song on a deck. One that plays is not replaced at once.
     pub(super) fn dj_load(&mut self, i: usize, path: PathBuf) {
         let plays = self.deck_plays(i);
@@ -2297,9 +2326,7 @@ impl App {
                     }
                 }
                 if resp.double_clicked() {
-                    // Onto the deck that is free.
-                    let i = (0..DECKS).find(|i| !self.deck_plays(*i)).unwrap_or(0);
-                    load = Some((i, path));
+                    load = Some((self.free_deck(), path));
                 }
             }
         });
@@ -2445,11 +2472,31 @@ mod tests {
     }
 
     #[test]
+    fn the_two_programs_keep_to_their_own() {
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let look = Look::new();
+        assert!(look.shows("Learn") && look.shows("Player") && !look.shows("Decks"));
+        let mut look = Look::dj();
+        assert!(look.shows("Decks") && !look.shows("Learn") && !look.shows("Player"));
+        // A song chosen in the library goes onto a deck.
+        look.run(&format!("music:{};click:Library", demo.display()));
+        look.run("double:Line by Line;wait:0.1");
+        {
+            let state = look.app.state();
+            let app = state.app();
+            assert!(app.tab == Tab::Dj && app.dj.decks[0].rx.is_some());
+        }
+        look.run("click:Settings;wait:0.1");
+        look.app.state().app().go_way(Way::Learn);
+        assert!(look.app.state().app().tab == Tab::Settings);
+        assert!(look.shows("Sound") && !look.shows("Lyrics") && !look.shows("Pass score"));
+    }
+
+    #[test]
     fn two_songs_play_and_the_player_is_quiet() {
         let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
         let demo = demo.join("Corvio Demo - Line by Line.wav");
-        let mut look = Look::new();
-        look.run("click:DJ;wait:0.1");
+        let mut look = Look::dj();
         look.app.state().app().dj_load(0, demo.clone());
         look.app.state().app().dj_load(1, demo);
         for _ in 0..200 {
@@ -2487,8 +2534,7 @@ mod tests {
         assert_eq!(raise("C major", -1), "B major");
         let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
         let demo = demo.join("Corvio Demo - Line by Line.wav");
-        let mut look = Look::new();
-        look.run("click:DJ;wait:0.1");
+        let mut look = Look::dj();
         let load = |look: &mut Look| {
             look.app.state().app().dj.decks[0].disc = None;
             look.app.state().app().dj_load(0, demo.clone());

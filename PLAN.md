@@ -239,6 +239,7 @@ Asked for on 30 December 2026 after trying the third look. Comes before Phase 7.
 - [x] Samples, slip, reverse, brake, split headphones, matching keys
 - [x] The whole keyboard; MIDI controllers, a drawn one to try, teaching an unknown one
 - [x] Pull songs onto a deck or a sample pad, from the list or from a folder
+- [x] Corvio DJ is a program of its own, with the same library
 
 All that VirtualDJ, Serato and rekordbox have and Corvio does not, most used first (30 December 2026):
 - [ ] **Songs:** crates and an "up next" list; history of each set with a list to save; songs that fit (key and tempo) on their own; preview in the headphones; cues and beats from rekordbox and Serato

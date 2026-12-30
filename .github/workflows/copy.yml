@@ -23,4 +23,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Corvio
-          path: target/release/corvio.exe
+          path: |
+            target/release/corvio.exe
+            target/release/corvio-dj.exe

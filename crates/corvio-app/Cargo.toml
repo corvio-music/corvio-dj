@@ -3,11 +3,22 @@ name = "corvio-app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+default-run = "corvio"
 description = "Corvio desktop app: karaoke-style shadowing practice for songs."
+
+# Two programs from one library: one song list, one sound, one place to mend.
+[lib]
+doctest = false
 
 [[bin]]
 name = "corvio"
-path = "src/main.rs"
+path = "src/bin/corvio.rs"
+test = false
+
+[[bin]]
+name = "corvio-dj"
+path = "src/bin/corvio-dj.rs"
+test = false
 
 [dependencies]
 corvio-core = { path = "../corvio-core" }

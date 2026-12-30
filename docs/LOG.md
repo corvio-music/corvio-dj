@@ -4,6 +4,16 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Corvio DJ is a program of its own
+- **Why:** the owner's idea. Someone who sings at home and someone who mixes want different screens, and a DJ does not look for decks in a singing program.
+- **What:** one crate, two programs. Corvio has Learn, Library and Player; Corvio DJ has Decks and Library, its own icon (two records in the colours of the decks), window name, line in the Start menu, and only the settings that mean something there. A song chosen in its library goes onto a free deck.
+- **Shared:** library, settings, profiles, clean vocals. Only a setting that changed is written, so both can be open at once. Each brings its own first copy forward.
+- **From one to the other:** by name in the menu, when the other file lies beside it or is in the Start menu.
+- **Changed with it:** choosing other speakers now moves the decks there too, with their songs and places. Before, the decks kept the old ones until the next start.
+- **Checked:** 162, 84 and 6 tests, among them one that each program shows its own places only and no way leads out of them. The real Corvio DJ was started on a desktop nobody sees, and a second start handed over its song and ended.
+- **Not tested:** both open at once on one library, and other speakers chosen while a deck plays.
+- **Not taken:** two repositories. Every repair of sound or library would have to be made twice.
+
 ### Small windows in any size, songs pulled onto the decks, ways to help
 - **Asked for:** smaller words in the small window, a size of 50 to 200%, a record that is held to move the window, a very small cross at the top left in place of the arrow. For DJ: pulling songs onto the decks.
 - **Small window size** (Settings, Theme) draws everything larger or smaller, so words stay sharp. The size sent to Windows is still in the old measure on that picture, so it is corrected there.

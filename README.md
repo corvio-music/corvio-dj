@@ -27,6 +27,8 @@ Windows will probably say the publisher is unknown, because I haven't paid for a
 - **Warm-ups** with scales, and a harmony to sing above or below the tune.
 - **Dub:** hear a line of a film, say it, see how close you came, and save the scene with your voice. Alone, or in a room with others over the internet. Or write your own words to a song and sing them.
 
+**Corvio DJ** is a second program from the same code, for mixing: two decks, effects, samples, loops, and recording, from the keyboard or a DJ controller. It uses the same library. It comes with the next release; until then, `cargo run --release -p corvio-app --bin corvio-dj` starts it.
+
 [Everything it does, and how each part works](docs/FEATURES.md)
 
 Karaoke: orange is the tune, teal is you.

@@ -378,3 +378,10 @@ A very small cross comes with the mouse, long lines get smaller, and the size go
 
 <a href="41-small-windows-dash.webp"><img src="41-small-windows-dash.webp" width="66%" alt="Dash"></a>
 <a href="41-small-windows-disc.webp"><img src="41-small-windows-disc.webp" width="30%" alt="Disc"></a>
+
+## Corvio DJ, 30 December
+
+The decks left Corvio and became a program of their own, with the same library.
+
+<a href="42-corvio-dj-decks.webp"><img src="42-corvio-dj-decks.webp" width="66%" alt="Corvio DJ"></a>
+<img src="../../crates/corvio-app/assets/icon_dj.png" width="96" alt="Its icon">

@@ -23,7 +23,7 @@ pub(super) struct Place {
     page: Option<library::Page>,
 }
 
-/// The three places of Corvio. The rest of its screens are pages of them.
+/// The places of the two programs. The rest of the screens are pages of them.
 #[derive(Clone, Copy, PartialEq)]
 enum Home {
     Learn,
@@ -118,12 +118,16 @@ impl App {
                     let size = if narrow { 13.0 } else { 14.0 };
                     let here = self.place();
                     let mut to = None;
-                    for (place, name, color) in [
-                        (Home::Learn, "Learn", Some(learn_colour())),
-                        (Home::Library, "Library", None),
-                        (Home::Player, "Player", None),
-                        (Home::Dj, "DJ", None),
-                    ] {
+                    let places: &[_] = if self.dj_only {
+                        &[(Home::Dj, "Decks", None), (Home::Library, "Library", None)]
+                    } else {
+                        &[
+                            (Home::Learn, "Learn", Some(learn_colour())),
+                            (Home::Library, "Library", None),
+                            (Home::Player, "Player", None),
+                        ]
+                    };
+                    for &(place, name, color) in places {
                         let k = tab(name, None, here == Some(place), color, size);
                         if hud::tab(ui, &k).clicked() {
                             // A place opens where it was left; from inside,
@@ -156,7 +160,11 @@ impl App {
                         self.face_key(ui);
                         ui.add_space(4.0);
                         let busy = self.singing.is_some() || self.practice.is_some();
-                        ui.add_enabled_ui(self.song.is_some() && !busy, |ui| {
+                        let song = self.song.is_some();
+                        ui.add_enabled_ui(song && !busy, |ui| {
+                            if self.dj_only {
+                                return;
+                            }
                             let small = tab("", Some(Icon::Small), false, None, 15.0);
                             if named(hud::tab(ui, &small), "Small window").clicked() {
                                 self.show_mini(true);
@@ -239,7 +247,6 @@ impl App {
     /// where the key begins.
     pub(super) fn to_song_key(&mut self, ui: &mut egui::Ui) -> f32 {
         let name = match self.left_here() {
-            _ if self.dj_plays() => "Back to DJ".into(),
             Some(l) => {
                 let place = match l.way {
                     Way::Learn => "Learn",
@@ -257,9 +264,7 @@ impl App {
     }
 
     pub(super) fn to_song(&mut self) {
-        if self.dj_plays() {
-            self.go_to(Tab::Dj);
-        } else if self.left_here().is_some() {
+        if self.left_here().is_some() {
             self.go_back();
         } else {
             self.go_to(Tab::Player);
@@ -388,7 +393,8 @@ impl App {
     }
 
     pub(super) fn go_to(&mut self, tab: Tab) {
-        if self.tab == tab {
+        let own = matches!(tab, Tab::Dj | Tab::Library | Tab::Settings);
+        if self.tab == tab || self.dj_only && !own {
             return;
         }
         self.leave_here();
@@ -420,8 +426,10 @@ impl App {
         let r = egui::menu::menu_custom_button(ui, quiet, |ui| {
             ui.set_min_width(220.0);
             self.file_items(ui);
-            ui.separator();
-            self.lyrics_items(ui);
+            if !self.dj_only {
+                ui.separator();
+                self.lyrics_items(ui);
+            }
         });
         let r = r.response;
         let ink = if r.hovered() { th().lit } else { th().text };

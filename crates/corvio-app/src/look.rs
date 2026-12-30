@@ -90,6 +90,15 @@ fn keep_com() {
 
 impl Look<'_> {
     pub fn new() -> Self {
+        Self::of(false)
+    }
+
+    /// Corvio DJ.
+    pub fn dj() -> Self {
+        Self::of(true)
+    }
+
+    fn of(dj: bool) -> Self {
         keep_com();
         // A silent engine and a microphone that hears nothing.
         if std::env::var_os("CORVIO_TEST_MIC").is_none() {
@@ -99,8 +108,8 @@ impl Look<'_> {
             .with_size(vec2(1200.0, 760.0))
             .with_pixels_per_point(scale())
             .with_step_dt(1.0 / 60.0)
-            .build_eframe(|cc| {
-                let mut app = App::new(cc);
+            .build_eframe(move |cc| {
+                let mut app = App::new(cc, dj);
                 app.offline();
                 Shared::new(app)
             });
@@ -322,7 +331,11 @@ fn songs(at: &std::path::Path) -> Vec<PathBuf> {
 #[ignore = "for looking at screens, see the top of this file"]
 fn look() {
     let steps = std::env::var("CORVIO_STEPS").unwrap_or_default();
-    Look::new().run(&steps);
+    // "dj;" at the beginning: the other program.
+    match steps.strip_prefix("dj;") {
+        Some(steps) => Look::dj().run(steps),
+        None => Look::new().run(&steps),
+    }
 }
 
 #[test]
@@ -422,7 +435,7 @@ fn pane(size: Vec2, which: Pane, open: &[Pane]) -> Harness<'static, OnePane> {
     let b = Harness::builder().with_size(size).with_step_dt(1.0 / 60.0);
     let b = b.with_pixels_per_point(scale());
     b.build_eframe(|cc| {
-        let mut app = App::new(cc);
+        let mut app = App::new(cc, false);
         app.offline();
         app.open_for_test(&open);
         OnePane(app, which)

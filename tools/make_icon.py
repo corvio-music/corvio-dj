@@ -1,5 +1,5 @@
-"""Draw the Corvio icon (a record in the corner of a black tile) at every size
-Windows uses. Run it after changing the drawing: python tools/make_icon.py
+"""Draw the icons of Corvio (a record in the corner of a black tile) and Corvio
+DJ (two of them, in the colours of its decks) at every size Windows uses. Run it after changing the drawing: python tools/make_icon.py
 Small sizes get a thicker rim and no grooves, so they stay readable."""
 import pathlib
 import numpy as np
@@ -9,7 +9,7 @@ OUT = pathlib.Path(__file__).resolve().parent.parent / "crates/corvio-app/assets
 SS = 6  # samples per pixel, each way
 
 
-def draw(size):
+def draw(size, dj=False):
     n = size * SS
     y, x = (np.mgrid[0:n, 0:n] + 0.5) / n
     # Fit the tile with a hair of margin so its edge isn't cut.
@@ -25,26 +25,34 @@ def draw(size):
     img = np.repeat(grey[..., None], 3, axis=2)
 
     # The record. Every ring shares one centre, which is also the spindle hole.
-    cx, cy = 0.105, 0.86
-    d = np.hypot(u - cx, v - cy)
-    a = np.degrees(np.arctan2(cy - v, u - cx))
-    shine = np.exp(-(((a - 57) / 15) ** 2)) + 0.12 * np.exp(-(((a + 10) / 25) ** 2))
-    R = 0.615
+    def record(cx, cy, R, colour):
+        d = np.hypot(u - cx, v - cy) * 0.615 / R
+        a = np.degrees(np.arctan2(cy - v, u - cx))
+        shine = np.exp(-(((a - 57) / 15) ** 2)) + 0.12 * np.exp(-(((a + 10) / 25) ** 2))
+        if dj:
+            shine = shine + np.exp(-(((a + 123) / 15) ** 2))
+        R = 0.615
 
-    def ring(lo, hi, value):
-        img[(d >= lo) & (d < hi)] = np.asarray(value)[(d >= lo) & (d < hi)] if np.ndim(value) == 3 else value
+        def ring(lo, hi, value):
+            img[(d >= lo) & (d < hi)] = np.asarray(value)[(d >= lo) & (d < hi)] if np.ndim(value) == 3 else value
 
-    vinyl = np.repeat((0.085 + 0.40 * shine * (0.35 + 0.65 * d / R))[..., None], 3, axis=2)
-    rim = np.repeat((0.30 + 0.30 * shine)[..., None], 3, axis=2)
-    ring(0, R, 0.012)
-    ring(0.275, R - 0.045, vinyl)
-    ring(R - (0.045 if small else 0.018), R, rim + (0.12 if small else 0))
-    if not small:
-        for g in (0.375, 0.473):
-            ring(g - 0.0035, g + 0.0035, 0.015)
-    label = 0.235 if small else 0.205
-    ring(0, label, (0.925, 0.89, 0.865))
-    ring(0, 0.045 if small else 0.029, 0.015)
+        vinyl = np.repeat((0.085 + 0.40 * shine * (0.35 + 0.65 * d / R))[..., None], 3, axis=2)
+        rim = np.repeat((0.30 + 0.30 * shine)[..., None], 3, axis=2)
+        ring(0, R, 0.012)
+        ring(0.275, R - 0.045, vinyl)
+        ring(R - (0.045 if small else 0.018), R, rim + (0.12 if small else 0))
+        if not small:
+            for g in (0.375, 0.473):
+                ring(g - 0.0035, g + 0.0035, 0.015)
+        label = 0.235 if small else 0.205
+        ring(0, label, colour)
+        ring(0, 0.045 if small else 0.029, 0.015)
+
+    if dj:
+        record(0.14, 0.86, 0.47, (1.0, 0.67, 0.25))
+        record(0.86, 0.14, 0.47, (0.31, 0.82, 0.71))
+    else:
+        record(0.105, 0.86, 0.615, (0.925, 0.89, 0.865))
 
     # A faint light edge, so the tile shows on a black taskbar.
     w = 0.03 if small else 0.007
@@ -59,6 +67,7 @@ def draw(size):
 
 if __name__ == "__main__":
     sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
-    pics = [draw(s) for s in sizes]
-    pics[-1].save(OUT / "icon.ico", sizes=[(s, s) for s in sizes], append_images=pics[:-1])
-    pics[-1].save(OUT / "icon.png")
+    for name, dj in [("icon", False), ("icon_dj", True)]:
+        pics = [draw(s, dj) for s in sizes]
+        pics[-1].save(OUT / f"{name}.ico", sizes=[(s, s) for s in sizes], append_images=pics[:-1])
+        pics[-1].save(OUT / f"{name}.png")

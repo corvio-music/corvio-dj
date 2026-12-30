@@ -1160,8 +1160,7 @@ mod tests {
     fn with_two_songs() -> Look<'static> {
         let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
         let demo = demo.join("Corvio Demo - Line by Line.wav");
-        let mut look = Look::new();
-        look.run("click:DJ;wait:0.1");
+        let mut look = Look::dj();
         for i in 0..DECKS {
             look.app.state().app().dj_load(i, demo.clone());
         }

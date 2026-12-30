@@ -281,6 +281,8 @@ pub struct App {
     trail: Vec<shell::Place>,
     /// The window is a small bar, and the size to go back to.
     mini: Option<(Vec2, bool)>,
+    /// This is Corvio DJ.
+    dj_only: bool,
     /// The main window, for Windows. 0 in tests.
     window: isize,
     /// The dots of a point when the widget got its shape.
@@ -590,7 +592,7 @@ fn describe(path: &Path, buf: &corvio_core::audio::buffer::AudioBuffer) -> Strin
 }
 
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+    pub fn new(cc: &eframe::CreationContext<'_>, dj_only: bool) -> Self {
         let mut status = String::new();
         let db = db_path();
         for old in old_db_paths() {
@@ -621,6 +623,7 @@ impl App {
             vocal: VocalMode::Original,
             loop_line: false,
             joined: None,
+            dj_only,
             tab: Tab::Library,
             playing: Playing::new(&cc.egui_ctx),
             by_path: Default::default(),
@@ -749,7 +752,9 @@ impl App {
             app.set = Settings::load(st);
             app.saved = app.set.clone();
         }
-        app.panes = panes::read(&app.set.panes);
+        if !dj_only {
+            app.panes = panes::read(&app.set.panes);
+        }
         app.devices_set = (app.set.output.clone(), app.set.mic.clone());
         app.open_output();
         {
@@ -793,12 +798,20 @@ impl App {
         if app.set.scan {
             app.start_scan();
         }
+        if dj_only {
+            app.shelf.view = library::View::Songs;
+            app.go_to(Tab::Dj);
+        }
         app
     }
 
     /// Play through the chosen device from now on, carrying on where the song
     /// is.
     fn open_output(&mut self) {
+        if self.dj_only {
+            // The decks have a way to the speakers of their own.
+            return self.desk_again();
+        }
         self.stop_singing();
         self.stop_practice();
         self.leave_take();
@@ -934,6 +947,10 @@ impl App {
 
     /// Open number `first` of these, with the rest to follow.
     pub fn open_list(&mut self, list: Vec<PathBuf>, first: usize, play: bool) {
+        if self.dj_only {
+            self.go_to(Tab::Dj);
+            return self.dj_load(self.free_deck(), list[first].clone());
+        }
         self.leave_song();
         self.status = format!("Loading {}", list[first].display());
         let path = list[first].clone();
@@ -2227,6 +2244,20 @@ impl App {
             ui.close_menu();
             self.open_song_dialog();
         }
+        // The other program, where it is there.
+        #[cfg(windows)]
+        if let Some(other) = crate::install::other(!self.dj_only) {
+            let name = crate::name(!self.dj_only);
+            if ui.button(name).clicked() {
+                ui.close_menu();
+                if let Err(e) = std::process::Command::new(other).spawn() {
+                    self.status = format!("Could not start {name}: {e}");
+                }
+            }
+        }
+        if self.dj_only {
+            return self.feedback_item(ui);
+        }
         if ui.button("Synth").clicked() {
             ui.close_menu();
             self.pop_out(panes::Pane::Synth);
@@ -2239,6 +2270,10 @@ impl App {
             ui.close_menu();
             self.load_dictionary_dialog();
         }
+        self.feedback_item(ui);
+    }
+
+    fn feedback_item(&mut self, ui: &mut egui::Ui) {
         if ui.button("Send feedback...").clicked() {
             ui.close_menu();
             self.settings_go = Some("About");

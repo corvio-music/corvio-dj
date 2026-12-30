@@ -23,7 +23,6 @@ pub enum Icon {
     Menu,
     Gear,
     Small,
-    Large,
     Disc,
 }
 
@@ -339,11 +338,6 @@ pub fn symbol(ui: &Ui, icon: Icon, c: Pos2, size: f32, ink: Color32) {
         Icon::Small => {
             let at = |x: f32, y: f32| c + Vec2::new(x * h, y * h);
             let line = vec![at(-0.8, -0.35), at(0.0, 0.4), at(0.8, -0.35)];
-            p.line(line, Stroke::new(1.7, ink));
-        }
-        Icon::Large => {
-            let at = |x: f32, y: f32| c + Vec2::new(x * h, y * h);
-            let line = vec![at(-0.8, 0.35), at(0.0, -0.4), at(0.8, 0.35)];
             p.line(line, Stroke::new(1.7, ink));
         }
         Icon::Close => {

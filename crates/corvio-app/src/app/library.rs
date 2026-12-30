@@ -295,6 +295,10 @@ impl App {
                 (View::Opened, "Opened songs"),
                 (View::Recordings, "Recordings"),
             ] {
+                let sung = matches!(view, View::Covers | View::Opened | View::Recordings);
+                if self.dj_only && sung {
+                    continue;
+                }
                 if ui.pick(v, view, name).clicked() {
                     self.shelf.page = None;
                 }
@@ -579,7 +583,18 @@ impl App {
                 ui.close_menu();
             }
         }
+        if self.dj_only {
+            for (i, name) in ["Load on deck A", "Load on deck B"].into_iter().enumerate() {
+                if let (true, Some(n)) = (ui.button(name).clicked(), tracks.first()) {
+                    self.dj_load(i, PathBuf::from(&self.index.tracks[*n].path));
+                    ui.close_menu();
+                }
+            }
+        }
         for (name, soon) in [("Play next", true), ("Add to queue", false)] {
+            if self.dj_only {
+                break;
+            }
             if ui.button(name).clicked() {
                 let mut s = self.playing.state();
                 let path = |i: &usize| PathBuf::from(&self.index.tracks[*i].path);

@@ -2,6 +2,10 @@
 
 Asked for on 30 December 2026: the parts are good, but nobody can tell where they are. This page is the plan for that, and the list of what a player and a DJ program need. Tasks are in [PLAN.md](../PLAN.md), Phase 6d.
 
+## Two programs
+
+Since 30 December 2026: **Corvio** has Learn, Library and Player. **Corvio DJ** has Decks and Library. A singer and a DJ want different screens, and nobody looks for decks in a singing program. Both are built from one crate (`src/bin`), so they share the library, the settings, the sound and every repair. The table below was made when they were still one.
+
 ## Four places
 
 | Place | Its pages | What it is for |
@@ -23,7 +27,7 @@ Asked for on 30 December 2026: the parts are good, but nobody can tell where the
 **Thought about and not taken**
 - *Karaoke as a fifth place:* it plays one song like the Player. Two places for that would be two sets of controls.
 - *A list of places down the left side:* takes width from the decks and the notes, which need it most.
-- *DJ as a window of its own:* it would need its own library, volume and settings.
+- *DJ as a window of its own inside Corvio:* it would need its own library, volume and settings. As a program of its own it shares them.
 
 ## Player: what is there and what is missing
 
