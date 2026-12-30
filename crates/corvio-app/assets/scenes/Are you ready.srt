@@ -1,0 +1,32 @@
+1
+00:00:01,000 --> 00:00:02,050
+Captain: Are you ready?
+
+2
+00:00:02,650 --> 00:00:04,650
+Captain: Of course you're ready, you're a rock star.
+
+3
+00:00:06,550 --> 00:00:08,250
+Captain: How's it looking, Barley?
+
+4
+00:00:08,700 --> 00:00:10,450
+Barley: We should have about ten minutes.
+
+5
+00:00:11,700 --> 00:00:12,950
+Captain: Well, that's perfect.
+
+6
+00:00:13,550 --> 00:00:14,550
+Captain: We're on in one!
+
+7
+00:00:15,100 --> 00:00:16,350
+Captain: All systems go!
+
+8
+00:00:16,550 --> 00:00:17,400
+Captain: Yeah, you, go!
+

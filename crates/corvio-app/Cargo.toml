@@ -25,6 +25,8 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png"]
 wgpu = { version = "24", default-features = false, features = ["dx12"] }
 souvlaki = { version = "0.9", default-features = false }
 raw-window-handle = "0.6"
+# Films for Dub, through what Windows has for them.
+windows = { version = "0.62", features = ["Win32_Media_MediaFoundation", "Win32_System_Com_StructuredStorage", "Win32_System_Variant"] }
 
 # Puts the icon in the Windows program file.
 [target.'cfg(windows)'.build-dependencies]

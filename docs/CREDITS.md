@@ -15,6 +15,8 @@ Used to render the knobs, faders and record player (`tools/render_parts.py`); th
 |---|---|---|---|
 | Light and reflections | [Studio Small 09](https://polyhaven.com/a/studio_small_09) | [Poly Haven](https://polyhaven.com) | CC0 1.0 |
 
+Film scenes in Dub: three parts of [Tears of Steel](https://mango.blender.org/) (2012), (CC) Blender Foundation | mango.blender.org, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Cut from 0:22, 3:10 and 6:18, made smaller; the subtitles were timed anew.
+
 Album covers in the README's pictures. The albums and bands are made up; the covers are paintings and prints from the [Cleveland Museum of Art](https://www.clevelandart.org/open-access), all CC0 1.0, cropped to a square.
 
 | Picture | By |

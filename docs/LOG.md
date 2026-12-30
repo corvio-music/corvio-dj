@@ -4,6 +4,15 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Dub: scenes of films
+- **Why:** the owner wants movie dubbing "like that popular game streamers use" ([The Choicer Voicer](https://yeahmaybe.itch.io/the-choicer-voicer)) and a Dub page that looks good. The page was four boxes of text fields.
+- **What:** Dub opens on films. Pick a scene, hear a line, say it in its place. It is judged at once by timing, force and tone, from S to D, and played back with the picture. A line can sound deep, high or like a radio. Then the whole scene, or save it as an MP4. Three scenes are built in, from *Tears of Steel* (CC BY 3.0); any film up to 10 minutes can be opened, with subtitles of the same name or without. Films put into the folder `Scenes` are listed too.
+- **How:** Windows reads and writes the films (Media Foundation), so there is no video library. Saving copies the pictures as they are. The libraries are loaded at their first use, as some editions of Windows lack them and Corvio would not start there.
+- **The game with a song** and Own words are the two other pages, without their boxes.
+- **Not used:** the film's own mix without voices, as its music may not be changed (CC BY-ND). The voice is taken out of the stereo sound instead, which thins the music there.
+- **Checked:** core tests with made-up voices: the right line gets an S, another line and silence do not. An app test opens a scene, says a line, gets it judged and reads the saved film back. A build without Media Foundation still starts.
+- **Not tested:** a real microphone, players, and films from phones and cameras of every kind. Up to where S to D reach is a first guess.
+
 ### Two small windows to choose from
 - **Why:** the owner: the floating window could be the record itself, with a line around it for the song, and a tap on the cover to pause; or a bar with a bump, like the display in a car, with controls at the sides.
 - **What:** *Disc* and *Dash*, in place of the small bar. Settings, Look, "Small window", or the key on each of them. Both stay above other windows. On the disc: the cover pauses and carries the window along, the grooves move the song, the line around goes to a moment, and previous, next, the other window and the full one appear under the mouse. On the dash: the song or the line being sung in the raised middle, a clock and levels; the raised edge is the song.

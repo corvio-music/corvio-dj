@@ -407,7 +407,9 @@ impl App {
         key: i32,
     ) -> (Option<PathBuf>, Arc<AtomicU64>) {
         let shift = Arc::new(AtomicU64::new(0f64.to_bits()));
-        let id = self.song.as_ref().and_then(|s| s.id);
+        // Words of a film are no recording of the song.
+        let song = self.song.as_ref().filter(|_| self.movie.loaded.is_none());
+        let id = song.and_then(|s| s.id);
         let fixed = sing::MIC_DELAY + self.set.voice_delay;
         let mut file = id.filter(|_| self.store.is_some()).and_then(|song| {
             let c = keep::Cut {

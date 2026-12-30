@@ -264,6 +264,7 @@ What the first users said on 26 December 2026: the front page is dull, Player ha
 | Learn | One line at a time | The track of words or notes |
 | Warm-up | Before singing | A routine to follow |
 
+| Dub (menu) | Fun | The film, or your own words to a song |
 
 Leaving a screen loses nothing: one button goes back to the same second.
 
@@ -288,6 +289,14 @@ Eight exercises in about six minutes: breath, hum, lip trill, siren, five notes 
 The tempo, the starting note and how far each exercise climbs are Corvio's own choice: no source gives a complete timed routine. The hospital pages are written for patients, so they are linked as reading; they do not endorse this routine. A singing teacher has not checked it yet.
 
 Nothing goes above the highest note of the singer's range, and rounds that would are left out.
+
+### Dubbing a film
+
+Asked for by the owner, after [The Choicer Voicer](https://yeahmaybe.itch.io/the-choicer-voicer), a game streamers play: hear a line of a scene, say it, get judged, keep a film of it. Nothing of it was copied; Corvio's scenes come from *Tears of Steel* (CC BY 3.0), and any film with subtitles beside it can be opened.
+
+- **The film is the screen.** Everything else is three rows below it: what is said, the lines along the scene, the keys.
+- **Judged by three things** (`practice/scene.rs`): *Timing*, whether speech and pauses fall together; *Force*, whether it is louder and softer at the same moments; *Tone*, whether the voice rises and falls the same way, whatever its height. The letters S to D come from their mean. These limits were set with made-up voices and the scenes' own actors, not with players yet.
+- **Its own voice goes** while you speak: what is in the middle of the stereo sound is taken out, the rest is turned down. The music of a scene gets thinner there. Real separation comes with the splitter after 1.0.
 
 ### Real parts, not drawn ones
 Knobs, faders and the record player used to be shapes with gradients, and looked it. Now they are models rendered in Blender with a photographed studio as light, in grey; the app lays the theme's colour over them. A knob is 46 pictures, one for each position, seen from a low seat. Rules: one light for all, from above and a little to the left; one meaning for each part (bright metal is only the volume); text and symbols are never in a picture.

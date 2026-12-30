@@ -3,6 +3,7 @@
 
 mod app;
 mod controls;
+mod film;
 mod fonts;
 mod hud;
 #[cfg(windows)]

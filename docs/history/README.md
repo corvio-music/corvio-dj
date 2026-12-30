@@ -302,3 +302,12 @@ Photographed on a real desktop. The song is the line around the record, or the e
 
 <a href="32-windows-dash.webp"><img src="32-windows-dash.webp" width="49%" alt="Two small windows: dash"></a>
 <a href="32-windows-disc.webp"><img src="32-windows-disc.webp" width="49%" alt="Two small windows: disc"></a>
+
+## Dub: scenes of films, 30 December
+
+From left to right: the scenes, hearing a line, and what came of saying it. The film is Tears of Steel, (CC) Blender Foundation, mango.blender.org.
+
+<a href="33-films-scenes.webp"><img src="33-films-scenes.webp" width="49%" alt="Dub: scenes of films: scenes"></a>
+<a href="33-films-say.webp"><img src="33-films-say.webp" width="49%" alt="Dub: scenes of films: say"></a>
+<a href="33-films-heard.webp"><img src="33-films-heard.webp" width="49%" alt="Dub: scenes of films: heard"></a>
+<a href="33-films-dusk.webp"><img src="33-films-dusk.webp" width="49%" alt="Dub: scenes of films: dusk"></a>

@@ -5,7 +5,8 @@
 | Music library | Add your folders; tags are read in the background and search works as you type (Ctrl+F) |
 | Karaoke | Records you over the song, with the singer's voice on or off. Your pitch is drawn on the melody as you sing, in any octave. Afterwards: a score per line, playback with music or voice alone, and saving as WAV |
 | Learn | Two exercises: Timing (say or sing each word at its moment and hold it as long as the song does) and Tune (the right notes, in any octave). A pass goes on to the next line; three misses slow the line down, a pass speeds it up again |
-| Dub game | In the menu. Up to four lines of the song, a word to use in each and 90 seconds to write your own. Then you sing them over the backing. Points for syllables, the given word and the tune |
+| Dub: films | In the menu. Hear a line of a scene, say it, get a letter from S to D: **timing** (speech and pauses together), **force** (loud and soft together) and **tone** (pitch rising and falling together). The film's own voice is taken out while you speak. The whole scene can be saved as an MP4. Three scenes are built in; your own films open too, with an `.srt` beside them or without. Windows' own Media Foundation reads them |
+| Dub: a song | Up to four lines of the song, a word to use in each and 90 seconds to write your own. Then you sing them over the backing. Points for syllables, the given word and the tune |
 | Small windows | *Disc*, a round record with the song as a line around it, or *Dash*, a bar with a raised display. Both stay above other windows |
 | Player board | Cue pads, pads that repeat a beat while held, loops, a filter and an echo. Turning the record is heard, forwards and backwards |
 | Practise one line | **Start line** takes it from slow to full speed; **Loop at 50%** repeats it slowly |

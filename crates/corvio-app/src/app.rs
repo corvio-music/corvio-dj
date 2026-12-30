@@ -47,6 +47,7 @@ mod dub;
 mod keep;
 mod library;
 mod looks;
+mod movie;
 mod options;
 pub mod panes;
 mod player;
@@ -306,6 +307,7 @@ pub struct App {
     trainer: trainer::Trainer,
     dub: dub::Dub,
     round: round::Round,
+    movie: movie::Movie,
     warm: warm::Warm,
     synth: synth::Synth,
     /// The part to sing in Karaoke, and whether it is hummed along.
@@ -675,6 +677,7 @@ impl App {
             trainer: Default::default(),
             dub: Default::default(),
             round: Default::default(),
+            movie: Default::default(),
             warm: Default::default(),
             synth: Default::default(),
             part: Default::default(),
@@ -853,9 +856,9 @@ impl App {
         if let Some((at, _)) = self.scrub {
             return at;
         }
-        match (&self.engine, &self.song) {
-            (Some(e), Some(s)) => {
-                let mut t = e.status().position() as f64 / s.sample_rate as f64;
+        match (&self.engine, self.heard_rate()) {
+            (Some(e), Some(rate)) => {
+                let mut t = e.status().position() as f64 / rate as f64;
                 if e.status().is_playing() {
                     // What the device can't know about, such as Bluetooth.
                     let speed = self.heard_pace().0;
@@ -879,9 +882,15 @@ impl App {
         let secs = self
             .take_clock()
             .map_or(secs, |(start, speed)| (secs - start) / speed);
-        self.song
-            .as_ref()
-            .map_or(0, |s| (secs.max(0.0) * s.sample_rate as f64) as usize)
+        self.heard_rate()
+            .map_or(0, |r| (secs.max(0.0) * r as f64) as usize)
+    }
+
+    /// Samples a second of what is in the player: a film scene or the song.
+    fn heard_rate(&self) -> Option<u32> {
+        let song = || self.song.as_ref().map(|s| s.sample_rate);
+        let film = self.movie.loaded.as_ref();
+        film.map(|t| t.original.sample_rate).or_else(song)
     }
 
     // ---- loading ---------------------------------------------------------------
@@ -940,6 +949,7 @@ impl App {
         self.send(Command::SetVocal(self.vocal));
         self.send(Command::SetVolume(self.set.volume as f32));
         self.hearing_take = false;
+        self.movie.loaded = None;
         let (mut art, mut tiny, mut back, mut large) = (None, None, None, None);
         let tint = r.cover.as_ref().map(|c| c.tint);
         if let Some(c) = r.cover {
@@ -1300,6 +1310,9 @@ impl App {
     // ---- transport -------------------------------------------------------------
 
     fn toggle_play(&mut self) {
+        if self.on_movie() {
+            return self.hear_line(false);
+        }
         if self.song.is_none() {
             return;
         }
@@ -1664,6 +1677,9 @@ impl App {
             return;
         }
         if let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone())) {
+            if self.on_movie() {
+                return self.open_scene(p);
+            }
             self.go_to(Tab::Practice);
             self.open_song(p);
         }

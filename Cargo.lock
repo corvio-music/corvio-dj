@@ -889,6 +889,7 @@ dependencies = [
  "rfd",
  "souvlaki",
  "wgpu",
+ "windows 0.62.2",
  "winresource",
 ]
 

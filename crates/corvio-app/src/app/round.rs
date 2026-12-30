@@ -30,15 +30,18 @@ struct Line {
 /// The pages of Dub.
 #[derive(Clone, Copy, PartialEq, Default)]
 pub(super) enum Page {
+    /// The scenes of films; see `movie.rs`.
     #[default]
-    Game,
+    Movie,
+    /// The game with a song.
+    Song,
     /// Your own words to the whole song.
     Own,
 }
 
 #[derive(Default)]
 pub(super) struct Round {
-    page: Page,
+    pub page: Page,
     lines: Vec<Line>,
     since: Option<Instant>,
     /// Your words with the song's times, while singing.
@@ -120,7 +123,10 @@ impl App {
     }
 
     pub(super) fn tick_round(&mut self) {
-        if self.tab != Tab::Round || self.round.page != Page::Game {
+        if self.on_movie() {
+            return self.tick_movie();
+        }
+        if self.tab != Tab::Round || self.round.page != Page::Song {
             if self.singing_round() {
                 self.stop_singing();
             }
@@ -171,6 +177,9 @@ impl App {
 
     /// Sing the words, or stop.
     pub(super) fn sing_round(&mut self) {
+        if self.on_movie() {
+            return self.say_line();
+        }
         if self.singing.is_some() {
             return self.stop_singing();
         }
@@ -213,6 +222,9 @@ impl App {
 
     /// The recording is over: score and mix it beside the window.
     pub(super) fn round_sung(&mut self, take: Take) {
+        if self.movie.loaded.is_some() {
+            return self.line_said(take);
+        }
         self.send(Command::SetVocal(self.vocal));
         let Some(song) = &self.song else { return };
         let (track, quiet) = (song.track.clone(), song.karaoke_ok);
@@ -275,47 +287,64 @@ impl App {
     // ---- the screen ----------------------------------------------------------------
 
     pub(super) fn round_screen(&mut self, ctx: &egui::Context) {
-        let bare = egui::Frame::new().fill(th().back()).inner_margin(6);
-        let own = self.round.page == Page::Own;
-        if self.song.is_some() && !own {
+        let bare = egui::Frame::new().fill(th().back()).inner_margin(10);
+        if self.song.is_some() && self.round.page == Page::Song {
             egui::TopBottomPanel::bottom("round_bar")
                 .frame(bare)
                 .show_separator_line(false)
                 .show(ctx, |ui| self.round_bar(ui));
         }
         egui::CentralPanel::default().frame(bare).show(ctx, |ui| {
-            let best = self.round.best.filter(|_| self.song.is_some());
-            let side = |ui: &mut egui::Ui| {
-                if let Some(b) = best {
-                    ui.label(RichText::new(format!("Best {b}")).weak());
+            let before = self.round.page;
+            ui.horizontal(|ui| {
+                ui.visuals_mut().button_frame = false;
+                let page = &mut self.round.page;
+                ui.pick(page, Page::Movie, "Film");
+                ui.pick(page, Page::Song, "Song");
+                ui.pick(page, Page::Own, "Own words");
+                let weak = |s: String| RichText::new(s).color(th().weak);
+                let best = self.round.best.filter(|_| self.song.is_some());
+                if let (Page::Song, Some(b)) = (*page, best) {
+                    ui.label(weak(format!("Best {b}")));
                 }
-            };
-            let bar = ui.available_rect_before_wrap();
-            section(ui, "Dub", side, |ui| {
-                if own && self.song.is_some() {
-                    self.dub_view(ui);
-                } else if self.song.is_none() {
-                    self.shelf.covers.take_in(ui.ctx());
-                    self.wall_view(ui);
-                } else if self.round.lines.is_empty() {
-                    let why = match self.lyrics.lines.is_empty() {
-                        true => "No lyrics",
-                        false => "Lyrics have no times",
-                    };
-                    ui.label(RichText::new(why).weak());
-                } else if self.singing_round() {
-                    self.round_words(ui);
-                } else {
-                    egui::ScrollArea::vertical()
-                        .auto_shrink([false; 2])
-                        .show(ui, |ui| self.round_lines(ui));
+                let name = self.movie.scene.as_ref().map(|s| s.name.clone());
+                if let (Page::Movie, Some(name)) = (*page, name) {
+                    ui.add_space(12.0);
+                    ui.label(weak(name));
+                    if ui.key("Other scene").clicked() {
+                        self.close_scene();
+                    }
                 }
             });
-            let bar = bar.with_max_x(bar.left() + 220.0);
-            crate::controls::title_keys(ui, bar, |ui| {
-                ui.pick(&mut self.round.page, Page::Own, "Own words");
-                ui.pick(&mut self.round.page, Page::Game, "Game");
-            });
+            if self.round.page != before {
+                // Nothing goes on behind another page.
+                if self.singing_round() {
+                    self.stop_singing();
+                }
+                self.leave_take();
+                self.send(Command::Pause);
+            }
+            ui.add_space(6.0);
+            if self.round.page == Page::Movie {
+                self.movie_screen(ui);
+            } else if self.song.is_none() {
+                self.shelf.covers.take_in(ui.ctx());
+                self.wall_view(ui);
+            } else if self.round.page == Page::Own {
+                self.dub_view(ui);
+            } else if self.round.lines.is_empty() {
+                let why = match self.lyrics.lines.is_empty() {
+                    true => "No lyrics",
+                    false => "Lyrics have no times",
+                };
+                ui.label(RichText::new(why).weak());
+            } else if self.singing_round() {
+                self.round_words(ui);
+            } else {
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false; 2])
+                    .show(ui, |ui| self.round_lines(ui));
+            }
         });
     }
 
@@ -572,7 +601,7 @@ mod tests {
         let demo = demo.join("Corvio Demo - Line by Line.wav");
         let mut look = Look::new();
         look.run(&format!(
-            "open:{};click:Menu;click:Dub;wait:0.3",
+            "open:{};click:Menu;click:Dub;click:Song;wait:0.3",
             demo.display()
         ));
         let until = |look: &mut Look, fits: &dyn Fn(&crate::app::App) -> bool| {

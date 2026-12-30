@@ -460,7 +460,9 @@ impl App {
             self.status = "Another song is being opened".into();
             return false;
         }
-        self.leave_take();
+        if self.movie.loaded.is_none() {
+            self.leave_take();
+        }
         if self.engine.is_none() {
             self.status = "No sound output found.".into();
             return false;
@@ -776,6 +778,7 @@ impl App {
             return;
         }
         self.round.hearing = false;
+        self.movie.loaded = None;
         let track = self.song.as_ref().map(|s| s.track.clone());
         if let (Some(e), Some(t)) = (&mut self.engine, track) {
             e.load(t);
@@ -832,6 +835,9 @@ impl App {
 
     /// The recording being played back.
     pub(super) fn heard_mix(&self) -> Option<&voices::Mix> {
+        if self.movie.loaded.is_some() {
+            return None;
+        }
         match self.round.hearing {
             true => self.round.mix.as_ref(),
             false => self.voices.mix.as_ref().filter(|_| self.hearing_take),
