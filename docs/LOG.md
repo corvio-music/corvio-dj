@@ -4,6 +4,14 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Dub together
+- **Why:** the owner: host a room, hear other people's dubs, and some fun in it.
+- **What:** one hosts and copies a code, the others join. Everyone hears the others' dubs, gives up to five stars, calls out over the film, and can hear one dub made of all voices, each part said by another person. What the host plays, everyone hears.
+- **How:** rooms use [iroh](https://github.com/n0-computer/iroh) 1.7 (MIT or Apache 2.0), which gets through home routers without a server of ours; what can't connect directly goes encrypted through its makers' public relays, which are free and promise nothing. It is a crate of its own, `corvio-net`, and brings 174 more packages. The rules of a room are in core `room.rs`, without any network.
+- **Safety:** voices are sent, films are not. Messages have a longest length, are checked, and a guest cannot speak for another or start something for all. Others in a room can see your internet address; the panel says so.
+- **Checked:** two programs met over the real internet and passed a voice on, on GitHub's computer; tests for nonsense and for guests that claim to be someone else.
+- **Not tested:** two homes, more than two people, and slow connections.
+
 ### Dub: scenes of films
 - **Why:** the owner wants movie dubbing "like that popular game streamers use" ([The Choicer Voicer](https://yeahmaybe.itch.io/the-choicer-voicer)) and a Dub page that looks good. The page was four boxes of text fields.
 - **What:** Dub opens on films. Pick a scene, hear a line, say it in its place. It is judged at once by timing, force and tone, from S to D, and played back with the picture. A line can sound deep, high or like a radio. Then the whole scene, or save it as an MP4. Three scenes are built in, from *Tears of Steel* (CC BY 3.0); any film up to 10 minutes can be opened, with subtitles of the same name or without. Films put into the folder `Scenes` are listed too.

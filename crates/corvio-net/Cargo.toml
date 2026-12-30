@@ -1,0 +1,13 @@
+[package]
+name = "corvio-net"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Messages between a few computers, over the internet and without a server of our own."
+
+[dependencies]
+anyhow = "1"
+# Finds a way through home routers; what it can't connect directly goes,
+# still encrypted, through the public relays of its makers.
+iroh = { version = "1.7", default-features = false, features = ["portmapper", "tls-ring"] }
+tokio = { version = "1", features = ["io-util", "macros", "rt", "sync", "time"] }

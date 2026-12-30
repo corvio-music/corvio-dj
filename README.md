@@ -25,7 +25,7 @@ Windows will probably say the publisher is unknown, because I haven't paid for a
 - **Lyrics** from the file, a `.lrc` beside it, or [LRCLIB](https://lrclib.net). Most only time whole lines, so Corvio finds each word itself: [how](docs/WORD_TIMING.md).
 - **A proper music player:** a wall of covers, a record that turns, an equaliser, playlists, a small window for the corner of the screen (a record or a car display), and six themes you can change.
 - **Warm-ups** with scales, and a harmony to sing above or below the tune.
-- **Dub:** hear a line of a film, say it, see how close you came, and save the scene with your voice. Or write your own words to a song and sing them.
+- **Dub:** hear a line of a film, say it, see how close you came, and save the scene with your voice. Alone, or in a room with others over the internet. Or write your own words to a song and sing them.
 
 [Everything it does, and how each part works](docs/FEATURES.md)
 
@@ -45,7 +45,7 @@ The pictures show the newest code. The download is a few days older, so Dub, the
 
 ## Your music stays with you
 
-Songs, recordings and scores never leave your computer. If a song has no lyrics, Corvio sends its title, artist, album and length to LRCLIB to look for them. You can turn that off in Settings > Lyrics.
+Songs, recordings and scores never leave your computer, with one exception: in a Dub room, the voices you choose to show go to the people in it, encrypted, and they can see your internet address. If a song has no lyrics, Corvio sends its title, artist, album and length to LRCLIB to look for them. You can turn that off in Settings > Lyrics.
 
 ## Known problems
 

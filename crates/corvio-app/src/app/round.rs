@@ -307,6 +307,10 @@ impl App {
                 if let (Page::Song, Some(b)) = (*page, best) {
                     ui.label(weak(format!("Best {b}")));
                 }
+                if *page == Page::Movie {
+                    ui.add_space(8.0);
+                    ui.switch(&mut self.together.shown, "Together");
+                }
                 let name = self.movie.scene.as_ref().map(|s| s.name.clone());
                 if let (Page::Movie, Some(name)) = (*page, name) {
                     ui.add_space(12.0);

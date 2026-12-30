@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/corvio-core", "crates/corvio-app"]
+members = ["crates/corvio-core", "crates/corvio-net", "crates/corvio-app"]
 
 [workspace.package]
 version = "0.1.0"

@@ -58,6 +58,7 @@ mod shell;
 mod sing;
 mod sync;
 mod synth;
+mod together;
 mod trainer;
 mod vocabulary;
 mod voices;
@@ -308,6 +309,7 @@ pub struct App {
     dub: dub::Dub,
     round: round::Round,
     movie: movie::Movie,
+    together: together::Together,
     warm: warm::Warm,
     synth: synth::Synth,
     /// The part to sing in Karaoke, and whether it is hummed along.
@@ -678,6 +680,7 @@ impl App {
             dub: Default::default(),
             round: Default::default(),
             movie: Default::default(),
+            together: Default::default(),
             warm: Default::default(),
             synth: Default::default(),
             part: Default::default(),
@@ -1942,6 +1945,7 @@ impl App {
         self.tick_practice();
         self.leave_known();
         self.tick_round();
+        self.tick_room();
         self.handle_keys(ctx);
         self.tick_trail();
         let back = |i: &egui::InputState| {

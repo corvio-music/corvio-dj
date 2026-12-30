@@ -311,3 +311,10 @@ From left to right: the scenes, hearing a line, and what came of saying it. The 
 <a href="33-films-say.webp"><img src="33-films-say.webp" width="49%" alt="Dub: scenes of films: say"></a>
 <a href="33-films-heard.webp"><img src="33-films-heard.webp" width="49%" alt="Dub: scenes of films: heard"></a>
 <a href="33-films-dusk.webp"><img src="33-films-dusk.webp" width="49%" alt="Dub: scenes of films: dusk"></a>
+
+## Dub together, 30 December
+
+The room stands beside the film: who is in it, their dubs, stars, and calls over the picture.
+
+<a href="34-together-room.webp"><img src="34-together-room.webp" width="49%" alt="Dub together: room"></a>
+<a href="34-together-hosting.webp"><img src="34-together-hosting.webp" width="49%" alt="Dub together: hosting"></a>

@@ -11,4 +11,5 @@ pub mod par;
 pub mod playlist;
 pub mod practice;
 pub mod queue;
+pub mod room;
 pub mod store;

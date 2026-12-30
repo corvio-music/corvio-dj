@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 corvio-core = { path = "../corvio-core" }
+corvio-net = { path = "../corvio-net" }
 anyhow = "1"
 # Drawn with DirectX 12 on Windows: with OpenGL a graphics driver took a third
 # of a core for 22 pictures a second, now 60 take less.

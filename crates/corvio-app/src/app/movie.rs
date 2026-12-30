@@ -229,6 +229,7 @@ impl App {
                     m.film = Some(Film::open(&s.path, self.ctx.clone()));
                     m.at = 0;
                     m.scene = Some(s);
+                    self.tell_room_scene();
                 }
                 Err(e) => self.status = e,
             }
@@ -448,6 +449,19 @@ impl App {
             ui.label(RichText::new(why).weak());
             return;
         }
+        if self.together.shown {
+            let mut side = ui.available_rect_before_wrap();
+            side.min.x = side.right() - super::together::WIDE;
+            let mut own = ui.new_child(egui::UiBuilder::new().max_rect(side));
+            self.room_panel(&mut own);
+        }
+        // Its own part of the page: beside the row above, `ui` cannot get
+        // narrower any more.
+        let mut left = ui.available_rect_before_wrap();
+        if self.together.shown {
+            left.max.x -= super::together::WIDE + 14.0;
+        }
+        let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(left));
         if self.movie.scene.is_some() {
             self.film_stage(ui);
         } else {
@@ -607,6 +621,7 @@ impl App {
         );
         let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
         p.image(f.id(), r, uv, Color32::WHITE);
+        self.draw_calls(&p, r);
         let Some(s) = &m.scene else { return };
         if let Some(i) = m.recording {
             // Three lamps until the line, then one that stays.
