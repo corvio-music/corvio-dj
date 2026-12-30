@@ -239,7 +239,7 @@ Asked for on 30 December 2026 after trying the third look. Comes before Phase 7.
 - [ ] Voice, drums, bass and rest from 6d.2; samples; MIDI controllers
 ### 6d.6 Themes and skins
 - [x] Winamp skins: open `.wsz` files, in a section of their own with their pictures
-- [ ] Every theme gone over; the weak ones redone or taken out
+- [x] Every theme gone over; the weak ones redone or taken out
 ### 6d.7 A real singing course ([docs/COURSE.md](docs/COURSE.md))
 - [x] Six levels of drills that are heard and judged; today's drills; progress is kept
 - [x] What was learned comes back days later, mixed, without seeing the pitch

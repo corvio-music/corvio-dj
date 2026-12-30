@@ -14,10 +14,7 @@ pub(super) fn cover(
     title: &str,
 ) {
     let t = th();
-    if !t.simple {
-        p.rect_filled(at.expand(1.0), 0.0, t.edge);
-    }
-    let round = if t.simple { t.corner } else { 0 };
+    let round = t.corner;
     if let Some(c) = art {
         let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
         let shape = egui::epaint::RectShape::filled(at, round, Color32::WHITE);
@@ -52,7 +49,7 @@ pub(super) fn tile(
     cover(ui.painter(), at, art, name);
     if r.hovered() || r.has_focus() {
         let line = egui::Stroke::new(2.0, t.song);
-        let round = if t.simple { t.corner } else { 0 };
+        let round = t.corner;
         let inside = egui::StrokeKind::Inside;
         ui.painter().rect_stroke(at, round, line, inside);
     }

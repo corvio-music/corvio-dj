@@ -32,6 +32,7 @@ pub struct Key {
     text: String,
     icon: Option<Icon>,
     on: Option<bool>,
+    /// What it is for has a colour: its words, and a breath of it around them.
     fill: Option<Color32>,
     ink: Option<Color32>,
     min: Vec2,
@@ -142,12 +143,13 @@ impl Widget for Key {
         let lit = self.on == Some(true);
         // In a title bar or a row of names it is a word, not a block.
         let quiet = !ui.visuals().button_frame && self.fill.is_none();
-        let face = self.fill.unwrap_or(t.key);
         let ink = match (self.fill, lit) {
             _ if self.glow.is_some() => self.glow.unwrap(),
-            (Some(f), _) => on(f),
+            // Colour is in the words, not in a block around them.
+            (Some(f), _) if t.is_light() => f,
+            (Some(f), _) => shade(f, 0.2),
             (None, true) if quiet => self.ink.unwrap_or(t.song),
-            (None, true) => t.lit,
+            (None, true) => t.song,
             (None, false) if quiet => t.weak,
             (None, false) => self.ink.unwrap_or(t.text),
         };
@@ -189,23 +191,19 @@ impl Widget for Key {
             }
             self.label(ui, c, galley, ink, size.y);
         } else if ui.is_rect_visible(rect) {
-            // In simple themes colour shows what is on, and rows stay level.
-            let down = lit && !t.simple || r.is_pointer_button_down_on();
-            let face = if r.hovered() && !down {
-                shade(face, 0.07)
-            } else {
-                face
-            };
-            let (face, ink) = match (t.simple, lit, self.fill) {
-                _ if self.glow.is_some() => (face, ink),
-                // Plain to see: a switch that is on has another colour.
-                (true, true, None) => (t.lit, on(t.lit)),
-                (false, true, None) => (face, t.song),
-                _ => (face, ink),
-            };
-            let sunk = raised(ui, rect, face, down);
+            let down = lit || r.is_pointer_button_down_on();
+            let tint = self.fill.or(lit.then_some(t.song));
+            let near = r.hovered() && !down;
+            // egui fades what cannot be used towards a lighter colour, which
+            // made it stand out. It should sink back.
+            let mut p = ui.ctx().layer_painter(ui.layer_id());
+            p.set_clip_rect(ui.clip_rect());
+            if !ui.is_enabled() {
+                p.multiply_opacity(0.4);
+            }
+            crate::hud::dent(&p, rect.shrink(1.0), t.corner + 2, tint, near, down);
             // The label moves with the face.
-            let c = rect.center() + Vec2::new(0.0, sunk);
+            let c = rect.center() + Vec2::new(0.0, down as u8 as f32);
             self.label(ui, c, galley, ink, size.y);
             if r.has_focus() {
                 let s = Stroke::new(1.0, t.lit);
@@ -217,43 +215,6 @@ impl Widget for Key {
             r = r.on_hover_text(self.text);
         }
         r
-    }
-}
-
-/// Paints the body of a button. Returns how far its label moves down.
-pub fn raised(ui: &Ui, rect: Rect, face: Color32, down: bool) -> f32 {
-    let t = th();
-    let p = ui.painter();
-    if t.simple {
-        // A thick coloured lip below, which the face is pressed into.
-        let lip = if t.bevel { 4.0 } else { 0.0 };
-        let sunk = if down { lip - 1.0 } else { 0.0 };
-        let round = (t.corner as f32).min(rect.height() * 0.42);
-        if t.bevel {
-            let base = Rect::from_min_max(rect.min + Vec2::new(0.0, sunk), rect.max);
-            p.rect_filled(base, round, shade(face, -0.42));
-        }
-        let top = Rect::from_min_max(rect.min, rect.max - Vec2::new(0.0, lip));
-        p.rect_filled(top.translate(Vec2::new(0.0, sunk)), round, face);
-        return sunk - lip * 0.5;
-    }
-    if t.bevel {
-        p.add(crate::hud::block(
-            p,
-            rect.shrink(1.0),
-            t.corner + 2,
-            face,
-            down,
-        ));
-        return if down { 1.0 } else { 0.0 };
-    }
-    let face = if down { shade(face, -0.28) } else { face };
-    p.rect_filled(rect, t.corner, t.edge);
-    p.rect_filled(rect.shrink(1.0), t.corner.saturating_sub(1), face);
-    if down {
-        1.0
-    } else {
-        0.0
     }
 }
 
@@ -502,21 +463,14 @@ pub fn section<R>(
     body: impl FnOnce(&mut Ui) -> R,
 ) -> R {
     let t = th();
-    let edge = if t.simple { 0.0 } else { 1.0 };
     egui::Frame::new()
         .fill(t.over(t.panel))
-        .stroke(Stroke::new(edge, t.edge))
         .corner_radius(t.corner)
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let size = Vec2::new(ui.available_width(), if t.simple { 34.0 } else { 24.0 });
             let (bar, _) = ui.allocate_exact_size(size, Sense::hover());
             let p = ui.painter();
-            if t.bevel && !t.simple {
-                let x = bar.left() + 2.0..=bar.right() - 2.0;
-                p.hline(x, bar.top() + 0.5, Stroke::new(1.0, shade(t.panel, 0.1)));
-            }
-            p.hline(bar.x_range(), bar.bottom(), Stroke::new(edge, t.edge));
             let (inset, size) = if t.simple { (14.0, 16.0) } else { (8.0, 12.0) };
             p.text(
                 bar.left_center() + Vec2::new(inset, 0.0),

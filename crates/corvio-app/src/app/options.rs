@@ -117,18 +117,16 @@ fn theme_card(
     let ui = &*ui;
     let p = ui.painter().with_clip_rect(face);
     theme::wearing(t, || {
-        p.rect_filled(face, 0.0, t.case);
+        hud::wall(&p, face);
         if let Some(b) = back {
             let b_size = b.size_vec2();
             let scale = (face.width() / b_size.x).max(face.height() / b_size.y);
             let half = face.size() / (b_size * scale) * 0.5;
             let mid = pos2(0.5, 0.5);
             let uv = Rect::from_min_max(mid - half, mid + half);
-            p.image(b.id(), face, uv, Color32::WHITE);
+            hud::picture(&p, b.id(), face, uv, t.picture.veil());
         }
         let panel = face.shrink(10.0);
-        let edge = if t.simple { 0.0 } else { 1.0 };
-        p.rect_filled(panel.expand(edge), t.corner, t.edge);
         p.rect_filled(panel, t.corner, t.over(t.panel));
         // A line being sung.
         let well = panel.shrink(8.0).with_max_y(panel.top() + 50.0);
@@ -151,20 +149,10 @@ fn theme_card(
         for (k, (name, lit)) in [("On", true), ("Off", false)].into_iter().enumerate() {
             let x = panel.right() - 88.0 + 42.0 * k as f32;
             let key = Rect::from_center_size(pos2(x + 18.0, y), vec2(38.0, 24.0));
-            let plain = !(lit && t.simple);
-            let face = if plain { t.key } else { t.lit };
-            crate::controls::raised(ui, key, face, lit && !t.simple);
-            let ink = match (plain, lit) {
-                (false, _) => theme::on(t.lit),
-                (_, true) => t.lit,
-                _ => t.text,
-            };
+            hud::dent(&p, key, t.corner + 2, lit.then_some(t.song), false, lit);
+            let ink = if lit { t.song } else { t.text };
             let font = FontId::proportional(12.0);
             p.text(key.center(), Align2::CENTER_CENTER, name, font, ink);
-            if lit && plain {
-                let x = key.left() + 5.0..=key.right() - 5.0;
-                p.hline(x, key.bottom() - 3.0, Stroke::new(2.0, t.you));
-            }
         }
     });
     let t = th();
@@ -351,26 +339,25 @@ impl App {
             if done.is_none() && own {
                 self.status = format!("Could not open picture: {}", self.picture_from.1);
             }
-            // The built-in ones are pixel art, which keeps its edges.
-            let pixels = !own;
-            let options = if pixels {
-                egui::TextureOptions::NEAREST
-            } else {
-                egui::TextureOptions::LINEAR
-            };
+            let options = egui::TextureOptions::LINEAR;
             self.picture = done.map(|p| ctx.load_texture("picture", p, options));
             // The panels change with it on the next frame.
             ctx.request_repaint();
         }
-        let Some(pic) = &self.picture else { return };
         let rect = ctx.screen_rect();
+        let p = ctx.layer_painter(egui::LayerId::background());
+        hud::wall(&p, rect);
+        let Some(pic) = &self.picture else { return };
+        let veil = match self.picture_from.1.is_empty() {
+            true => self.picture_from.0.veil(),
+            false => [Color32::WHITE; 2],
+        };
         let size = pic.size_vec2();
         let scale = (rect.width() / size.x).max(rect.height() / size.y);
         let part = rect.size() / (size * scale) * 0.5;
         let middle = egui::pos2(0.5, 0.5);
         let uv = egui::Rect::from_min_max(middle - part, middle + part);
-        ctx.layer_painter(egui::LayerId::background())
-            .image(pic.id(), rect, uv, Color32::WHITE);
+        hud::picture(&p, pic.id(), rect, uv, veil);
     }
 
     /// Save changed settings, but not on every step of a dragged slider.
@@ -915,7 +902,7 @@ impl App {
                     let have = ui.data(|d| d.get_temp::<egui::TextureHandle>(id));
                     have.or_else(|| {
                         let pic = read_picture(file)?;
-                        let how = egui::TextureOptions::NEAREST;
+                        let how = egui::TextureOptions::LINEAR;
                         let h = ui.ctx().load_texture("theme picture", pic, how);
                         ui.data_mut(|d| d.insert_temp(id, h.clone()));
                         Some(h)
@@ -992,7 +979,7 @@ impl App {
         let most = theme::MOST_ROUND as f64;
         num(ui, "Corners", &mut corner, 0.0..=most, 1.0, " px");
         t.corner = corner as u8;
-        yes(ui, "Raised buttons", &mut t.bevel);
+        yes(ui, "Sunken buttons", &mut t.bevel);
         yes(ui, "Large, simple controls", &mut t.simple);
     }
 

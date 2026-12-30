@@ -41,9 +41,9 @@ Dubbing a line of *Tears of Steel* ((CC) Blender Foundation, mango.blender.org):
 
 ![A film scene with both voices drawn below it, judged S](docs/dub.webp)
 
-The same screen in Black, Dusk, End credits and Tokyo night:
+The front page in Black, Walnut, Silver, Dusk, End credits and Tokyo night:
 
-![Black, Dusk, End credits and Tokyo night](docs/themes.jpg)
+![The front page in all six themes](docs/themes.jpg)
 
 The pictures show the newest code, except the two of Karaoke, whose top bar has changed since. The download is a few days older, so Dub, the small windows, the DJ board and the new front page come with the next release. It looked very different a week ago: [how it grew](docs/history/README.md).
 

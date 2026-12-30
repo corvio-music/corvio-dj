@@ -178,10 +178,78 @@ pub fn block(p: &Painter, r: Rect, round: u8, face: Color32, down: bool) -> Shap
     ])
 }
 
+/// A button: a hollow in whatever it lies on. Its upper edge throws a soft
+/// shadow into it, its lower edge catches the light.
+pub fn dent(p: &Painter, r: Rect, round: u8, tint: Option<Color32>, near: bool, down: bool) {
+    let t = th();
+    let light = t.is_light();
+    let round = round.min((r.height() * 0.5) as u8);
+    let mut face = t.key;
+    if let Some(c) = tint {
+        face = face.lerp_to_gamma(c, 0.14);
+    }
+    if near {
+        face = shade(face, if light { 0.35 } else { 0.07 });
+    }
+    if !t.bevel {
+        let face = if down { shade(face, -0.25) } else { face };
+        p.rect_filled(r, round, face);
+        return;
+    }
+    let deep = match (light, down) {
+        (true, false) => 0.05,
+        (true, true) => 0.14,
+        (false, false) => 0.52,
+        (false, true) => 0.64,
+    };
+    p.add(solid(
+        p,
+        r,
+        round,
+        shade(face, -deep),
+        shade(face, -deep * 0.6),
+    ));
+    let dot = 1.0 / p.ctx().pixels_per_point();
+    let clear = Color32::TRANSPARENT;
+    for (k, dark) in [90u8, 48, 22, 8].into_iter().enumerate() {
+        let dark = if light { dark / 3 } else { dark };
+        let within = r.shrink(k as f32 * dot);
+        let round = round.saturating_sub(k as u8 / 2);
+        p.add(rim(
+            p,
+            within,
+            round,
+            Color32::from_black_alpha(dark),
+            clear,
+        ));
+    }
+    let lip = Color32::from_white_alpha(if light { 230 } else { 20 });
+    p.add(rim(p, r.expand(dot), round, clear, lip));
+}
+
+/// The wall of the window, lighter above.
+pub fn wall(p: &Painter, r: Rect) {
+    let t = th();
+    let plain = Rect::from_min_max(WHITE_UV, WHITE_UV);
+    picture(p, TextureId::default(), r, plain, [t.case, t.low]);
+}
+
+/// A picture seen through one colour above and another below.
+pub fn picture(p: &Painter, id: TextureId, r: Rect, uv: Rect, [top, bottom]: [Color32; 2]) {
+    let mut m = Mesh::with_texture(id);
+    m.add_rect_with_uv(r, uv, top);
+    for v in &mut m.vertices {
+        if v.pos.y == r.bottom() {
+            v.color = bottom;
+        }
+    }
+    p.add(m);
+}
+
 /// The glass of a display: dark, lying a little deeper than the panel.
 pub fn glass(p: &Painter, r: Rect) {
     let t = th();
-    let light = Color32::from_white_alpha(if t.is_light() { 130 } else { 18 });
+    let light = Color32::from_white_alpha(if t.is_light() { 130 } else { 10 });
     p.add(solid(
         p,
         r,
@@ -639,20 +707,20 @@ pub fn lean(ui: &Ui, id: Id, r: &Response) -> Vec2 {
     vec2(near("x", to.x), near("y", to.y))
 }
 
-/// A flat picture or colour, leaning in space. Gives where its corners are.
+/// A flat picture or colour with round corners, leaning in space. Gives its
+/// edge.
 pub fn plate(
     p: &Painter,
     r: Rect,
     lean: Vec2,
     face: Result<(TextureId, Rect), Color32>,
-) -> [Pos2; 4] {
-    const N: u32 = 8;
+) -> Vec<Pos2> {
     let (sx, cx) = (lean.x * 0.30).sin_cos();
     let (sy, cy) = (-lean.y * 0.30).sin_cos();
     let far = r.width().max(r.height()) * 2.4;
     let c = r.center();
-    let place = |u: f32, v: f32| {
-        let (x, y) = ((u - 0.5) * r.width(), (v - 0.5) * r.height());
+    let place = |at: Vec2| {
+        let Vec2 { x, y } = at;
         let z = x * sx;
         let (x, y, z) = (x * cx, y * cy - z * sy, y * sy + z * cy);
         // Nearer is larger. The side the mouse is on goes down.
@@ -663,67 +731,60 @@ pub fn plate(
         Ok(x) => x,
         Err(_) => (TextureId::default(), Rect::from_min_max(WHITE_UV, WHITE_UV)),
     };
+    // Its edge, seen from the middle: four arcs, with steps between them.
+    let half = r.size() * 0.5;
+    let round = (th().corner.min(14) as f32).min(half.min_elem());
+    let mut edge: Vec<(Vec2, Vec2)> = Vec::new();
+    for (k, sign) in [(0.0, vec2(1.0, 1.0)), (1.0, vec2(-1.0, 1.0))]
+        .into_iter()
+        .chain([(2.0, vec2(-1.0, -1.0)), (3.0, vec2(1.0, -1.0))])
+    {
+        let hub = (half - Vec2::splat(round)) * sign;
+        for step in 0..=6 {
+            let out = Vec2::angled((k + step as f32 / 6.0) * TAU / 4.0);
+            edge.push((hub + out * round, out));
+        }
+        let (from, out) = *edge.last().unwrap();
+        let next = match k as u8 {
+            0 | 2 => vec2(-from.x, from.y),
+            _ => vec2(from.x, -from.y),
+        };
+        edge.extend((1..4).map(|i| (from + (next - from) * (i as f32 / 4.0), out)));
+    }
+    let many = edge.len() as u32;
     let mut m = Mesh::with_texture(id);
-    for j in 0..=N {
-        for i in 0..=N {
-            let (u, v) = (i as f32 / N as f32, j as f32 / N as f32);
-            // A light above it slides over the face as it leans.
-            let shine = ((u - 0.5) * lean.x + (v - 0.5) * lean.y) * -0.5;
-            let base = face.err().unwrap_or(Color32::WHITE);
-            let color = shade(base, (-0.06 * lean.length() + shine).clamp(-0.5, 0.0));
-            m.vertices.push(Vertex {
-                pos: place(u, v),
-                uv: uv.min + uv.size() * vec2(u, v),
-                color,
-            });
+    let mut put = |at: Vec2, grow: Vec2, seen: f32| {
+        let part = at / r.size();
+        // A light above it slides over the face as it leans.
+        let shine = (part.x * lean.x + part.y * lean.y) * -0.5;
+        let base = face.err().unwrap_or(Color32::WHITE);
+        let color = shade(base, (-0.06 * lean.length() + shine).clamp(-0.5, 0.0));
+        m.vertices.push(Vertex {
+            pos: place(at + grow),
+            uv: uv.min + uv.size() * (part + Vec2::splat(0.5)),
+            color: color.gamma_multiply(seen),
+        });
+    };
+    // Rings from the middle outwards, the last one fading over a pixel.
+    const RINGS: u32 = 6;
+    let dot = 0.5 / p.ctx().pixels_per_point();
+    for ring in 0..RINGS {
+        let by = ring as f32 / (RINGS - 1) as f32;
+        let last = ring + 1 == RINGS;
+        for (at, out) in &edge {
+            put(*at * by, if last { -*out * dot } else { Vec2::ZERO }, 1.0);
         }
     }
-    for j in 0..N {
-        for i in 0..N {
-            let a = j * (N + 1) + i;
-            m.add_triangle(a, a + 1, a + N + 1);
-            m.add_triangle(a + 1, a + N + 1, a + N + 2);
-        }
+    for (at, out) in &edge {
+        put(*at, *out * dot, 0.0);
     }
-    if lean != Vec2::ZERO {
-        soften(&mut m, N, 1.0 / p.ctx().pixels_per_point());
+    for ring in 0..RINGS {
+        for i in 0..many {
+            let (a, b) = (ring * many + i, ring * many + (i + 1) % many);
+            m.add_triangle(a, b, a + many);
+            m.add_triangle(b, a + many, b + many);
+        }
     }
     p.add(m);
-    [
-        place(0.0, 0.0),
-        place(1.0, 0.0),
-        place(1.0, 1.0),
-        place(0.0, 1.0),
-    ]
-}
-
-/// Let the slanted edges of a grid of `n` by `n` fade over one pixel.
-fn soften(m: &mut Mesh, n: u32, pixel: f32) {
-    let at = |i, j| j * (n + 1) + i;
-    let sides: [&dyn Fn(u32) -> u32; 4] = [&|k| at(k, 0), &|k| at(n, k), &|k| at(n - k, n), &|k| {
-        at(0, n - k)
-    }];
-    for side in sides {
-        let (a, b) = (
-            m.vertices[side(0) as usize].pos,
-            m.vertices[side(n) as usize].pos,
-        );
-        let out = (b - a).normalized().rot90() * pixel;
-        let first = m.vertices.len() as u32;
-        for k in 0..=n {
-            let mut v = m.vertices[side(k) as usize];
-            v.pos += out;
-            v.color = Color32::TRANSPARENT;
-            m.vertices.push(v);
-        }
-        for k in 0..n {
-            m.add_triangle(side(k), side(k + 1), first + k);
-            m.add_triangle(side(k + 1), first + k, first + k + 1);
-        }
-    }
-}
-
-/// An outline around the corners a plate has.
-pub fn outline(p: &Painter, corners: [Pos2; 4], line: Stroke) {
-    p.add(Shape::closed_line(corners.to_vec(), line));
+    edge.iter().map(|(at, _)| place(*at)).collect()
 }

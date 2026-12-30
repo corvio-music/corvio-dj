@@ -344,3 +344,14 @@ Six levels of drills, what is due today at the right, and lessons by others.
 <a href="37-course-breath.webp"><img src="37-course-breath.webp" width="49%" alt="A singing course: a drill for the breath"></a>
 <a href="37-course-videos.webp"><img src="37-course-videos.webp" width="49%" alt="A singing course: videos"></a>
 <a href="37-course-dusk.webp"><img src="37-course-dusk.webp" width="49%" alt="A singing course: dusk"></a>
+
+## Dents and new themes, 30 December
+
+Buttons are hollows now, corners are round, and the themes are new: Black, Walnut, Silver, Dusk, End credits and Tokyo night.
+
+<a href="38-dents-course.webp"><img src="38-dents-course.webp" width="49%" alt="Dents and new themes: course"></a>
+<a href="38-dents-walnut.webp"><img src="38-dents-walnut.webp" width="49%" alt="Dents and new themes: walnut"></a>
+<a href="38-dents-silver.webp"><img src="38-dents-silver.webp" width="49%" alt="Dents and new themes: silver"></a>
+<a href="38-dents-dusk.webp"><img src="38-dents-dusk.webp" width="49%" alt="Dents and new themes: dusk"></a>
+<a href="38-dents-sea.webp"><img src="38-dents-sea.webp" width="49%" alt="Dents and new themes: sea"></a>
+<a href="38-dents-tokyo.webp"><img src="38-dents-tokyo.webp" width="49%" alt="Dents and new themes: tokyo"></a>

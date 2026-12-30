@@ -31,16 +31,27 @@ impl Picture {
     pub fn file(self) -> Option<&'static [u8]> {
         match self {
             Self::None => None,
-            Self::EndCredits => Some(include_bytes!("../assets/end_credits.png")),
-            Self::TokyoNight => Some(include_bytes!("../assets/tokyo_sky.png")),
+            Self::EndCredits => Some(include_bytes!("../assets/end_credits.jpg")),
+            Self::TokyoNight => Some(include_bytes!("../assets/tokyo_night.jpg")),
         }
+    }
+
+    /// How dark it is shown, above and below, so that words on it can be read.
+    pub fn veil(self) -> [Color32; 2] {
+        match self {
+            Self::EndCredits => [170, 120],
+            Self::TokyoNight => [170, 50],
+            Self::None => [255; 2],
+        }
+        .map(Color32::from_gray)
     }
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Theme {
-    /// Behind everything.
+    /// Behind everything, and what it turns into towards the bottom.
     pub case: Color32,
+    pub low: Color32,
     pub panel: Color32,
     /// Sunken areas: lists, displays, the waveform.
     pub well: Color32,
@@ -62,9 +73,9 @@ pub struct Theme {
     pub throat: Color32,
     pub beak: Color32,
     pub corner: u8,
-    /// Buttons have a lit top edge and sink when pressed.
+    /// Buttons are hollows with a shadow, not flat.
     pub bevel: bool,
-    /// Chunky buttons, and controls few people need are put away.
+    /// Larger controls, and those few people need are put away.
     pub simple: bool,
     pub picture: Picture,
     /// How far a picture shows through panels, 0 to 1. It is 0 without a
@@ -80,14 +91,15 @@ const fn c(hex: u32) -> Color32 {
 pub const MOST_ROUND: u8 = 16;
 
 pub const BLACK: Theme = Theme {
-    case: c(0x141414),
-    panel: c(0x1E1E1E),
+    case: c(0x191919),
+    low: c(0x0D0D0E),
+    panel: c(0x1F1F20),
     well: c(0x0B0B0C),
-    key: c(0x323232),
+    key: c(0x323234),
     edge: c(0x000000),
-    text: c(0xDADADA),
-    weak: c(0x929292),
-    lit: c(0xECE3DC),
+    text: c(0xDEDEDE),
+    weak: c(0x949494),
+    lit: c(0xF2EBE4),
     select: c(0x3A3A42),
     song: c(0xFFAA3C),
     you: c(0x4FD1B5),
@@ -95,125 +107,132 @@ pub const BLACK: Theme = Theme {
     crow: c(0x3A4056),
     throat: c(0x872BE9),
     beak: c(0xFFAE36),
-    corner: 3,
+    corner: 8,
     bevel: true,
     simple: false,
     picture: Picture::None,
     glass: 0.0,
 };
 
-/// Simple and playful: evening colours, chunky buttons and fewer controls.
+/// An old receiver: walnut, amber lamps and a green tuning eye.
+const WALNUT: Theme = Theme {
+    case: c(0x34231A),
+    low: c(0x160E0A),
+    panel: c(0x3A281D),
+    well: c(0x130D09),
+    key: c(0x553E2E),
+    edge: c(0x0B0705),
+    text: c(0xF6E9DA),
+    weak: c(0xB8A28C),
+    lit: c(0xFFE3B8),
+    select: c(0x5F4433),
+    song: c(0xFFB454),
+    you: c(0x8ED9A6),
+    miss: c(0xF58B70),
+    crow: c(0x66748F),
+    throat: c(0xD9783C),
+    beak: c(0xFFB23E),
+    corner: 8,
+    bevel: true,
+    simple: false,
+    picture: Picture::None,
+    glass: 0.0,
+};
+
+/// The brushed front of an amplifier, with ink blue.
+const SILVER: Theme = Theme {
+    case: c(0xEEF0F2),
+    low: c(0xCDD3D9),
+    panel: c(0xF8F9FA),
+    well: c(0xFFFFFF),
+    key: c(0xDEE3E8),
+    edge: c(0xB4BBC2),
+    text: c(0x15181C),
+    weak: c(0x58616B),
+    lit: c(0x15181C),
+    select: c(0xC9D8EC),
+    song: c(0x1455B0),
+    you: c(0x00756A),
+    miss: c(0xB8321E),
+    crow: c(0x2B3245),
+    throat: c(0x1E6FD0),
+    beak: c(0xE8912A),
+    corner: 8,
+    bevel: true,
+    simple: false,
+    picture: Picture::None,
+    glass: 0.0,
+};
+
+/// Simple: the sky after sunset, larger and fewer controls.
 const DUSK: Theme = Theme {
-    case: c(0x2A2C5E),
-    panel: c(0x383B78),
-    well: c(0x1F2150),
-    key: c(0x5A5FB0),
-    edge: c(0x1C1E45),
-    text: c(0xF7F5FF),
-    weak: c(0xB9BCEB),
-    lit: c(0xFFD166),
-    select: c(0x6A5FC0),
-    song: c(0xFFC857),
-    you: c(0x5FE0B7),
-    miss: c(0xFF8C94),
-    crow: c(0x1B1D44),
+    case: c(0x232445),
+    low: c(0x5B3A58),
+    panel: c(0x33315A),
+    well: c(0x1B1C38),
+    key: c(0x504B80),
+    edge: c(0x14152C),
+    text: c(0xFFF8F2),
+    weak: c(0xC6BBD6),
+    lit: c(0xFFDDA8),
+    select: c(0x62548C),
+    song: c(0xFFBC7D),
+    you: c(0x7FE0C2),
+    miss: c(0xFF9A96),
+    crow: c(0x0F1024),
     throat: c(0xFF7DA6),
     beak: c(0xFFB93B),
-    corner: 16,
+    corner: 14,
     bevel: true,
     simple: true,
     picture: Picture::None,
     glass: 0.0,
 };
 
-const LAVENDER: Theme = Theme {
-    case: c(0x15141B),
-    panel: c(0x201E29),
-    well: c(0x0D0C12),
-    key: c(0x353243),
-    edge: c(0x060509),
-    text: c(0xDEDBE6),
-    weak: c(0x9490A3),
-    lit: c(0xB9ADE4),
-    select: c(0x3F3A55),
-    song: c(0xC79BF0),
-    you: c(0x63D6B8),
-    miss: c(0xF07F6A),
-    crow: c(0x4A4170),
-    throat: c(0xC79BF0),
-    beak: c(0xFFB45A),
-    corner: 3,
-    bevel: true,
-    simple: false,
-    picture: Picture::None,
-    glass: 0.0,
-};
-
-const CREAM: Theme = Theme {
-    case: c(0xD3CCC3),
-    panel: c(0xE4DED6),
-    well: c(0xF6F2EC),
-    key: c(0xDAD3CA),
-    edge: c(0x9E968B),
-    text: c(0x1C1A18),
-    weak: c(0x5A544E),
-    lit: c(0x1C1A18),
-    select: c(0xC4BBAF),
-    song: c(0x964800),
-    you: c(0x006458),
-    miss: c(0xA5301C),
-    crow: c(0x292D3B),
-    throat: c(0x00796A),
-    beak: c(0xE08A1E),
-    corner: 3,
-    bevel: true,
-    simple: false,
-    picture: Picture::None,
-    glass: 0.0,
-};
-
-/// Pixel art of a sunset over the sea.
+/// Rocks in the sea, after the sun is gone.
 const END_CREDITS: Theme = Theme {
-    case: c(0x2E2A44),
-    panel: c(0x3B3351),
-    well: c(0x272239),
-    key: c(0x80577A),
-    edge: c(0x1D1930),
+    case: c(0x2A2640),
+    low: c(0x1D1930),
+    panel: c(0x332D4A),
+    well: c(0x1E1A2E),
+    key: c(0x5C4A6E),
+    edge: c(0x15121F),
     text: c(0xFFF6E6),
-    weak: c(0xD9C3CF),
-    lit: c(0xFFC574),
-    select: c(0x7A5573),
+    weak: c(0xD3C1D0),
+    lit: c(0xFFD79A),
+    select: c(0x6A5073),
     song: c(0xFFC574),
     you: c(0x86DBD0),
     miss: c(0xFF9A90),
-    crow: c(0x2A2640),
+    crow: c(0x0D0B15),
     throat: c(0xE4706E),
     beak: c(0xFFB545),
-    corner: 6,
+    corner: 12,
     bevel: true,
     simple: true,
     picture: Picture::EndCredits,
     glass: 0.0,
 };
 
-/// A dark sky full of stars, and the city behind the notes.
+/// The city from above, and a violet sky.
 const TOKYO_NIGHT: Theme = Theme {
-    case: c(0x0B0C18),
-    panel: c(0x14162A),
-    well: c(0x0A0B15),
-    key: c(0x2C3050),
+    case: c(0x070814),
+    low: c(0x2B1B45),
+    panel: c(0x15162B),
+    well: c(0x090A15),
+    key: c(0x2F3158),
     edge: c(0x05060C),
-    text: c(0xE6E8F5),
-    weak: c(0x989CBC),
+    text: c(0xECEDF8),
+    weak: c(0x9DA0C2),
     lit: c(0xFFE3C2),
     select: c(0x3A3F6B),
-    song: c(0xFF9F5E),
+    song: c(0xFF8FA3),
     you: c(0x62D0F0),
-    miss: c(0xFF7385),
-    crow: c(0x46507E),
-    throat: c(0xFF6B5E),
+    miss: c(0xFF8A5C),
+    crow: c(0x4C5790),
+    throat: c(0xFF5C8A),
     beak: c(0xFFB347),
-    corner: 5,
+    corner: 10,
     bevel: true,
     simple: false,
     picture: Picture::TokyoNight,
@@ -222,9 +241,9 @@ const TOKYO_NIGHT: Theme = Theme {
 
 pub const BUILT_IN: [(&str, Theme); 6] = [
     ("Black", BLACK),
-    ("Lavender", LAVENDER),
+    ("Walnut", WALNUT),
+    ("Silver", SILVER),
     ("Dusk", DUSK),
-    ("Cream", CREAM),
     ("End credits", END_CREDITS),
     ("Tokyo night", TOKYO_NIGHT),
 ];
@@ -245,9 +264,10 @@ pub fn wearing(t: Theme, draw: impl FnOnce()) {
 
 impl Theme {
     /// File key, name in Settings, value.
-    pub fn colours(&mut self) -> [(&'static str, &'static str, &mut Color32); 15] {
+    pub fn colours(&mut self) -> [(&'static str, &'static str, &mut Color32); 16] {
         [
             ("case", "Window", &mut self.case),
+            ("low", "Window, below", &mut self.low),
             ("panel", "Panels", &mut self.panel),
             ("well", "Lists and displays", &mut self.well),
             ("key", "Buttons", &mut self.key),
@@ -291,6 +311,10 @@ impl Theme {
                 }
             }
         }
+        // Older files have one colour for the window.
+        if !text.lines().any(|l| l.starts_with("low")) {
+            t.low = t.case;
+        }
         t
     }
 
@@ -314,13 +338,9 @@ impl Theme {
         surface.gamma_multiply(1.0 - self.glass)
     }
 
-    /// Behind the panels: the picture, or the window colour.
+    /// Between the panels nothing hides the wall: `hud::wall`.
     pub fn back(self) -> Color32 {
-        if self.glass > 0.0 {
-            Color32::TRANSPARENT
-        } else {
-            self.case
-        }
+        Color32::TRANSPARENT
     }
 
     pub fn is_light(self) -> bool {
@@ -385,9 +405,9 @@ impl Theme {
             w.weak_bg_fill = face;
             w.bg_fill = face;
             w.fg_stroke = Stroke::new(1.0, self.text);
-            w.bg_stroke = edge;
-            // The same corners as `controls::raised`.
-            w.corner_radius = (self.corner + if self.bevel { 2 } else { 0 }).into();
+            w.bg_stroke = Stroke::NONE;
+            // The same corners as a `Key`.
+            w.corner_radius = (self.corner + 2).into();
             w.expansion = 0.0;
         }
         ctx.set_theme(if self.is_light() {
@@ -484,8 +504,8 @@ mod tests {
         for (name, t) in BUILT_IN {
             // His place among the covers.
             let back = match t.picture {
-                // The sky at the upper right of the picture.
-                Picture::EndCredits => c(0x8CA8B3),
+                // The sky at the upper right, seen through its veil.
+                Picture::EndCredits => c(0x313654),
                 _ if t.simple => t.key,
                 _ => t.panel,
             };
@@ -509,7 +529,7 @@ mod tests {
                 ("you", t.you),
                 ("miss", t.miss),
             ] {
-                for back in [t.case, t.panel, t.well] {
+                for back in [t.case, t.low, t.panel, t.well] {
                     let (a, b) = (lum(front), lum(back));
                     let ratio = (a.max(b) + 0.05) / (a.min(b) + 0.05);
                     let need = if what == "text" { 7.0 } else { 3.0 };

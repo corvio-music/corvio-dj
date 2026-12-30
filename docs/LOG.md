@@ -4,6 +4,14 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Softer buttons, and new themes
+- **Why:** the owner found the interface edgy, wanted the purple buttons as elegant dents, and disliked the themes.
+- **Buttons:** every one is now a hollow with a soft shadow inside, drawn by one function (`hud::dent`) in all themes. What a button is for colours its words, not a block. One that cannot be used sinks back; it used to look brighter than the others.
+- **Edges:** black outlines around panels are gone and corners are rounder. Covers have round corners too, also while they lean towards the mouse.
+- **Themes:** Lavender and Cream were Black in another tint and are replaced by Walnut and Silver. Whoever used them gets Black. Dusk is softer. End credits and Tokyo night have photographs, public domain, 2048 pixels wide, in place of pixel art nobody could read words on. They are darkened, more so towards the bottom.
+- **Tried and dropped:** stars drawn by the program. The owner wants real pictures or none.
+- **Not tested:** how it looks on the owner's screen, which shows everything at 150%; pictures were made at 100% and 150% without a window.
+
 ### Vocals taken out cleanly, as an add-on
 - **Why:** Karaoke left an echo of the singer, did nothing for mono songs, and notes inside a song were mostly wrong. The owner pointed at Ultimate Vocal Remover.
 - **Measure:** 13 clips of songs whose voice exists alone (MUSDB18, not in this repository). The old way left the voice as loud as before in many. Separated with UVR's *Inst HQ 4*, the instruments are 14.3 dB cleaner than nothing (5.3 dB) and the voice reaches 9.2 dB. Of the notes 76% are right, against about 13% before (measured against the same finder on the true voice).
