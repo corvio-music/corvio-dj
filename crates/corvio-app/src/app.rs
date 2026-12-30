@@ -47,6 +47,7 @@ mod course;
 mod deck;
 mod dj;
 mod dub;
+mod hands;
 mod keep;
 mod library;
 mod looks;

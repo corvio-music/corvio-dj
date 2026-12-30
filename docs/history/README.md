@@ -363,3 +363,11 @@ Flat colours, square covers, the same buttons in every theme, and an equaliser t
 <a href="39-sharp-library.webp"><img src="39-sharp-library.webp" width="49%" alt="Sharp covers: library"></a>
 <a href="39-sharp-equaliser.webp"><img src="39-sharp-equaliser.webp" width="49%" alt="Sharp covers: equaliser"></a>
 <a href="39-sharp-warmup.webp"><img src="39-sharp-warmup.webp" width="49%" alt="Sharp covers: warm-up"></a>
+
+## DJ with keys and controllers, 30 December
+
+Every control is on the keyboard, a drawn controller can be tried without having one, and the decks have reverse, brake, slip and samples.
+
+<a href="40-dj-hands-decks.webp"><img src="40-dj-hands-decks.webp" width="49%" alt="DJ: decks"></a>
+<a href="40-dj-hands-keys.webp"><img src="40-dj-hands-keys.webp" width="49%" alt="DJ: what the keyboard does"></a>
+<a href="40-dj-hands-controller.webp"><img src="40-dj-hands-controller.webp" width="49%" alt="DJ: the drawn controller"></a>

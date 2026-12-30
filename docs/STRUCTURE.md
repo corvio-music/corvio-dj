@@ -45,12 +45,12 @@ The layout is the one all the popular programs share (rekordbox, Serato, Virtual
 
 | Where | Simple | Full adds | Later |
 |---|---|---|---|
-| **Waves** | Both waves running, beats marked, overview to click | Coloured by low, middle, high; zoom; cues and loops marked; beat meter; end warning | Editing the beat grid |
-| **Deck** | Load, title, cover, Play, Cue, Sync, platter, tempo, BPM, time left; asks before replacing a song that plays | Key; key lock; tempo range; nudge; tap; quantize; load at the first sound; change key | Slip, reverse, brake |
+| **Waves** | Both waves running, beats marked, overview to click | Coloured by low, middle, high; zoom; cues and loops marked; beat meter; end warning; editing the beat grid | |
+| **Deck** | Load, title, cover, Play, Cue, Sync, platter, tempo, BPM, time left; asks before replacing a song that plays | Key; key lock; tempo range; nudge; tap; quantize; load at the first sound; change key; slip, reverse, brake | Four decks |
 | **Loops** | Length, half, double, in and out | Beat jump, roll, keep loops | |
 | **Pads** | Hot cues with colours | Loops, jumps, samples | Slicer, pitched cues |
 | **Voice and instruments** | | Voice, drums, bass, rest: each on or off | Volume for each |
-| **Mixer** | Gain, high, middle, low, filter, volume, level lights, crossfader, headphones, main volume with a warning | Switch a band off; crossfader curve; automatic gain; limiter | Split headphones, booth |
+| **Mixer** | Gain, high, middle, low, filter, volume, level lights, crossfader, headphones, main volume with a warning | Switch a band off; crossfader curve; automatic gain; limiter; split headphones | Booth |
 | **Effects** | One: choice, amount, on | Two units, deck A or B, length in beats; echo, reverb, flanger, phaser, delay, repeat | Chains |
 | **Samples** | | Eight, once or in a loop, volume | Own banks |
 | **Songs** | Library with BPM and key, search, Load A, Load B, drag | What fits in key and tempo, played already, listen in the headphones, up next | |

@@ -4,6 +4,17 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### DJ: hands on the keyboard and on a controller
+- **Why:** people should be able to use it as they use the well-known programs, on a laptop alone and with a DJ controller. The owner has none, so it must be possible to try one without having it.
+- **Keyboard:** every key a deck needs, in the same shape for both hands; **Keys** shows them as they lie. Arrows choose and load songs and move the crossfader.
+- **Controllers:** the DDJ-200, DDJ-400 and DDJ-FLX4 are known, from the maker's own lists of MIDI messages. Any other can be taught: click a control in the drawing, move the real one. Sliders do not jump: one is taken along when it passes what the screen shows. Lamps for play, cue, sync, loop and pads are sent back. [midir](https://github.com/Boddlnagg/midir) (MIT) talks to Windows.
+- **Trying it without one:** the page **Controller** is a drawn one. It sends the bytes a real one sends, through everything that reads them.
+- **New on the decks:** reverse, brake, slip, eight samples (a file, or the loop just heard), beats put right by hand (moved, halved, tapped), a key that goes with the other deck, tempo and key of the whole list, songs already played are dimmed, headphones and room on the two sides of one output.
+- **One list of actions:** screen, keyboard and controller end in the same place (`app/hands.rs`), so none can do something the others cannot.
+- **Failed first:** two keys called "Half" on one deck, found by a test that pressed the wrong one; the beat pad is "1/2" now. IAudioClient3, Windows' way to short sound blocks, gains nothing on the PC here: its driver allows 10.7 ms and no less. With the device to itself a program could have 3 ms; not built yet.
+- **Checked:** a short set played with the bytes of a DDJ-400 (play, held cue, faders in 16384 steps, the wheel, pads with and without Shift, then every control at its limits); an unknown controller taught; the keyboard on both decks; reverse, brake, slip and split measured in the sound. 162, 83 and 6 tests pass.
+- **Not tested:** a real controller, so how far the platter goes for one turn is a guess. How long it takes from a key to the ear.
+
 ### Pitch black, sharp covers and a large equaliser
 - **Why:** the owner's reply to the new look: covers should be sharp, Black really black, all themes with the same buttons, cleaner colours, and an equaliser one can set finely.
 - **What:** Black has a black window; Tokyo night is darker too. Colours are flat, without a gradient from top to bottom. Dusk and End credits lost their larger controls and have the same buttons as the rest; "Large, simple controls" is still a choice when editing a theme. Covers are square again, with an edge.

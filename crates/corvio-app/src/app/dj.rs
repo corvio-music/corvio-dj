@@ -2,17 +2,29 @@
 //! core `audio/desk.rs`; the layout is the one DJ programs share, so that
 //! hands which know one know this too.
 
+use super::hands::Act;
 use super::*;
 use crate::hud::{self, Dial};
 use crate::theme::shade;
-use corvio_core::audio::desk::{tape, Desk, Do, Order, Phones, DECKS, UNITS};
+use corvio_core::audio::desk::{tape, Desk, Do, Order, Phones, DECKS, SAMPLES, UNITS};
 use corvio_core::dsp::rack::{Set as Effect, KINDS};
 use corvio_core::dsp::tempo::Grid;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
 use egui::{pos2, vec2, Align2, FontId, Mesh, Rect, Sense, Stroke};
 
+const JUMPS: [f64; 8] = [-32.0, -16.0, -4.0, -1.0, 32.0, 16.0, 4.0, 1.0];
+const GRID: [(&str, &str); 8] = [
+    ("Here", "The first beat of a bar is here"),
+    ("Left", "All beats 5 ms earlier"),
+    ("Right", "All beats 5 ms later"),
+    ("Tap", "Tap the beat, four times or more"),
+    ("1/2", "Half the tempo"),
+    ("x2", "Twice the tempo"),
+    ("Bar", "The bar begins one beat later"),
+    ("Reset", "As it was found"),
+];
 /// Columns of a wave for each second of the song.
 const FINE: f64 = 150.0;
 const NAMES: [&str; DECKS] = ["A", "B"];
@@ -20,7 +32,7 @@ const NAMES: [&str; DECKS] = ["A", "B"];
 type Tape = std::thread::JoinHandle<Result<PathBuf>>;
 
 /// A song on a deck, looked at once when it is loaded.
-struct Disc {
+pub(super) struct Disc {
     path: PathBuf,
     id: Option<SongId>,
     title: String,
@@ -28,12 +40,14 @@ struct Disc {
     track: SharedTrack,
     duration: f64,
     grid: Option<Grid>,
+    /// As it was found, before it was moved by hand.
+    found: Option<Grid>,
     key: String,
     peaks: Vec<(f32, f32)>,
     /// How loud low, middle and high are, for each column.
     wave: Vec<[u8; 3]>,
     cover: Option<egui::TextureHandle>,
-    cues: [Option<f64>; 8],
+    pub cues: [Option<f64>; 8],
 }
 
 /// What a thread sends back.
@@ -49,41 +63,78 @@ struct Read {
     cover: Option<egui::ColorImage>,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum Pads {
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub(super) enum Pads {
+    /// Whatever the deck shows.
+    Here,
     Cues,
     Rolls,
     Jumps,
+    Samples,
+    Grid,
 }
 
-struct Side {
-    disc: Option<Disc>,
+const PADS: [(Pads, &str); 5] = [
+    (Pads::Cues, "Cues"),
+    (Pads::Rolls, "Rolls"),
+    (Pads::Jumps, "Jumps"),
+    (Pads::Samples, "Samples"),
+    (Pads::Grid, "Beats"),
+];
+
+/// A short sound under a pad.
+struct Sample {
+    path: PathBuf,
+    name: String,
+    /// Over and over until it is hit again.
+    again: bool,
+}
+
+type Sound = (
+    usize,
+    PathBuf,
+    Result<Arc<corvio_core::audio::buffer::AudioBuffer>>,
+);
+
+/// Tempo and key being found for a whole list.
+struct Finding {
+    rx: Receiver<(String, Option<(f64, String)>)>,
+    done: usize,
+    all: usize,
+}
+
+pub(super) struct Side {
+    pub disc: Option<Disc>,
     rx: Option<Receiver<Result<Read>>>,
     /// Where Cue goes, in seconds.
     cue: f64,
     /// Cue or a pad is held, and the deck goes back when it is let go.
     held: Option<f64>,
     /// The platter: where the hand has it, and whether the song was playing.
-    hand: Option<(f64, bool)>,
-    around: Option<(f64, f64)>,
+    pub hand: Option<(f64, bool)>,
+    pub around: Option<(f64, f64)>,
     /// Beats of a loop.
-    beats: f64,
+    pub beats: f64,
     roll: Option<usize>,
-    pads: Pads,
-    gain: f64,
+    pub pads: Pads,
+    pub gain: f64,
     /// Low, middle, high in percent.
-    bands: [f64; 3],
-    filter: f64,
-    fader: f64,
+    pub bands: [f64; 3],
+    pub filter: f64,
+    pub fader: f64,
     /// Percent faster or slower, and how far the fader goes.
-    tempo: f64,
-    range: f64,
+    pub tempo: f64,
+    pub range: f64,
     lock: bool,
     key: f64,
-    sync: bool,
-    listen: bool,
-    vocals: bool,
+    pub sync: bool,
+    pub listen: bool,
+    pub vocals: bool,
     /// A song that waits for a second click, as another is playing.
+    /// After a loop, a scratch or a reverse, go on where the song would be.
+    pub slip: bool,
+    /// Moments the beat was tapped.
+    taps: Vec<Instant>,
     ask: Option<PathBuf>,
     disc_view: crate::visual::Visual,
 }
@@ -111,6 +162,8 @@ impl Side {
             sync: false,
             listen: false,
             vocals: true,
+            slip: false,
+            taps: Vec::new(),
             ask: None,
             disc_view: Default::default(),
         }
@@ -128,20 +181,33 @@ impl Side {
     }
 }
 
-struct Unit {
-    set: Effect,
+pub(super) struct Unit {
+    pub set: Effect,
     beats: f64,
     to: [bool; DECKS],
 }
 
 pub(super) struct Dj {
+    pub hands: hands::Hands,
     desk: Option<Desk>,
-    decks: [Side; DECKS],
-    units: [Unit; UNITS],
-    cross: f64,
+    pub decks: [Side; DECKS],
+    pub units: [Unit; UNITS],
+    pub cross: f64,
     curve: bool,
-    volume: f64,
+    pub volume: f64,
     full: bool,
+    /// The page Controller instead of the decks.
+    control: bool,
+    pub phones_mix: f64,
+    pub phones_volume: f64,
+    split: bool,
+    samples: [Option<Sample>; SAMPLES],
+    sounds: Option<(std::sync::mpsc::Sender<Sound>, Receiver<Sound>)>,
+    /// The chosen row of the songs, and whether it was just moved to.
+    pick: usize,
+    picked: bool,
+    played: HashSet<PathBuf>,
+    finding: Option<Finding>,
     /// The device of the headphones, by its name.
     phones: Option<(String, Phones)>,
     tape: Option<(Tape, Instant)>,
@@ -158,6 +224,7 @@ pub(super) struct Dj {
 impl Default for Dj {
     fn default() -> Self {
         Self {
+            hands: Default::default(),
             desk: None,
             decks: [Side::new(), Side::new()],
             units: [0, 1].map(|k| Unit {
@@ -172,6 +239,16 @@ impl Default for Dj {
             curve: false,
             volume: 100.0,
             full: true,
+            control: false,
+            phones_mix: 0.0,
+            phones_volume: 0.55,
+            split: false,
+            samples: Default::default(),
+            sounds: None,
+            pick: 0,
+            picked: false,
+            played: HashSet::new(),
+            finding: None,
             phones: None,
             tape: None,
             auto: false,
@@ -185,7 +262,7 @@ impl Default for Dj {
 
 /// Deck A has the colour of the song everywhere else, deck B that of the
 /// singer.
-fn colour(i: usize) -> Color32 {
+pub(super) fn colour(i: usize) -> Color32 {
     [th().song, th().you][i]
 }
 
@@ -285,7 +362,12 @@ fn lamps(p: &egui::Painter, r: Rect, level: f32) {
     }
 }
 
-fn boxed(ui: &mut egui::Ui, r: Rect, name: impl std::hash::Hash, across: bool) -> egui::Ui {
+pub(super) fn boxed(
+    ui: &mut egui::Ui,
+    r: Rect,
+    name: impl std::hash::Hash,
+    across: bool,
+) -> egui::Ui {
     let l = if across {
         egui::Layout::left_to_right(Align::Center)
     } else {
@@ -299,21 +381,21 @@ fn boxed(ui: &mut egui::Ui, r: Rect, name: impl std::hash::Hash, across: bool) -
 }
 
 impl App {
-    fn desk(&self) -> Option<&Desk> {
+    pub(super) fn desk(&self) -> Option<&Desk> {
         self.dj.desk.as_ref()
     }
 
-    fn deck_do(&self, i: usize, what: Do) {
+    pub(super) fn deck_do(&self, i: usize, what: Do) {
         if let Some(d) = self.desk() {
             d.tell(i, what);
         }
     }
 
-    fn deck_at(&self, i: usize) -> f64 {
+    pub(super) fn deck_at(&self, i: usize) -> f64 {
         self.desk().map_or(0.0, |d| d.status.decks[i].position())
     }
 
-    fn deck_plays(&self, i: usize) -> bool {
+    pub(super) fn deck_plays(&self, i: usize) -> bool {
         self.desk().is_some_and(|d| d.status.decks[i].is_playing())
     }
 
@@ -339,7 +421,11 @@ impl App {
             Desk::new(&self.set.output)
         };
         match new {
-            Ok(d) => self.dj.desk = Some(d),
+            Ok(d) => {
+                self.dj.desk = Some(d);
+                self.hands_open();
+                self.samples_open();
+            }
             Err(e) => self.status = format!("Can't play sound: {e:#}"),
         }
     }
@@ -389,6 +475,11 @@ impl App {
                 Err(e) => self.status = format!("Can't open it: {e:#}"),
             }
         }
+        if self.dj.desk.is_some() {
+            self.tick_hands();
+            self.tick_samples();
+            self.tick_finding();
+        }
         if self.dj.auto {
             self.dj_auto();
         }
@@ -416,6 +507,7 @@ impl App {
         let path = r.path.to_string_lossy().into_owned();
         let mut cues = [None; 8];
         let mut id = None;
+        let mut grid = r.grid;
         if let Some(st) = &self.store {
             id = st
                 .identify_song(&r.print, &title, &artist, &path, duration)
@@ -423,7 +515,16 @@ impl App {
             let kept = id.and_then(|id| st.setting(&format!("pads_{id}")).ok().flatten());
             let mut kept = kept.iter().flat_map(|p| p.split(','));
             cues = std::array::from_fn(|_| kept.next().and_then(|x| x.parse().ok()));
-            if let Some(g) = r.grid {
+            // Put right by hand before.
+            let own = id.and_then(|id| st.setting(&format!("grid_{id}")).ok().flatten());
+            let own = own.and_then(|t| {
+                let (a, b) = t.split_once(',')?;
+                Some((a.parse().ok()?, b.parse().ok()?))
+            });
+            if let Some((first, beat)) = own.filter(|g: &(f64, f64)| g.1 > 0.05) {
+                grid = Some(Grid { first, beat });
+            }
+            if let Some(g) = grid {
                 let text = format!("{:.2},{}", g.bpm(), r.key);
                 let _ = st.set_setting(&format!("disc {path}"), &text);
             }
@@ -434,11 +535,11 @@ impl App {
                 .load_texture("deck", c, egui::TextureOptions::LINEAR)
         });
         if let Some(d) = &self.dj.desk {
-            d.load(i, r.track.clone(), r.grid);
+            d.load(i, r.track.clone(), grid);
         }
         let s = &mut self.dj.decks[i];
         // Begins where the first beat is, not in the silence before it.
-        s.cue = r.grid.map_or(0.0, |g| g.first);
+        s.cue = grid.map_or(0.0, |g| g.first);
         (s.around, s.roll, s.hand, s.held) = (None, None, None, None);
         s.disc = Some(Disc {
             path: r.path,
@@ -447,7 +548,8 @@ impl App {
             artist,
             duration,
             track: r.track,
-            grid: r.grid,
+            grid,
+            found: r.grid,
             key: r.key,
             peaks: r.peaks,
             wave: r.wave,
@@ -552,7 +654,7 @@ impl App {
     }
 
     /// Tell the desk how a deck is set.
-    fn send_deck(&self, i: usize) {
+    pub(super) fn send_deck(&self, i: usize) {
         let s = &self.dj.decks[i];
         let level = s.disc.as_ref().map_or(1.0, |d| d.track.gain);
         let gain = level * 10f32.powf(s.gain as f32 / 20.0);
@@ -573,7 +675,7 @@ impl App {
         }
     }
 
-    fn send_unit(&self, k: usize) {
+    pub(super) fn send_unit(&self, k: usize) {
         let Some(d) = self.desk() else { return };
         let u = &self.dj.units[k];
         // The beat of the deck it works on, as fast as that one plays.
@@ -585,7 +687,7 @@ impl App {
 
     // ---- what the keys do ------------------------------------------------------
 
-    fn dj_play(&mut self, i: usize) {
+    pub(super) fn dj_play(&mut self, i: usize) {
         if self.dj.decks[i].disc.is_none() {
             return;
         }
@@ -595,6 +697,8 @@ impl App {
             Do::Pause
         } else {
             self.send(Command::Pause);
+            let path = self.dj.decks[i].disc.as_ref().map(|d| d.path.clone());
+            self.dj.played.extend(path);
             Do::Play
         };
         self.deck_do(i, what);
@@ -602,7 +706,7 @@ impl App {
 
     /// While playing: back to the cue, and stop. At the cue: play for as long
     /// as it is held. Elsewhere: the cue is here now.
-    fn dj_cue(&mut self, i: usize) {
+    pub(super) fn dj_cue(&mut self, i: usize) {
         let (at, plays) = (self.deck_at(i), self.deck_plays(i));
         let s = &mut self.dj.decks[i];
         if s.disc.is_none() {
@@ -622,29 +726,6 @@ impl App {
         }
     }
 
-    /// The keys of the decks: Q and A for the left one, I and K for the right.
-    pub(super) fn dj_press(&mut self, ctx: &egui::Context) {
-        use egui::Key::*;
-        let hit = |k| ctx.input(|x| x.key_pressed(k) && x.modifiers.is_none());
-        let sides = [
-            (Q, A, [Num1, Num2, Num3, Num4]),
-            (I, K, [Num7, Num8, Num9, Num0]),
-        ];
-        for (i, (cue, play, pads)) in sides.into_iter().enumerate() {
-            if hit(cue) {
-                self.dj_cue(i);
-            }
-            if hit(play) {
-                self.dj_play(i);
-            }
-            for (k, key) in pads.into_iter().enumerate() {
-                if hit(key) {
-                    self.press_cue(i, k);
-                }
-            }
-        }
-    }
-
     /// Go to a kept moment, or keep this one.
     fn press_cue(&mut self, i: usize, k: usize) {
         let at = self.dj.decks[i].snap(self.deck_at(i));
@@ -656,26 +737,334 @@ impl App {
         }
     }
 
-    fn dj_let_go(&mut self, i: usize) {
+    /// Cue and pads that count only while they are held.
+    pub(super) fn let_go_keys(&mut self, i: usize) {
         if let Some(to) = self.dj.decks[i].held.take() {
             self.deck_do(i, Do::Pause);
             self.deck_do(i, Do::Seek(to));
         }
         if self.dj.decks[i].roll.take().is_some() {
             self.deck_do(i, Do::Roll(None));
-            self.dj_loop(i, self.dj.decks[i].around);
+            self.deck_do(i, Do::Loop(self.dj.decks[i].around));
         }
+    }
+
+    pub(super) fn let_go_hand(&mut self, i: usize) {
         if let Some((at, played)) = self.dj.decks[i].hand.take() {
             self.deck_do(i, Do::Hold(None));
             self.deck_do(i, Do::Seek(at));
             if played {
+                self.slip_back(i);
                 self.deck_do(i, Do::Play);
             }
         }
     }
 
+    fn slip_away(&self, i: usize) {
+        if self.dj.decks[i].slip {
+            self.deck_do(i, Do::Leave);
+        }
+    }
+
+    fn slip_back(&self, i: usize) {
+        if self.dj.decks[i].slip {
+            self.deck_do(i, Do::Back);
+        }
+    }
+
+    pub(super) fn dj_reverse(&mut self, i: usize, on: bool) {
+        if on {
+            self.slip_away(i);
+        }
+        self.deck_do(i, Do::Reverse(on));
+        if !on {
+            self.slip_back(i);
+        }
+    }
+
+    pub(super) fn dj_brake(&mut self, i: usize) {
+        self.deck_do(i, Do::Brake(0.8));
+    }
+
+    pub(super) fn send_cross(&self) {
+        if let Some(d) = self.desk() {
+            d.send(Order::Cross(self.dj.cross as f32));
+            d.send(Order::Curve(if self.dj.curve { 1.0 } else { 0.0 }));
+        }
+    }
+
+    pub(super) fn dj_pick(&mut self, by: i32) {
+        let last = self.found.len().saturating_sub(1);
+        self.dj.pick = self.dj.pick.saturating_add_signed(by as isize).min(last);
+        self.dj.picked = true;
+    }
+
+    pub(super) fn dj_load_picked(&mut self, i: usize) {
+        if let Some(n) = self.found.get(self.dj.pick) {
+            let path = PathBuf::from(&self.index.tracks[*n].path);
+            self.dj_load(i, path);
+        }
+    }
+
+    /// Repeat so many beats from here, or go on.
+    pub(super) fn dj_loop_key(&mut self, i: usize) {
+        let s = &self.dj.decks[i];
+        if s.disc.is_none() {
+            return;
+        }
+        let from = s.snap(self.deck_at(i));
+        let new = (from, from + s.beats * s.beat());
+        self.dj_loop(i, s.around.is_none().then_some(new));
+    }
+
+    pub(super) fn dj_loop_in(&mut self, i: usize) {
+        let s = &self.dj.decks[i];
+        let from = s.snap(self.deck_at(i));
+        let to = s.around.map(|a| a.1).filter(|b| *b > from + 0.02);
+        let to = to.unwrap_or(from + s.beats * s.beat());
+        self.dj_loop(i, Some((from, to)));
+    }
+
+    pub(super) fn dj_loop_out(&mut self, i: usize) {
+        let s = &self.dj.decks[i];
+        let to = s.snap(self.deck_at(i));
+        let from = s.around.map_or(s.cue, |a| a.0);
+        if to > from + 0.02 {
+            self.dj_loop(i, Some((from, to)));
+        }
+    }
+
+    /// A pad goes down, by hand, key or controller.
+    pub(super) fn dj_pad(&mut self, i: usize, k: usize) {
+        let s = &self.dj.decks[i];
+        if s.disc.is_none() && s.pads != Pads::Samples {
+            return;
+        }
+        match s.pads {
+            Pads::Here | Pads::Cues => self.press_cue(i, k),
+            Pads::Rolls => {
+                let long = 2f64.powi(k as i32 - 5) * s.beat();
+                self.dj.decks[i].roll = Some(k);
+                self.deck_do(i, Do::Roll(Some(long)));
+            }
+            Pads::Jumps => {
+                let to = self.deck_at(i) + JUMPS[k] * s.beat();
+                self.deck_do(i, Do::Seek(to.max(0.0)));
+            }
+            Pads::Samples => match &self.dj.samples[k] {
+                Some(x) => {
+                    let again = x.again;
+                    if let Some(d) = self.desk() {
+                        d.send(Order::Hit(k, again));
+                    }
+                }
+                None => self.sample_new(i, k),
+            },
+            Pads::Grid => self.grid_pad(i, k),
+        }
+    }
+
+    // ---- beats put right by hand -------------------------------------------------
+
+    fn grid_pad(&mut self, i: usize, k: usize) {
+        let at = self.deck_at(i);
+        let s = &mut self.dj.decks[i];
+        let Some(d) = &mut s.disc else { return };
+        let mut g = d.grid.unwrap_or(Grid {
+            first: at,
+            beat: 0.5,
+        });
+        match k {
+            0 => g.first = at,
+            1 => g.first -= 0.005,
+            2 => g.first += 0.005,
+            3 => {
+                let now = Instant::now();
+                // After a pause it is a new count.
+                if s.taps.last().is_some_and(|t| t.elapsed().as_secs() >= 2) {
+                    s.taps.clear();
+                }
+                s.taps.push(now);
+                let n = s.taps.len();
+                if n < 4 {
+                    return;
+                }
+                let desk = self.dj.desk.as_ref();
+                let pace = desk.map_or(1.0, |d| d.status.decks[i].tempo());
+                let long = (now - s.taps[0]).as_secs_f64() * pace;
+                g = Grid {
+                    first: at,
+                    beat: long / (n - 1) as f64,
+                };
+            }
+            4 => g.beat *= 2.0,
+            5 => g.beat *= 0.5,
+            6 => g.first += g.beat,
+            _ => match d.found {
+                Some(f) => g = f,
+                None => return,
+            },
+        }
+        // The first one is the first in the song.
+        g.first = g.first.rem_euclid(g.beat * 4.0);
+        d.grid = Some(g);
+        if let (Some(st), Some(id)) = (&self.store, d.id) {
+            let text = match k {
+                7 => String::new(),
+                _ => format!("{:.5},{:.7}", g.first, g.beat),
+            };
+            let _ = st.set_setting(&format!("grid_{id}"), &text);
+        }
+        self.deck_do(i, Do::Grid(Some(g)));
+    }
+
+    // ---- samples -----------------------------------------------------------------
+
+    fn samples_open(&mut self) {
+        let text = self.store.as_ref();
+        let text = text.and_then(|s| s.setting("dj samples").ok().flatten());
+        for (k, l) in text.unwrap_or_default().lines().enumerate().take(SAMPLES) {
+            if let Some((again, path)) = l.split_once(' ') {
+                self.sample_load(k, PathBuf::from(path), again == "1");
+            }
+        }
+    }
+
+    fn samples_keep(&self) {
+        let line = |s: &Option<Sample>| match s {
+            Some(s) => format!("{} {}", s.again as u8, s.path.display()),
+            None => String::new(),
+        };
+        let text: Vec<String> = self.dj.samples.iter().map(line).collect();
+        if let Some(st) = &self.store {
+            let _ = st.set_setting("dj samples", &text.join("\n"));
+        }
+    }
+
+    fn sample_load(&mut self, k: usize, path: PathBuf, again: bool) {
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        self.dj.samples[k] = Some(Sample {
+            name: name.into_owned(),
+            path: path.clone(),
+            again,
+        });
+        let (tx, _) = self.dj.sounds.get_or_insert_with(channel);
+        let (tx, ctx) = (tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let sound = decode_file(&path).map(|d| Arc::new(d.0));
+            let _ = tx.send((k, path, sound));
+            ctx.request_repaint();
+        });
+    }
+
+    fn tick_samples(&mut self) {
+        let Some((_, rx)) = &self.dj.sounds else {
+            return;
+        };
+        for (k, path, sound) in rx.try_iter().collect::<Vec<_>>() {
+            // Another one was chosen meanwhile.
+            if self.dj.samples[k].as_ref().is_none_or(|s| s.path != path) {
+                continue;
+            }
+            match sound {
+                Ok(s) => {
+                    if let Some(d) = self.desk() {
+                        d.send(Order::Sample(k, Some(s)));
+                    }
+                }
+                Err(e) => {
+                    self.status = format!("Can't open {}: {e:#}", path.display());
+                    self.dj.samples[k] = None;
+                }
+            }
+        }
+    }
+
+    /// An empty pad takes the loop of the deck, or asks for a file.
+    fn sample_new(&mut self, i: usize, k: usize) {
+        let s = &self.dj.decks[i];
+        let path = if let (Some((a, b)), Some(d)) = (s.around, &s.disc) {
+            let sound = &d.track.original;
+            let at = |t: f64| ((t * sound.sample_rate as f64) as usize).min(sound.len());
+            let cut = sound.channels.iter().map(|c| c[at(a)..at(b)].to_vec());
+            let cut =
+                corvio_core::audio::buffer::AudioBuffer::new(sound.sample_rate, cut.collect());
+            let dir = data_dir().join("Samples");
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+            let name = format!("Loop {}.wav", now.map_or(0, |t| t.as_millis()));
+            let path = dir.join(name);
+            let kept = std::fs::create_dir_all(&dir).map_err(anyhow::Error::from);
+            if let Err(e) = kept.and_then(|_| corvio_core::practice::take::write_wav(&path, &cut)) {
+                self.status = format!("Could not keep the loop: {e:#}");
+                return;
+            }
+            Some(path)
+        } else {
+            let ask = rfd::FileDialog::new().add_filter("Sounds", AUDIO_EXTS);
+            ask.pick_file()
+        };
+        if let Some(path) = path {
+            self.sample_load(k, path, false);
+            self.samples_keep();
+        }
+    }
+
+    // ---- tempo and key of the whole list -------------------------------------------
+
+    fn find_tempos(&mut self) {
+        let paths = self
+            .found
+            .iter()
+            .map(|n| self.index.tracks[*n].path.clone());
+        let paths: Vec<String> = paths.collect();
+        let new = |p: &String| self.known(p).is_none();
+        let todo: Vec<String> = paths.into_iter().filter(new).collect();
+        if todo.is_empty() {
+            self.status = "All songs in the list have their tempo and key".into();
+            return;
+        }
+        let (tx, rx) = channel();
+        self.dj.finding = Some(Finding {
+            rx,
+            done: 0,
+            all: todo.len(),
+        });
+        let ctx = self.ctx.clone();
+        std::thread::spawn(move || {
+            use corvio_core::practice::harmony;
+            for path in todo {
+                let found = decode_file(Path::new(&path)).ok().and_then(|(b, _)| {
+                    let g = corvio_core::dsp::tempo::grid(&b)?;
+                    let key = harmony::Key::find(&harmony::chroma(&b), &[]).name();
+                    Some((g.bpm(), key))
+                });
+                // Nobody listens any more: it was stopped.
+                if tx.send((path, found)).is_err() {
+                    return;
+                }
+                ctx.request_repaint();
+            }
+        });
+    }
+
+    fn tick_finding(&mut self) {
+        let Some(f) = &mut self.dj.finding else {
+            return;
+        };
+        for (path, found) in f.rx.try_iter() {
+            f.done += 1;
+            if let (Some((bpm, key)), Some(st)) = (&found, &self.store) {
+                let _ = st.set_setting(&format!("disc {path}"), &format!("{bpm:.2},{key}"));
+            }
+            self.dj.known.insert(path, found);
+        }
+        if f.done >= f.all {
+            self.dj.finding = None;
+        }
+    }
+
     /// Move a deck by hand by so many seconds; it sounds as a record does.
-    fn dj_scrub(&mut self, i: usize, by: f64) {
+    pub(super) fn dj_scrub(&mut self, i: usize, by: f64) {
         let (at, plays) = (self.deck_at(i), self.deck_plays(i));
         let s = &mut self.dj.decks[i];
         let Some(d) = &s.disc else { return };
@@ -685,17 +1074,26 @@ impl App {
         let to = (now + by).clamp(0.0, last);
         s.hand = Some((to, played));
         if fresh {
+            if played {
+                self.slip_away(i);
+            }
             self.deck_do(i, Do::Pause);
         }
         self.deck_do(i, Do::Hold(Some(to)));
     }
 
     fn dj_loop(&mut self, i: usize, around: Option<(f64, f64)>) {
-        self.dj.decks[i].around = around;
+        let was = std::mem::replace(&mut self.dj.decks[i].around, around);
+        if around.is_some() {
+            self.slip_away(i);
+        }
         self.deck_do(i, Do::Loop(around));
+        if was.is_some() && around.is_none() {
+            self.slip_back(i);
+        }
     }
 
-    fn loop_beats(&mut self, i: usize, beats: f64) {
+    pub(super) fn loop_beats(&mut self, i: usize, beats: f64) {
         let s = &mut self.dj.decks[i];
         s.beats = beats.clamp(0.0625, 64.0);
         let long = s.beats * s.beat();
@@ -704,7 +1102,7 @@ impl App {
         }
     }
 
-    fn dj_sync(&mut self, i: usize, on: bool) {
+    pub(super) fn dj_sync(&mut self, i: usize, on: bool) {
         self.dj.decks[i].sync = on;
         if on {
             self.dj.decks[1 - i].sync = false;
@@ -719,7 +1117,7 @@ impl App {
         (0..DECKS).for_each(|k| self.send_deck(k));
     }
 
-    fn keep_cue(&mut self, i: usize, k: usize, at: Option<f64>) {
+    pub(super) fn keep_cue(&mut self, i: usize, k: usize, at: Option<f64>) {
         let Some(d) = &mut self.dj.decks[i].disc else {
             return;
         };
@@ -738,9 +1136,11 @@ impl App {
 
     pub(super) fn dj_view(&mut self, ui: &mut egui::Ui) {
         const GAP: f32 = 6.0;
-        let keys = [egui::Key::Q, egui::Key::I];
-        if !ui.input(|i| i.pointer.any_down() || keys.iter().any(|k| i.key_down(*k))) {
-            (0..DECKS).for_each(|i| self.dj_let_go(i));
+        if !ui.input(|i| i.pointer.any_down()) && self.dj.hands.free() {
+            for i in 0..DECKS {
+                self.let_go_keys(i);
+                self.let_go_hand(i);
+            }
         }
         let all = ui.max_rect().shrink2(vec2(8.0, 4.0));
         let wide = all.width() > 1000.0;
@@ -766,18 +1166,24 @@ impl App {
         let mix = if wide { 236.0 } else { 196.0 };
         let deck = (all.width() - mix - 2.0 * GAP) * 0.5;
         let row = |x: f32, w: f32| Rect::from_min_size(pos2(x, top), vec2(w, tall));
-        self.deck_panel(ui, row(all.left(), deck), 0);
-        self.mixer_panel(ui, row(all.left() + deck + GAP, mix));
-        self.deck_panel(ui, row(all.right() - deck, deck), 1);
+        if self.dj.control {
+            self.controller(ui, row(all.left(), all.width()));
+        } else {
+            self.deck_panel(ui, row(all.left(), deck), 0);
+            self.mixer_panel(ui, row(all.left() + deck + GAP, mix));
+            self.deck_panel(ui, row(all.right() - deck, deck), 1);
+        }
         top += tall + GAP;
         // In a low window the songs are needed more than the effects.
-        if self.dj.full && all.bottom() - top > 130.0 {
+        if self.dj.full && !self.dj.control && all.bottom() - top > 130.0 {
             let r = Rect::from_min_size(pos2(all.left(), top), vec2(all.width(), 40.0));
             self.units_row(ui, r);
             top += 40.0 + GAP;
         }
         let rest = Rect::from_min_max(pos2(all.left(), top), all.max);
-        if rest.height() > 60.0 {
+        if self.dj.hands.show_keys {
+            self.keys_board(ui, rest);
+        } else if rest.height() > 60.0 {
             self.dj_songs(ui, rest);
         }
     }
@@ -1170,7 +1576,6 @@ impl App {
         ui.spacing_mut().item_spacing.y = 5.0;
         let wide = r.width();
         let third = vec2((wide - 8.0) / 3.0, 26.0);
-        let half = vec2((wide - 4.0) / 2.0, 26.0);
         if self.dj.decks[i].disc.is_none() {
             ui.disable();
         }
@@ -1181,7 +1586,6 @@ impl App {
         let key = |s: &str| Key::new(s).text(if small { 10.5 } else { 12.0 });
         // In a low window the last rows are left out.
         let fits = |ui: &egui::Ui| ui.cursor().top() + 26.0 <= r.bottom() + 1.0;
-        let at = self.deck_at(i);
         let beats = self.dj.decks[i].beats;
         let on = self.dj.decks[i].around.is_some();
         let named = if beats < 1.0 {
@@ -1195,10 +1599,7 @@ impl App {
             }
             let k = key(&format!("Loop {named}")).on(on).min_size(third);
             if ui.add(k).on_hover_text("Repeat so many beats").clicked() {
-                let s = &self.dj.decks[i];
-                let from = s.snap(at);
-                let new = (from, from + beats * s.beat());
-                self.dj_loop(i, (!on).then_some(new));
+                self.dj_loop_key(i);
             }
             if ui.add(key("Double").min_size(third)).clicked() {
                 self.loop_beats(i, beats * 2.0);
@@ -1211,47 +1612,46 @@ impl App {
                     .on_hover_text("The loop begins here")
                     .clicked()
                 {
-                    let s = &self.dj.decks[i];
-                    let from = s.snap(at);
-                    let to = s.around.map(|a| a.1).filter(|b| *b > from + 0.02);
-                    let to = to.unwrap_or(from + beats * s.beat());
-                    self.dj_loop(i, Some((from, to)));
+                    self.dj_loop_in(i);
                 }
                 if ui
                     .add(key("Out").min_size(third))
                     .on_hover_text("The loop ends here")
                     .clicked()
                 {
-                    let s = &self.dj.decks[i];
-                    let to = s.snap(at);
-                    let from = s.around.map_or(s.cue, |a| a.0);
-                    if to > from + 0.02 {
-                        self.dj_loop(i, Some((from, to)));
-                    }
+                    self.dj_loop_out(i);
                 }
-                if ui.add_enabled(on, key("Exit").min_size(third)).clicked() {
-                    self.dj_loop(i, None);
+                let k = key("Slip").on(self.dj.decks[i].slip).min_size(third);
+                let tip = "After a loop, a scratch or Reverse, go on where the song would be";
+                if ui.add(k).on_hover_text(tip).clicked() {
+                    self.dj.decks[i].slip ^= true;
                 }
             });
             ui.horizontal(|ui| {
-                let s = &mut self.dj.decks[i];
-                for (name, by) in [("Slower", -0.03), ("Faster", 0.03)] {
-                    let r = ui.add(key(name).min_size(half));
-                    let r = r.on_hover_text("While held, to bring the beats together");
-                    let held = r.is_pointer_button_down_on();
-                    let id = r.id.with("bent");
-                    let was = ui.data(|d| d.get_temp(id)).unwrap_or(false);
+                let four = vec2((wide - 12.0) / 4.0, 26.0);
+                let bend = "While held, to bring the beats together";
+                for (name, act, tip) in [
+                    ("Slower", Act::Slower, bend),
+                    ("Faster", Act::Faster, bend),
+                    ("Reverse", Act::Reverse, "Backwards while held"),
+                    ("Brake", Act::Brake, "Stop as a record does"),
+                ] {
+                    let r = ui.add(
+                        key(name)
+                            .text(if small { 9.5 } else { 11.5 })
+                            .min_size(four),
+                    );
+                    let held = r.on_hover_text(tip).is_pointer_button_down_on();
+                    let id = ui.id().with(name);
+                    let was = ui.data_mut(|d| d.get_temp::<bool>(id)).unwrap_or(false);
                     if held != was {
                         ui.data_mut(|d| d.insert_temp(id, held));
-                        if let Some(d) = &self.dj.desk {
-                            d.tell(i, Do::Bend(if held { by } else { 0.0 }));
-                        }
+                        self.dj_act(i, act, held as u8 as f64);
                     }
                 }
-                let _ = &s;
             });
         }
-        let mut changed = false;
+        let (mut changed, mut matched) = (false, false);
         if fits(ui) {
             let full = self.dj.full;
             ui.horizontal(|ui| {
@@ -1293,8 +1693,13 @@ impl App {
                 let k = key(&format!("{:+.0}", s.key))
                     .on(s.key != 0.0)
                     .min_size(third);
-                if ui.add(k).on_hover_text("Back to the song's key").clicked() {
-                    s.key = 0.0;
+                let tip =
+                    "Back to the song's key; from there, to one that goes with the other deck";
+                if ui.add(k).on_hover_text(tip).clicked() {
+                    match s.key {
+                        0.0 => matched = true,
+                        _ => s.key = 0.0,
+                    }
                     changed = true;
                 }
                 if ui.add(key("Key +").min_size(third)).clicked() {
@@ -1303,6 +1708,17 @@ impl App {
                 }
             });
         }
+        if matched {
+            let [a, b] = [i, 1 - i].map(|k| &self.dj.decks[k]);
+            if let (Some(own), Some(other)) = (&a.disc, &b.disc) {
+                let other = raise(&other.key, b.key as i32);
+                let by = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6];
+                let by = by
+                    .into_iter()
+                    .find(|n| fits_key(&raise(&own.key, *n), &other));
+                self.dj.decks[i].key = by.unwrap_or(0) as f64;
+            }
+        }
         if changed {
             self.send_deck(i);
         }
@@ -1310,85 +1726,106 @@ impl App {
 
     fn deck_pads(&mut self, ui: &mut egui::Ui, mut r: Rect, i: usize) {
         if self.dj.full {
-            const NAMES: [(Pads, &str); 3] = [
-                (Pads::Cues, "Cues"),
-                (Pads::Rolls, "Rolls"),
-                (Pads::Jumps, "Jumps"),
-            ];
-            let modes = r.with_max_x(r.left() + 48.0);
+            let modes = r.with_max_x(r.left() + 52.0);
             r.min.x = modes.right() + 6.0;
-            let mut own = boxed(ui, modes, ("modes", i), false);
-            own.visuals_mut().button_frame = false;
-            own.spacing_mut().interact_size.y = 20.0;
-            own.spacing_mut().item_spacing.y = 1.0;
-            for (mode, name) in NAMES {
+            let tall = modes.height() / PADS.len() as f32;
+            for (k, (mode, name)) in PADS.into_iter().enumerate() {
+                let at = modes.min + vec2(0.0, k as f32 * tall);
+                let one = Rect::from_min_size(at, vec2(modes.width(), tall));
+                let resp = ui.interact(one, ui.id().with(("mode", i, k)), Sense::click());
                 let on = self.dj.decks[i].pads == mode;
-                let k = Key::new(name).on(on).ink(colour(i)).text(11.5);
-                if own.add(k.min_size(vec2(48.0, 20.0))).clicked() {
+                let kind = egui::WidgetType::SelectableLabel;
+                resp.widget_info(|| egui::WidgetInfo::selected(kind, true, on, name));
+                let ink = match (on, resp.hovered() || resp.has_focus()) {
+                    (true, _) => colour(i),
+                    (_, true) => th().lit,
+                    _ => th().weak,
+                };
+                let c = Align2::CENTER_CENTER;
+                text(ui.painter(), one.center(), c, name, 11.0, ink);
+                if resp.clicked() {
                     self.dj.decks[i].pads = mode;
                 }
             }
         }
         let mut own = boxed(ui, r, ("pads", i), true);
         let ui = &mut own;
-        if self.dj.decks[i].disc.is_none() {
+        let mode = self.dj.decks[i].pads;
+        if self.dj.decks[i].disc.is_none() && mode != Pads::Samples {
             ui.disable();
         }
-        let at = self.deck_at(i);
-        let new = ui.input(|i| i.pointer.any_pressed());
-        match self.dj.decks[i].pads {
-            Pads::Cues => {
-                for k in 0..8 {
-                    let cues = self.dj.decks[i].disc.as_ref().map(|d| d.cues);
-                    let cue = cues.and_then(|c| c[k]);
-                    let ink = wall::hue(k as f32 / 8.0);
+        let new = ui.input(|i| i.pointer.any_pressed() && i.pointer.primary_down());
+        for k in 0..8 {
+            let s = &self.dj.decks[i];
+            let mut ink = colour(i);
+            let (name, tip, lit) = match mode {
+                Pads::Here | Pads::Cues => {
+                    ink = wall::hue(k as f32 / 8.0);
+                    let cue = s.disc.as_ref().and_then(|d| d.cues[k]);
                     let clock = cue.filter(|_| r.width() > 160.0).map(widgets::fmt_clock);
-                    let name = clock.unwrap_or(format!("{}", k + 1));
-                    let p = deck::pad(ui, r, k, &name, ink, cue.is_some());
-                    let p = p.on_hover_text(match cue {
+                    let tip = match cue {
                         Some(_) => "Go there. Right-click to clear",
                         None => "Keep this moment",
-                    });
-                    let main = ui.input(|i| i.pointer.primary_down());
-                    if p.is_pointer_button_down_on() && new && main {
-                        self.press_cue(i, k);
-                    }
-                    if p.secondary_clicked() {
-                        self.keep_cue(i, k, None);
-                    }
-                }
-            }
-            Pads::Rolls => {
-                for k in 0..8 {
-                    let beats = 2f64.powi(k as i32 - 5);
-                    let name = if beats < 1.0 {
-                        format!("1/{:.0}", 1.0 / beats)
-                    } else {
-                        format!("{beats:.0}")
                     };
-                    let on = self.dj.decks[i].roll == Some(k);
-                    let p = deck::pad(ui, r, k, &name, colour(i), on);
-                    let p =
-                        p.on_hover_text("Repeats while held, then goes on where the song would be");
-                    if p.is_pointer_button_down_on() && !on && new {
-                        let long = beats * self.dj.decks[i].beat();
-                        self.dj.decks[i].roll = Some(k);
-                        self.deck_do(i, Do::Roll(Some(long)));
+                    (clock.unwrap_or(format!("{}", k + 1)), tip, cue.is_some())
+                }
+                Pads::Rolls => {
+                    let beats = 2f64.powi(k as i32 - 5);
+                    let name = match beats {
+                        b if b < 1.0 => format!("1/{:.0}", 1.0 / b),
+                        b => format!("{b:.0}"),
+                    };
+                    let tip = "Repeats while held, then goes on where the song would be";
+                    (name, tip, s.roll == Some(k))
+                }
+                Pads::Jumps => (format!("{:+.0}", JUMPS[k]), "Jump so many beats", false),
+                Pads::Samples => {
+                    ink = wall::hue(k as f32 / 8.0);
+                    match &self.dj.samples[k] {
+                        Some(x) => {
+                            let fits = (r.width() / 28.0) as usize;
+                            let name = x.name.chars().take(fits.max(3)).collect();
+                            (name, "Right-click for more", true)
+                        }
+                        None => {
+                            let tip = "Take the loop of this deck, or a file";
+                            (format!("{}", k + 1), tip, false)
+                        }
                     }
                 }
-            }
-            Pads::Jumps => {
-                for (k, beats) in [-32.0, -16.0, -4.0, -1.0, 32.0, 16.0, 4.0, 1.0]
-                    .into_iter()
-                    .enumerate()
-                {
-                    let p = deck::pad(ui, r, k, &format!("{beats:+.0}"), colour(i), false);
-                    if p.on_hover_text("Jump so many beats").clicked() {
-                        let to = at + beats * self.dj.decks[i].beat();
-                        self.deck_do(i, Do::Seek(to.max(0.0)));
-                    }
+                Pads::Grid => {
+                    let (name, tip) = GRID[k];
+                    (name.to_string(), tip, false)
                 }
+            };
+            let p = deck::pad(ui, r, k, &name, ink, lit).on_hover_text(tip);
+            if p.is_pointer_button_down_on() && new {
+                self.dj_pad(i, k);
             }
+            if mode == Pads::Cues && p.secondary_clicked() {
+                self.keep_cue(i, k, None);
+            }
+            if mode == Pads::Samples && self.dj.samples[k].is_some() {
+                p.context_menu(|ui| self.sample_menu(ui, k));
+            }
+        }
+    }
+
+    fn sample_menu(&mut self, ui: &mut egui::Ui, k: usize) {
+        let mut changed = false;
+        if let Some(s) = &mut self.dj.samples[k] {
+            changed |= ui.checkbox(&mut s.again, "Repeat").changed();
+        }
+        if ui.button("Clear").clicked() {
+            self.dj.samples[k] = None;
+            if let Some(d) = self.desk() {
+                d.send(Order::Sample(k, None));
+            }
+            changed = true;
+            ui.close_menu();
+        }
+        if changed {
+            self.samples_keep();
         }
     }
 
@@ -1579,18 +2016,8 @@ impl App {
         if resp.secondary_clicked() {
             self.dj.curve ^= true;
         }
-        if resp.has_focus() {
-            let by = ui.input(|i| {
-                i.num_presses(egui::Key::ArrowRight) as f64
-                    - i.num_presses(egui::Key::ArrowLeft) as f64
-            });
-            self.dj.cross = (self.dj.cross + by * 0.1).clamp(-1.0, 1.0);
-        }
         if old != (self.dj.cross, self.dj.curve) {
-            if let Some(d) = self.desk() {
-                d.send(Order::Cross(self.dj.cross as f32));
-                d.send(Order::Curve(if self.dj.curve { 1.0 } else { 0.0 }));
-            }
+            self.send_cross();
         }
         let p = ui.painter();
         let c = Align2::CENTER_CENTER;
@@ -1714,6 +2141,22 @@ impl App {
             again = ui.add(field.desired_width(220.0)).changed();
             let n = self.found.len();
             ui.label(RichText::new(format!("{n} songs")).weak().size(12.0));
+            ui.spacing_mut().button_padding.x = 10.0;
+            ui.add_space(8.0);
+            match &self.dj.finding {
+                Some(f) => {
+                    let name = format!("Stop: {} of {}", f.done, f.all);
+                    if ui.key(name).clicked() {
+                        self.dj.finding = None;
+                    }
+                }
+                None => {
+                    let r = ui.key("Find tempo and key");
+                    if r.on_hover_text("Of every song in this list").clicked() {
+                        self.find_tempos();
+                    }
+                }
+            }
         });
         if again {
             self.search_again();
@@ -1732,64 +2175,75 @@ impl App {
         });
         let mut load = None;
         ui.spacing_mut().item_spacing.y = 0.0;
-        egui::ScrollArea::vertical()
-            .auto_shrink([false; 2])
-            .show_rows(ui, TALL, self.found.len(), |ui, rows| {
-                for k in rows {
-                    let n = self.found[k];
-                    let path = self.index.tracks[n].path.clone();
-                    let known = self.known(&path);
-                    let (row, resp) = ui.allocate_exact_size(vec2(wide, TALL), Sense::click());
-                    let on = (0..DECKS).find(|i| {
-                        let d = self.dj.decks[*i].disc.as_ref();
-                        d.is_some_and(|d| d.path.as_os_str() == path.as_str())
+        let mut list = egui::ScrollArea::vertical().auto_shrink([false; 2]);
+        if std::mem::take(&mut self.dj.picked) {
+            let to = self.dj.pick as f32 * TALL - ui.available_height() * 0.5;
+            list = list.vertical_scroll_offset(to.max(0.0));
+        }
+        list.show_rows(ui, TALL, self.found.len(), |ui, rows| {
+            for k in rows {
+                let n = self.found[k];
+                let path = self.index.tracks[n].path.clone();
+                let known = self.known(&path);
+                let (row, resp) = ui.allocate_exact_size(vec2(wide, TALL), Sense::click());
+                let on = (0..DECKS).find(|i| {
+                    let d = self.dj.decks[*i].disc.as_ref();
+                    d.is_some_and(|d| d.path.as_os_str() == path.as_str())
+                });
+                widgets::row_back(ui, row, k, on.is_some(), resp.hovered());
+                if k == self.dj.pick {
+                    let edge = row.with_max_x(row.left() + 3.0);
+                    ui.painter().rect_filled(edge, 0.0, t.lit);
+                }
+                if resp.clicked() {
+                    self.dj.pick = k;
+                }
+                let song = &self.index.tracks[n];
+                let kind = egui::WidgetType::SelectableLabel;
+                let is = on.is_some();
+                resp.widget_info(|| egui::WidgetInfo::selected(kind, true, is, &song.title));
+                let p = ui.painter();
+                let y = row.center().y;
+                let line = |x: f32, w: f32, s: &str, ink| {
+                    let at = pos2(row.left() + 8.0 + x, y - 9.0);
+                    wall::one_line(p, at, w - 12.0, s, 13.0, ink);
+                };
+                let was = self.dj.played.contains(Path::new(&path));
+                let ink = on.map_or(if was { t.weak } else { t.text }, colour);
+                line(cols[0], cols[1], &song.title, ink);
+                line(cols[1], cols[2] - cols[1], &song.artist, t.weak);
+                if let Some((bpm, key)) = known {
+                    let fits = lead.as_ref().map(|(b, k, i)| {
+                        let near = [0.5, 1.0, 2.0].map(|m| (bpm * m / b - 1.0).abs());
+                        let near = near.into_iter().fold(1.0, f64::min) < 0.06;
+                        (near, fits_key(k, &key), *i)
                     });
-                    widgets::row_back(ui, row, k, on.is_some(), resp.hovered());
-                    let song = &self.index.tracks[n];
-                    let kind = egui::WidgetType::SelectableLabel;
-                    let is = on.is_some();
-                    resp.widget_info(|| egui::WidgetInfo::selected(kind, true, is, &song.title));
-                    let p = ui.painter();
-                    let y = row.center().y;
-                    let line = |x: f32, w: f32, s: &str, ink| {
-                        let at = pos2(row.left() + 8.0 + x, y - 9.0);
-                        wall::one_line(p, at, w - 12.0, s, 13.0, ink);
+                    let ink = |yes: bool| match fits {
+                        Some((.., i)) if yes => colour(i),
+                        _ => t.weak,
                     };
-                    let ink = on.map_or(t.text, colour);
-                    line(cols[0], cols[1], &song.title, ink);
-                    line(cols[1], cols[2] - cols[1], &song.artist, t.weak);
-                    if let Some((bpm, key)) = known {
-                        let fits = lead.as_ref().map(|(b, k, i)| {
-                            let near = [0.5, 1.0, 2.0].map(|m| (bpm * m / b - 1.0).abs());
-                            let near = near.into_iter().fold(1.0, f64::min) < 0.06;
-                            (near, fits_key(k, &key), *i)
-                        });
-                        let ink = |yes: bool| match fits {
-                            Some((.., i)) if yes => colour(i),
-                            _ => t.weak,
-                        };
-                        let (a, b) = fits.map_or((false, false), |f| (f.0, f.1));
-                        line(cols[2], 60.0, &format!("{bpm:.0}"), ink(a));
-                        let short = key.replace(" major", "").replace(" minor", "m");
-                        line(cols[3], 60.0, &short, ink(b));
-                    }
-                    line(cols[4], 60.0, &widgets::fmt_clock(song.duration), t.weak);
-                    let mut own = boxed(ui, row.with_min_x(row.right() - ends), ("to", k), true);
-                    own.spacing_mut().interact_size.y = 20.0;
-                    for (i, name) in NAMES.into_iter().enumerate() {
-                        let key = Key::new(name).text(12.0).ink(colour(i));
-                        let r = own.add(key.min_size(vec2(30.0, 20.0)));
-                        if r.on_hover_text(format!("Load on deck {name}")).clicked() {
-                            load = Some((i, path.clone()));
-                        }
-                    }
-                    if resp.double_clicked() {
-                        // Onto the deck that is free.
-                        let i = (0..DECKS).find(|i| !self.deck_plays(*i)).unwrap_or(0);
-                        load = Some((i, path));
+                    let (a, b) = fits.map_or((false, false), |f| (f.0, f.1));
+                    line(cols[2], 60.0, &format!("{bpm:.0}"), ink(a));
+                    let short = key.replace(" major", "").replace(" minor", "m");
+                    line(cols[3], 60.0, &short, ink(b));
+                }
+                line(cols[4], 60.0, &widgets::fmt_clock(song.duration), t.weak);
+                let mut own = boxed(ui, row.with_min_x(row.right() - ends), ("to", k), true);
+                own.spacing_mut().interact_size.y = 20.0;
+                for (i, name) in NAMES.into_iter().enumerate() {
+                    let key = Key::new(name).text(12.0).ink(colour(i));
+                    let r = own.add(key.min_size(vec2(30.0, 20.0)));
+                    if r.on_hover_text(format!("Load on deck {name}")).clicked() {
+                        load = Some((i, path.clone()));
                     }
                 }
-            });
+                if resp.double_clicked() {
+                    // Onto the deck that is free.
+                    let i = (0..DECKS).find(|i| !self.deck_plays(*i)).unwrap_or(0);
+                    load = Some((i, path));
+                }
+            }
+        });
         if let Some((i, path)) = load {
             self.dj_load(i, PathBuf::from(path));
         }
@@ -1798,11 +2252,18 @@ impl App {
     /// The keys above the decks.
     pub(super) fn dj_keys(&mut self, ui: &mut egui::Ui) {
         self.devices_found();
-        for (full, name) in [(false, "Simple"), (true, "Full")] {
-            let k = Key::new(name).on(self.dj.full == full).text(14.0);
+        let now = match (self.dj.control, self.dj.full) {
+            (true, _) => 2,
+            (_, full) => full as usize,
+        };
+        for (n, name) in ["Simple", "Full", "Controller"].into_iter().enumerate() {
+            let k = Key::new(name).on(now == n).text(14.0);
             if ui.add(k.min_size(vec2(0.0, 28.0))).clicked() {
-                self.dj.full = full;
-                for s in self.dj.decks.iter_mut().filter(|_| !full) {
+                self.dj.control = n == 2;
+                if n < 2 {
+                    self.dj.full = n == 1;
+                }
+                for s in self.dj.decks.iter_mut().filter(|_| n == 0) {
                     s.pads = Pads::Cues;
                 }
             }
@@ -1814,6 +2275,10 @@ impl App {
             if ui.key("Mixes").on_hover_text("Recorded mixes").clicked() {
                 let _ = std::fs::create_dir_all(mixes());
                 let _ = std::process::Command::new("explorer").arg(mixes()).spawn();
+            }
+            let k = Key::new("Keys").on(self.dj.hands.show_keys);
+            if ui.add(k).on_hover_text("What the keyboard does").clicked() {
+                self.dj.hands.show_keys ^= true;
             }
             let since = self.dj.tape.as_ref().map(|t| t.1);
             let name = match since {
@@ -1828,6 +2293,7 @@ impl App {
             r.on_hover_text("The next song of the list comes by itself, on the beat");
             let now = self.dj.phones.as_ref().map(|p| p.0.clone());
             let shown = match &now {
+                _ if self.dj.split => "left side".into(),
                 Some(n) => n.chars().take(24).collect(),
                 None if self.desk().is_some_and(|d| d.four) => "outputs 3 and 4".into(),
                 None => "none".to_string(),
@@ -1836,6 +2302,15 @@ impl App {
             let r = ui.menu_button(format!("Headphones: {shown}"), |ui| {
                 if ui.selectable_label(now.is_none(), "None").clicked() {
                     pick = Some(None);
+                    ui.close_menu();
+                }
+                let split =
+                    ui.selectable_label(self.dj.split, "Split: left headphones, right room");
+                if split.clicked() {
+                    self.dj.split ^= true;
+                    if let Some(d) = &self.dj.desk {
+                        d.send(Order::Split(self.dj.split));
+                    }
                     ui.close_menu();
                 }
                 for n in &self.devices.outputs {
@@ -1858,16 +2333,29 @@ fn mixes() -> PathBuf {
     data_dir().join("Mixes")
 }
 
+const TONES: [&str; 12] = [
+    "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B",
+];
+
+/// A key some semitones higher.
+fn raise(key: &str, by: i32) -> String {
+    let (tonic, kind) = key.split_once(' ').unwrap_or((key, ""));
+    match TONES.iter().position(|x| *x == tonic) {
+        Some(n) => {
+            let to = (n as i32 + by).rem_euclid(12) as usize;
+            format!("{} {kind}", TONES[to])
+        }
+        None => key.into(),
+    }
+}
+
 /// Whether two keys sound well together: the same, its relative, or a fifth
 /// away (one step on the circle).
 fn fits_key(a: &str, b: &str) -> bool {
-    const NAMES: [&str; 12] = [
-        "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B",
-    ];
     // Place on the circle of fifths of the major key with the same notes.
     let place = |k: &str| {
         let (tonic, kind) = k.split_once(' ')?;
-        let n = NAMES.iter().position(|x| *x == tonic)? as i32;
+        let n = TONES.iter().position(|x| *x == tonic)? as i32;
         let minor = kind == "minor";
         Some((((n + if minor { 3 } else { 0 }) * 7).rem_euclid(12), minor))
     };
@@ -1932,5 +2420,53 @@ mod tests {
         }
         look.run("wait:0.3");
         assert!(!look.app.state().app().deck_plays(0));
+    }
+
+    #[test]
+    fn beats_and_samples_are_kept() {
+        assert_eq!(raise("A minor", 3), "C minor");
+        assert_eq!(raise("C major", -1), "B major");
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let demo = demo.join("Corvio Demo - Line by Line.wav");
+        let mut look = Look::new();
+        look.run("click:DJ;wait:0.1");
+        let load = |look: &mut Look| {
+            look.app.state().app().dj.decks[0].disc = None;
+            look.app.state().app().dj_load(0, demo.clone());
+            for _ in 0..200 {
+                look.run("wait:0.1");
+                if look.app.state().app().dj.decks[0].disc.is_some() {
+                    break;
+                }
+            }
+        };
+        load(&mut look);
+        let grid = |look: &Look| {
+            let state = look.app.state();
+            let app = state.app();
+            app.dj.decks[0].disc.as_ref().unwrap().grid.unwrap()
+        };
+        let found = grid(&look);
+        look.run("click:Beats;click:Right;click:1/2");
+        let own = grid(&look);
+        assert!((own.beat - 2.0 * found.beat).abs() < 1e-9);
+        load(&mut look);
+        assert!(
+            (grid(&look).beat - own.beat).abs() < 1e-6,
+            "kept with the song"
+        );
+        look.run("click:Reset");
+        assert!((grid(&look).beat - found.beat).abs() < 1e-6);
+        // An empty pad takes the loop; the sound is a file and loads again.
+        look.run("click:Loop 4;click:Samples;click:3;wait:0.5");
+        {
+            let state = look.app.state();
+            let mut app = state.app();
+            let s = app.dj.samples[2].as_ref().expect("a sample");
+            assert!(s.path.exists() && s.name.starts_with("Loop"));
+            app.dj.samples = Default::default();
+            app.samples_open();
+            assert!(app.dj.samples[2].is_some());
+        }
     }
 }

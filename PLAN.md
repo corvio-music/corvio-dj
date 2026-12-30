@@ -235,8 +235,13 @@ Asked for on 30 December 2026 after trying the third look. Comes before Phase 7.
 - [x] Core: two decks and a mixer on one audio thread; beats and key of a song when it is loaded
 - [x] Simple: waves, decks, mixer, songs below
 - [x] Full: cues, loops, jumps, rolls, effects, recording, automatic DJ
-- [ ] Tempo and key of the whole library in the background; correct a wrong beat by hand
-- [ ] Voice, drums, bass and rest from 6d.2; samples; MIDI controllers
+- [x] Tempo and key of the whole list in the background; correct a wrong beat by hand
+- [x] Samples, slip, reverse, brake, split headphones, matching keys
+- [x] The whole keyboard; MIDI controllers, a drawn one to try, teaching an unknown one
+- [ ] The sound device for Corvio alone: blocks of 3 ms in place of 10.7
+- [ ] Drums, bass and rest on and off, not only the voice
+- [ ] Four decks; slicer; lists from rekordbox and Serato; records with timecode; Ableton Link
+- [ ] Try a real controller
 ### 6d.6 Themes and skins
 - [x] Winamp skins: open `.wsz` files, in a section of their own with their pictures
 - [x] Every theme gone over; the weak ones redone or taken out
