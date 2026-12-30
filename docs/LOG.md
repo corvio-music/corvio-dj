@@ -4,6 +4,15 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### A singing course, and videos
+- **Why:** the owner wants professional courses, better ways to learn, and videos, under Learn.
+- **What:** Learn has two new pages. *Course*: six levels, 24 lessons, 48 drills in your own range; Corvio plays, listens and says what it measured: notes hit, how steady, louder and softer, vibrato, even breath. "Start today" puts together the next lesson and up to four drills from before. *Videos*: 55 lessons by others, opened in the browser.
+- **How it teaches:** one thing until it works, then mixed; it comes back after days; then the own pitch is hidden until the end; everything can be slower. Reasons, sources and what comes next: [COURSE.md](COURSE.md).
+- **It waits:** after a drill its result stays until you go on.
+- **Checked:** made-up voices pass every drill in four ranges, silence passes none; singing two semitones off, wandering, no vibrato and a shiver too fast for a voice do not pass. All 55 videos were looked up; their teachers are those named.
+- **Tests:** the app's tests now run eight at a time. Sixteen overloaded the computer, and those that wait for a song to play failed.
+- **Not tested:** a real voice. The limits are first guesses.
+
 ### Learn stays on a line
 - **Why:** it went on to the next line by itself.
 - **What:** Play in Learn plays the chosen line, or the chosen lines, and stops at the end. An exercise stays on its line too, unless "Next line after every try" is on in the settings; it is off now, also for those who had it on. Two arrow keys stand beside the line, and left and right on the keyboard do the same.

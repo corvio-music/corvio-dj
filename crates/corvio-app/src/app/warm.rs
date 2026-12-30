@@ -2,14 +2,19 @@
 
 use super::*;
 use corvio_core::practice::coach::note_name;
+use corvio_core::practice::course::{hit, judge};
 use corvio_core::practice::range::{self, RangeFinder};
 use corvio_core::practice::routine::{self, Exercise, Plan, EXERCISES, SOLFEGE};
-use corvio_core::practice::take::{self, Note, Point};
+use corvio_core::practice::take::{Note, Point};
 
 /// The routine and, after it, do re mi.
 const ALL: usize = EXERCISES.len() + SOLFEGE.len();
 
+/// Those of the warm-up, and after them the drills of the course.
 fn exercise(i: usize) -> &'static Exercise {
+    if i >= ALL {
+        return &course::drill(i - ALL).1.ex;
+    }
     static ROUTINE: [Exercise; EXERCISES.len()] = EXERCISES;
     static NAMES: [Exercise; SOLFEGE.len()] = SOLFEGE;
     ROUTINE
@@ -36,6 +41,10 @@ pub(super) struct Warm {
     /// Phrases after which Crovious cawed, and when he sang last.
     cawed: usize,
     sung: f64,
+    /// How loud the microphone was.
+    levels: Vec<Point>,
+    /// The own pitch is shown only afterwards.
+    blind: bool,
 }
 
 impl Default for Warm {
@@ -53,6 +62,8 @@ impl Default for Warm {
             hit: 0,
             cawed: 0,
             sung: -9.0,
+            levels: Vec::new(),
+            blind: false,
         }
     }
 }
@@ -96,24 +107,11 @@ const LINKS: [(&str, &str, &str); 7] = [
     ),
 ];
 
+/// Seconds to read what comes, before an exercise begins.
+const READ: f64 = 4.0;
+
 /// A voice nobody has measured yet.
 const USUAL: (i32, i32) = (48, 67);
-
-/// On the note for a good part of its time, in any octave. The first moment is
-/// left out: there the microphone may hear the piano instead of you.
-fn hit(trace: &[Point], n: &Note) -> bool {
-    let from = trace.partition_point(|p| p.0 < n.start + 0.15);
-    // Who follows the tone is a little late.
-    let to = trace.partition_point(|p| p.0 < n.end + 0.1);
-    let target = n.midi as f32;
-    let on = |p: &Point| (take::fold(p.1, target) - target).abs() < 0.6;
-    let on_time: f64 = trace[from..to]
-        .windows(2)
-        .filter(|w| on(&w[0]) && on(&w[1]))
-        .map(|w| (w[1].0 - w[0].0).min(0.1))
-        .sum();
-    on_time > 0.4 * (n.end - n.start - 0.15)
-}
 
 /// The air in the lungs, as a hill that passes the line: up while breathing
 /// in, down while it goes out.
@@ -221,9 +219,32 @@ impl App {
         }
         let (low, high) = self.voice().unwrap_or(USUAL);
         let first = routine::first_note(low, high);
-        // Time to read what comes, and longer the first time.
-        let plan = exercise(i).plan(first, high, 4.0);
+        self.begin_plan(i, exercise(i).plan(first, high, READ), false);
+    }
+
+    /// The same for a drill of the course.
+    pub(super) fn start_drill(&mut self, i: usize, slow: bool, blind: bool) {
+        self.send(Command::Pause);
+        if self.checking.is_none() {
+            self.set_checking(true);
+        }
+        let (low, high) = self.voice().unwrap_or(USUAL);
+        let plan = course::drill(i).1.plan(low, high, READ);
+        let by = if slow { 1.5 } else { 1.0 };
+        self.begin_plan(ALL + i, plan.slower(by, READ), blind);
+    }
+
+    pub(super) fn warm_running(&self) -> bool {
+        self.warm.step.is_some()
+    }
+
+    pub(super) fn warm_blind(&self) -> bool {
+        self.warm.blind && self.warm_running()
+    }
+
+    fn begin_plan(&mut self, i: usize, plan: Plan, blind: bool) {
         self.warm = Warm {
+            blind,
             done: self.warm.done,
             step: Some(i),
             notes: plan.notes.clone(),
@@ -241,7 +262,7 @@ impl App {
         self.set_checking(false);
     }
 
-    fn tick_warm(&mut self) {
+    pub(super) fn tick_warm(&mut self) {
         if self.checking.is_none() && self.warm.step.is_none() {
             return;
         }
@@ -250,8 +271,10 @@ impl App {
         if self.is_playing() && self.warm.began.elapsed().as_secs_f64() > 0.5 {
             return self.stop_warm();
         }
+        let level = self.mic.as_ref().map(|m| m.level());
         let w = &mut self.warm;
         let now = w.began.elapsed().as_secs_f64();
+        w.levels.extend(level.map(|l| (now, l)));
         if let Some(p) = live {
             // The pitch is that of the last tenth of a second.
             w.trace.push((now - 0.05, p));
@@ -310,6 +333,17 @@ impl App {
             let Some(i) = self.warm.step else {
                 return self.stop_warm();
             };
+            if i >= ALL {
+                let heard = self.checking.is_some();
+                self.stop_warm();
+                if heard {
+                    let w = &self.warm;
+                    let goal = course::drill(i - ALL).1.goal;
+                    let mark = judge(goal, &w.plan, &w.trace, &w.levels);
+                    self.drill_over(i - ALL, mark);
+                }
+                return;
+            }
             self.warm.done[i] = true;
             if i + 1 != EXERCISES.len() && i + 1 < ALL {
                 self.start_step(i + 1);
@@ -400,22 +434,7 @@ impl App {
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
                     for (name, who, link) in LINKS {
-                        let size = Vec2::new(ui.available_width(), 40.0);
-                        let (r, resp) = ui.allocate_exact_size(size, egui::Sense::click());
-                        let kind = egui::WidgetType::Link;
-                        resp.widget_info(|| egui::WidgetInfo::labeled(kind, true, name));
-                        let near = resp.hovered() || resp.has_focus();
-                        widgets::row_back(ui, r, 0, false, near);
-                        let ink = if near { t.lit } else { t.text };
-                        let p = ui.painter().with_clip_rect(r);
-                        let left = egui::Align2::LEFT_CENTER;
-                        let at = r.left_top() + Vec2::new(8.0, 12.0);
-                        p.text(at, left, name, egui::FontId::proportional(14.0), ink);
-                        let at = r.left_top() + Vec2::new(8.0, 29.0);
-                        p.text(at, left, who, egui::FontId::proportional(11.5), t.weak);
-                        if resp.on_hover_text("Opens in the browser").clicked() {
-                            ui.ctx().open_url(egui::OpenUrl::new_tab(link));
-                        }
+                        course::link_row(ui, name, who, || link.into());
                     }
                 });
             },
@@ -429,7 +448,7 @@ impl App {
     }
 
     /// What to do now, large, with lamps for each breath.
-    fn tell(&mut self, ui: &mut egui::Ui, size: Vec2) {
+    pub(super) fn tell(&mut self, ui: &mut egui::Ui, size: Vec2) {
         let t = th();
         let (r, _) = ui.allocate_exact_size(size, egui::Sense::hover());
         crate::hud::glass(ui.painter(), r);
@@ -477,7 +496,7 @@ impl App {
             .find(|b| (b.0..b.1).contains(&now));
         let right = r.right() - 20.0;
         let listen = plan.listen.iter().find(|l| (l.0..l.1).contains(&now));
-        if self.warm.over > 0 && listen.is_none() {
+        if self.warm.over > 0 && listen.is_none() && !self.warm.blind {
             let big = egui::FontId::proportional(20.0);
             let small = egui::FontId::proportional(13.0);
             let n = format!("{} of {}", self.warm.hit, self.warm.over);
@@ -509,6 +528,62 @@ impl App {
             };
             p.circle_filled(c, 5.0, ink);
         }
+    }
+
+    /// The notes to sing and those that were, or the breath.
+    pub(super) fn voice_board(&self, ui: &mut egui::Ui, size: Vec2) {
+        let routine = self.warm.step.is_some();
+        let on = self.checking.is_some() || routine;
+        let scales = !self.warm.notes.is_empty() || routine;
+        let note = self.checking.as_ref().and_then(|c| c.midi);
+        let (low, high) = self.voice().unwrap_or(USUAL);
+        let voice = Some((low, high)).filter(|_| self.set.voice_low > 0.0);
+        let blind = self.warm_blind();
+        let trace: &[Point] = if blind { &[] } else { &self.warm.trace };
+        if !self.warm.plan.breaths.is_empty() {
+            let now = self.warm.began.elapsed().as_secs_f64();
+            return lungs(ui, size, &self.warm.plan.breaths, now);
+        }
+        let pos = if on {
+            self.warm.began.elapsed().as_secs_f64()
+        } else {
+            self.warm.trace.last().map_or(0.0, |p| p.0)
+        };
+        // The board's height comes from its notes: the range, and
+        // whatever is sung beyond it.
+        let edge = |midi| Note {
+            start: -9.0,
+            end: -9.0,
+            midi,
+        };
+        let (lo, hi) = match note {
+            Some(p) if !scales => (low.min(p as i32), high.max(p as i32 + 1)),
+            _ => (low, high),
+        };
+        let ends = [edge(lo), edge(hi)];
+        widgets::melody(
+            ui,
+            &widgets::Melody {
+                notes: &self.warm.notes,
+                lead: &ends,
+                moves: &[],
+                words: &self.warm.plan.words,
+                trace,
+                key: 0,
+                pos,
+                part: 0.0,
+                scene: None,
+                live: note.filter(|_| !blind),
+                pale_notes: false,
+                note_edge: self.set.note_edge,
+                names: true,
+                width: 9.0,
+                free: false,
+                any_octave: scales,
+                range: voice,
+            },
+            size,
+        );
     }
 
     pub(super) fn warm_screen(&mut self, ui: &mut egui::Ui) {
@@ -547,23 +622,19 @@ impl App {
             self.tell(ui, Vec2::new(ui.available_width(), 86.0));
             ui.add_space(6.0);
         }
-        let note = self.checking.as_ref().and_then(|c| c.midi);
-        let (low, high) = self.voice().unwrap_or(USUAL);
         let wander = self.warm.finder.wander.filter(|_| on && !scales);
         let mut out = None;
         let him = self.set.crovious;
-        let sings = &mut self.set.crow_sings;
-        let edges = self.set.note_edge;
-        let voice = Some((low, high)).filter(|_| self.set.voice_low > 0.0);
+        let mut sings = self.set.crow_sings;
         section(
             ui,
             "Warm-up",
             |ui| {
                 Self::pop_key(ui, &mut out, panes::Pane::Synth);
                 if him {
-                    let k = Key::new("Crovious sings").on(*sings);
+                    let k = Key::new("Crovious sings").on(sings);
                     if ui.add(k).clicked() {
-                        *sings ^= true;
+                        sings ^= true;
                     }
                 }
                 if let Some(w) = wander {
@@ -573,53 +644,10 @@ impl App {
                 }
             },
             |ui| {
-                let size = Vec2::new(ui.available_width(), height);
-                if !self.warm.plan.breaths.is_empty() {
-                    let now = self.warm.began.elapsed().as_secs_f64();
-                    return lungs(ui, size, &self.warm.plan.breaths, now);
-                }
-                let pos = if on {
-                    self.warm.began.elapsed().as_secs_f64()
-                } else {
-                    self.warm.trace.last().map_or(0.0, |p| p.0)
-                };
-                // The board's height comes from its notes: the range, and
-                // whatever is sung beyond it.
-                let edge = |midi| Note {
-                    start: -9.0,
-                    end: -9.0,
-                    midi,
-                };
-                let (lo, hi) = match note {
-                    Some(p) if !scales => (low.min(p as i32), high.max(p as i32 + 1)),
-                    _ => (low, high),
-                };
-                let ends = [edge(lo), edge(hi)];
-                widgets::melody(
-                    ui,
-                    &widgets::Melody {
-                        notes: &self.warm.notes,
-                        lead: &ends,
-                        moves: &[],
-                        words: &self.warm.plan.words,
-                        trace: &self.warm.trace,
-                        key: 0,
-                        pos,
-                        part: 0.0,
-                        scene: None,
-                        live: note,
-                        pale_notes: false,
-                        note_edge: edges,
-                        names: true,
-                        width: 9.0,
-                        free: false,
-                        any_octave: scales,
-                        range: voice,
-                    },
-                    size,
-                );
+                self.voice_board(ui, Vec2::new(ui.available_width(), height));
             },
         );
+        self.set.crow_sings = sings;
         if let Some(p) = out {
             self.pop_out(p);
         }

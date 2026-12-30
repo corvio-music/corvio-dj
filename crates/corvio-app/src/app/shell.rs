@@ -78,7 +78,9 @@ impl App {
     fn place(&self) -> Option<Home> {
         match self.page() {
             (Tab::Practice, Way::Along) | (Tab::Player, _) => Some(Home::Player),
-            (Tab::Practice | Tab::Words | Tab::Warm, _) => Some(Home::Learn),
+            (Tab::Practice | Tab::Words | Tab::Warm | Tab::Course | Tab::Videos, _) => {
+                Some(Home::Learn)
+            }
             (Tab::Library, _) => Some(Home::Library),
             (Tab::Dj, _) => Some(Home::Dj),
             _ => None,
@@ -183,8 +185,10 @@ impl App {
             Some(Home::Learn) => (
                 &[
                     (Home::Learn.first(), "Lines"),
+                    ((Tab::Course, Way::Learn), "Course"),
                     (warm, "Warm-up"),
                     (words, "Words"),
+                    ((Tab::Videos, Way::Learn), "Videos"),
                 ],
                 learn_colour(),
             ),
@@ -388,7 +392,7 @@ impl App {
             return;
         }
         self.leave_here();
-        if self.tab == Tab::Warm {
+        if matches!(self.tab, Tab::Warm | Tab::Course) {
             self.stop_warm();
         }
         self.tab = tab;
@@ -396,7 +400,7 @@ impl App {
         if self.practice.is_some() {
             self.stop_practice();
         }
-        if tab == Tab::Warm {
+        if matches!(tab, Tab::Warm | Tab::Course) {
             self.send(Command::Pause);
         }
         if tab == Tab::Dj {

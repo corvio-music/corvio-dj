@@ -42,6 +42,7 @@ use crate::widgets::{self, fmt_time};
 
 mod along;
 mod by_hand;
+mod course;
 mod deck;
 mod dj;
 mod dub;
@@ -138,6 +139,8 @@ struct Song {
 #[derive(PartialEq, Clone, Copy)]
 enum Tab {
     Warm,
+    Course,
+    Videos,
     Player,
     Practice,
     Words,
@@ -319,6 +322,7 @@ pub struct App {
     skins: Option<Vec<skin::Skin>>,
     together: together::Together,
     warm: warm::Warm,
+    course: course::Course,
     synth: synth::Synth,
     /// The part to sing in Karaoke, and whether it is hummed along.
     part: corvio_core::practice::harmony::Part,
@@ -693,6 +697,7 @@ impl App {
             skins: None,
             together: Default::default(),
             warm: Default::default(),
+            course: Default::default(),
             synth: Default::default(),
             part: Default::default(),
             hum: false,
@@ -2102,6 +2107,14 @@ impl App {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::new().fill(th().back()).inner_margin(6))
                     .show(ctx, |ui| self.warm_screen(ui));
+            }
+            Tab::Course | Tab::Videos => {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::new().fill(th().back()).inner_margin(6))
+                    .show(ctx, |ui| match self.tab {
+                        Tab::Course => self.course_screen(ui),
+                        _ => self.videos_screen(ui),
+                    });
             }
             Tab::Player => self.deck_screen(ctx),
             Tab::Round => self.round_screen(ctx),

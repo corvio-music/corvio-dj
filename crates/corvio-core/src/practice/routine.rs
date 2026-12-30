@@ -6,9 +6,9 @@ use super::coach::WordTick;
 use super::take::Note;
 
 /// A pause, in place of a note.
-const R: i32 = -99;
+pub(super) const R: i32 = -99;
 
-enum Shape {
+pub(super) enum Shape {
     /// Counts to breathe in and to let out again, without a pitch.
     Breath(&'static [(f64, f64)]),
     /// Semitones above the starting note, and beats.
@@ -40,9 +40,9 @@ pub struct Exercise {
     pub sound: &'static str,
     pub tell: &'static str,
     pub beat: f64,
-    shape: Shape,
+    pub(super) shape: Shape,
     /// It is sung once for each of these, so many semitones higher.
-    shifts: &'static [i32],
+    pub(super) shifts: &'static [i32],
 }
 
 pub const EXERCISES: [Exercise; 8] = [
@@ -249,7 +249,40 @@ pub fn first_note(low: i32, high: i32) -> i32 {
     (low + 3).min(high - 15).max(low)
 }
 
+impl Plan {
+    /// The same with everything `by` times as long, after the first `wait`.
+    pub fn slower(mut self, by: f64, wait: f64) -> Self {
+        let at = |t: &mut f64| *t = wait + (*t - wait) * by;
+        for n in &mut self.notes {
+            (at(&mut n.start), at(&mut n.end));
+        }
+        for w in &mut self.words {
+            (at(&mut w.start), at(&mut w.end));
+        }
+        self.strikes.iter_mut().for_each(|s| at(&mut s.0));
+        for (a, b, _) in &mut self.breaths {
+            (at(a), at(b));
+        }
+        for (a, b) in &mut self.listen {
+            (at(a), at(b));
+        }
+        at(&mut self.end);
+        self
+    }
+}
+
 impl Exercise {
+    /// How far its highest note is above its first.
+    pub fn top(&self) -> i32 {
+        let all: Vec<i32> = match &self.shape {
+            Shape::Breath(_) => return 0,
+            Shape::Echo(phrases, _) => phrases.concat(),
+            Shape::Notes(n) | Shape::Slide(n) => n.iter().map(|s| s.0).collect(),
+        };
+        let most = |all: &[i32]| all.iter().copied().max().unwrap_or(0);
+        most(&all) + most(self.shifts)
+    }
+
     /// Begins after `wait` seconds on `first`; what would go above `high` is
     /// left out.
     pub fn plan(&self, first: i32, high: i32, wait: f64) -> Plan {

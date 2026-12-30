@@ -317,7 +317,7 @@ impl App {
             if let Some(mut m) = self.open_mic() {
                 m.clear();
                 // The exercises are played at concert pitch.
-                let warm = self.tab == Tab::Warm;
+                let warm = matches!(self.tab, Tab::Warm | Tab::Course);
                 let tuning = if warm { 0.0 } else { self.map.tuning };
                 self.checking = Some(LivePitch::new(m.sample_rate(), tuning));
                 self.mic = Some(m);

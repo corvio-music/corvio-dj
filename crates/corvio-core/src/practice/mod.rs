@@ -1,4 +1,5 @@
 pub mod coach;
+pub mod course;
 pub mod harmony;
 pub mod keep;
 pub mod plan;

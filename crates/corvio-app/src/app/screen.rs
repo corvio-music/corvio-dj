@@ -258,7 +258,7 @@ impl App {
     }
 
     pub(super) fn go_way(&mut self, way: Way) {
-        if self.tab == Tab::Warm {
+        if matches!(self.tab, Tab::Warm | Tab::Course) {
             self.stop_warm();
         }
         if self.way != way {

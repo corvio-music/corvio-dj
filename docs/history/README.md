@@ -335,3 +335,12 @@ The pages of a place stand below the top bar, and the bar at the bottom says whe
 <a href="36-places-library.webp"><img src="36-places-library.webp" width="49%" alt="Four places: library"></a>
 <a href="36-places-player.webp"><img src="36-places-player.webp" width="49%" alt="Four places: player"></a>
 <a href="36-places-karaoke.webp"><img src="36-places-karaoke.webp" width="49%" alt="Four places: karaoke"></a>
+
+## A singing course, 30 December
+
+Six levels of drills, what is due today at the right, and lessons by others.
+
+<a href="37-course-course.webp"><img src="37-course-course.webp" width="49%" alt="A singing course: a lesson"></a>
+<a href="37-course-breath.webp"><img src="37-course-breath.webp" width="49%" alt="A singing course: a drill for the breath"></a>
+<a href="37-course-videos.webp"><img src="37-course-videos.webp" width="49%" alt="A singing course: videos"></a>
+<a href="37-course-dusk.webp"><img src="37-course-dusk.webp" width="49%" alt="A singing course: dusk"></a>

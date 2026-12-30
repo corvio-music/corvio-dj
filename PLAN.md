@@ -240,6 +240,13 @@ Asked for on 30 December 2026 after trying the third look. Comes before Phase 7.
 - [x] Winamp skins: open `.wsz` files, in a section of their own with their pictures
 - [ ] Every theme gone over; the weak ones redone or taken out
 
+### 6d.7 A real singing course ([docs/COURSE.md](docs/COURSE.md))
+- [x] Six levels of drills that are heard and judged; today's drills; progress is kept
+- [x] What was learned comes back days later, mixed, without seeing the pitch
+- [x] Videos by others, by topic and with each lesson
+- [ ] Its limits tried with real singers
+- [ ] Drills that fit the hardest places of the open song
+- [ ] A test at the end of each level; where to begin; rhythm, harmony and reading courses
 ## Phase 7: Learn your part, play together ([docs/BAND.md](docs/BAND.md), design 8, R9)
 
 Decided on 27 December 2026 after the first form and a look at other apps. Corvio helps each person in a group learn their own tricky part at home, for free, so that playing together works. It comes before 1.0. Alone is Corvio; together is **Corvio: Band**, a button in Corvio and a page on phones, not a second program.
