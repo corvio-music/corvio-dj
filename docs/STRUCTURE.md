@@ -53,7 +53,7 @@ The layout is the one all the popular programs share (rekordbox, Serato, Virtual
 | **Mixer** | Gain, high, middle, low, filter, volume, level lights, crossfader, headphones, main volume with a warning | Switch a band off; crossfader curve; automatic gain; limiter; split headphones | Booth |
 | **Effects** | One: choice, amount, on | Two units, deck A or B, length in beats; echo, reverb, flanger, phaser, delay, repeat | Chains |
 | **Samples** | | Eight, once or in a loop, volume | Own banks |
-| **Songs** | Library with BPM and key, search, Load A, Load B, drag | What fits in key and tempo, played already, listen in the headphones, up next | |
+| **Songs** | Library with BPM and key, search, Load A, Load B, pull onto a deck | What fits in key and tempo, played already, listen in the headphones, up next | |
 | **All** | Output and headphones | Record the mix, automatic DJ, shortcuts, MIDI controllers | Record decks with timecode, Ableton Link |
 
 **What confuses beginners elsewhere, and what is done here:** Cue has two meanings, so the headphone one shows headphones. The pitch slider changes speed, so it is called Tempo. Gain and volume look alike, so gain is a knob at the top and volume a fader. Effects and loops stay on unnoticed, so both light the whole deck edge. A deck gets replaced while it plays, so that needs a second click. No sound for an unknown reason: the display names the fader that is down.

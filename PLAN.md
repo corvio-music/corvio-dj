@@ -238,10 +238,19 @@ Asked for on 30 December 2026 after trying the third look. Comes before Phase 7.
 - [x] Tempo and key of the whole list in the background; correct a wrong beat by hand
 - [x] Samples, slip, reverse, brake, split headphones, matching keys
 - [x] The whole keyboard; MIDI controllers, a drawn one to try, teaching an unknown one
-- [ ] The sound device for Corvio alone: blocks of 3 ms in place of 10.7
-- [ ] Drums, bass and rest on and off, not only the voice
-- [ ] Four decks; slicer; lists from rekordbox and Serato; records with timecode; Ableton Link
-- [ ] Try a real controller
+- [x] Pull songs onto a deck or a sample pad, from the list or from a folder
+
+All that VirtualDJ, Serato and rekordbox have and Corvio does not, most used first (30 December 2026):
+- [ ] **Songs:** crates and an "up next" list; history of each set with a list to save; songs that fit (key and tempo) on their own; preview in the headphones; cues and beats from rekordbox and Serato
+- [ ] **Drums, bass and rest** on and off and with their own volume, not only the voice
+- [ ] **Four decks**
+- [ ] **Pads:** slicer, cues at another pitch, names and colours for cues, kept loops, sample banks, own pad pages
+- [ ] **Effects:** three in a row, on the voice or instruments alone, more kinds (gate, crusher, roll-out echo)
+- [ ] **Sound:** the device for Corvio alone (blocks of 3 ms in place of 10.7), a booth output, a microphone that lowers the music
+- [ ] **Automatic DJ:** changes at quiet places, own changes kept for two songs, order by pulling
+- [ ] **Hearing the next change ahead** in the headphones while the room hears this one
+- [ ] **Hardware:** a real controller tried, more makers, records with timecode, Ableton Link
+- [ ] **For a room with a screen:** videos, moving pictures to the beat, the song's name; sending the mix to a stream
 ### 6d.6 Themes and skins
 - [x] Winamp skins: open `.wsz` files, in a section of their own with their pictures
 - [x] Every theme gone over; the weak ones redone or taken out

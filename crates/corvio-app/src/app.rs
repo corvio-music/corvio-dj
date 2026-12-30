@@ -1774,7 +1774,9 @@ impl App {
             }
             return;
         }
-        if let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone())) {
+        // DJ takes its files itself: it matters where they fall.
+        let file = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()));
+        if let Some(p) = file.filter(|_| self.tab != Tab::Dj) {
             if self.on_movie() {
                 return self.open_scene(p);
             }

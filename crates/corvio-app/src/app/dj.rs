@@ -1152,8 +1152,10 @@ impl App {
             _ => 54.0,
         };
         let mut top = all.top();
+        let mut waves = [Rect::NOTHING; DECKS];
         for i in 0..DECKS {
             let r = Rect::from_min_size(pos2(all.left(), top), vec2(all.width(), wave));
+            waves[i] = r;
             self.running_wave(ui, r, i);
             top += wave + 2.0;
         }
@@ -1173,6 +1175,14 @@ impl App {
             self.mixer_panel(ui, row(all.left() + deck + GAP, mix));
             self.deck_panel(ui, row(all.right() - deck, deck), 1);
         }
+        for (i, wave) in waves.into_iter().enumerate() {
+            let half = (all.width() - GAP) * 0.5;
+            let panel = row(all.left() + i as f32 * (half + GAP), half);
+            let side = self.caught(ui, panel, colour(i));
+            if let Some(path) = side.or_else(|| self.caught(ui, wave, colour(i))) {
+                self.dj_load(i, path);
+            }
+        }
         top += tall + GAP;
         // In a low window the songs are needed more than the effects.
         if self.dj.full && !self.dj.control && all.bottom() - top > 130.0 {
@@ -1186,6 +1196,43 @@ impl App {
         } else if rest.height() > 60.0 {
             self.dj_songs(ui, rest);
         }
+    }
+
+    /// A song let go here: a row of the list, or a file from another program.
+    /// Shows where it would fall.
+    fn caught(&self, ui: &egui::Ui, r: Rect, ink: Color32) -> Option<PathBuf> {
+        let ctx = ui.ctx();
+        let (hung, fell) = ctx.input(|i| {
+            (
+                !i.raw.hovered_files.is_empty(),
+                !i.raw.dropped_files.is_empty(),
+            )
+        });
+        let mut at = ctx.input(|i| i.pointer.interact_pos());
+        if hung || fell {
+            #[cfg(windows)]
+            {
+                let dots = ctx.pixels_per_point();
+                at = crate::shape::mouse(self.window).map_or(at, |m| Some(m / dots));
+            }
+            ctx.request_repaint_after(Duration::from_millis(30));
+        }
+        let row = egui::DragAndDrop::has_payload_of_type::<PathBuf>(ctx);
+        if !at.is_some_and(|at| r.contains(at)) || !(hung || fell || row) {
+            return None;
+        }
+        let edge = Stroke::new(2.0, ink);
+        let top = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("fall"));
+        let inside = egui::StrokeKind::Inside;
+        ctx.layer_painter(top)
+            .rect_stroke(r, th().corner.min(6), edge, inside);
+        if fell {
+            // Taken, so that nothing else gets it too.
+            return ctx.input_mut(|i| std::mem::take(&mut i.raw.dropped_files).pop()?.path);
+        }
+        let let_go = ctx.input(|i| i.pointer.any_released());
+        let song = let_go.then(|| egui::DragAndDrop::take_payload::<PathBuf>(ctx));
+        song.flatten().map(|p| p.to_path_buf())
     }
 
     /// The wave running past a line in the middle. Both decks at the speed they
@@ -1799,6 +1846,12 @@ impl App {
                 }
             };
             let p = deck::pad(ui, r, k, &name, ink, lit).on_hover_text(tip);
+            if mode == Pads::Samples {
+                if let Some(path) = self.caught(ui, p.rect, ink) {
+                    self.sample_load(k, path, false);
+                    self.samples_keep();
+                }
+            }
             if p.is_pointer_button_down_on() && new {
                 self.dj_pad(i, k);
             }
@@ -2185,7 +2238,7 @@ impl App {
                 let n = self.found[k];
                 let path = self.index.tracks[n].path.clone();
                 let known = self.known(&path);
-                let (row, resp) = ui.allocate_exact_size(vec2(wide, TALL), Sense::click());
+                let (row, resp) = ui.allocate_exact_size(vec2(wide, TALL), Sense::click_and_drag());
                 let on = (0..DECKS).find(|i| {
                     let d = self.dj.decks[*i].disc.as_ref();
                     d.is_some_and(|d| d.path.as_os_str() == path.as_str())
@@ -2199,6 +2252,12 @@ impl App {
                     self.dj.pick = k;
                 }
                 let song = &self.index.tracks[n];
+                resp.dnd_set_drag_payload(PathBuf::from(&path));
+                if let (true, Some(at)) = (resp.dragged(), resp.interact_pointer_pos()) {
+                    let top = egui::LayerId::new(egui::Order::Tooltip, egui::Id::new("held"));
+                    let p = ui.ctx().layer_painter(top);
+                    wall::one_line(&p, at + vec2(14.0, 6.0), 260.0, &song.title, 13.0, t.lit);
+                }
                 let kind = egui::WidgetType::SelectableLabel;
                 let is = on.is_some();
                 resp.widget_info(|| egui::WidgetInfo::selected(kind, true, is, &song.title));
@@ -2457,6 +2516,14 @@ mod tests {
         );
         look.run("click:Reset");
         assert!((grid(&look).beat - found.beat).abs() < 1e-6);
+        // A row pulled onto the other deck, and a file let go over a pad.
+        look.app.state().app().dj.decks[0].disc = None;
+        look.run(&format!("music:{}", demo.parent().unwrap().display()));
+        let at = |look: &Look, name: &str| look.names(|n| n == name)[0].1;
+        let (row, to) = (at(&look, "Line by Line"), at(&look, "Wave B"));
+        look.drag(row, to);
+        assert!(look.app.state().app().dj.decks[1].rx.is_some());
+        load(&mut look);
         // An empty pad takes the loop; the sound is a file and loads again.
         look.run("click:Loop 4;click:Samples;click:3;wait:0.5");
         {

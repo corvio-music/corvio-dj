@@ -54,7 +54,7 @@ fn rim(outline: &[Pos2], (w, h): (usize, usize), dots: f32, metal: Color32) -> V
 }
 
 #[cfg(windows)]
-pub use real::{cut, whole};
+pub use real::{cut, mouse, whole};
 
 #[cfg(windows)]
 mod real {
@@ -84,6 +84,7 @@ mod real {
     #[link(name = "user32")]
     extern "system" {
         fn GetClientRect(h: Handle, r: *mut Box4) -> i32;
+        fn GetCursorPos(p: *mut Point) -> i32;
         fn GetWindowRect(h: Handle, r: *mut Box4) -> i32;
         fn ClientToScreen(h: Handle, p: *mut Point) -> i32;
         fn SetWindowRgn(h: Handle, region: Handle, draw: i32) -> i32;
@@ -244,6 +245,16 @@ mod real {
             DeleteDC(dc);
         }
         true
+    }
+
+    /// Where the mouse is in a window, in pixels. While a file is dragged from
+    /// another program, the window itself is not told.
+    pub fn mouse(window: isize) -> Option<Pos2> {
+        let mut m = Point::default();
+        // The pointer is to something that lives until the end of this.
+        let ok = window != 0 && unsafe { GetCursorPos(&mut m) } != 0;
+        let (at, _) = place(window as Handle);
+        ok.then(|| pos2((m.0 - at.0) as f32, (m.1 - at.1) as f32))
     }
 
     /// A rectangle again.
