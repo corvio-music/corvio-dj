@@ -596,7 +596,7 @@ impl App {
                 .response
                 .on_hover_text("Goes to the recycle bin");
             }
-            let what = "Own settings, pins and recordings, on this computer. No password";
+            let what = "No password";
             ui.label(RichText::new(what).small().weak());
         });
         if let Some((dir, name)) = gone {

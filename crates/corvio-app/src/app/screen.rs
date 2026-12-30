@@ -1054,7 +1054,8 @@ impl App {
 
     // ---- bottom bar and line list --------------------------------------------------
 
-    /// Below Learn: the waveform, and one large key in the middle to begin.
+    /// Below Learn: the waveform, and the key in the middle to begin, as in
+    /// Karaoke and Dub.
     fn player_bar(&mut self, ui: &mut egui::Ui) {
         const TALL: f32 = 72.0;
         let t = th();
@@ -1066,11 +1067,10 @@ impl App {
         let part = |r: egui::Rect, l| egui::UiBuilder::new().max_rect(r).layout(l);
         let going = self.practice.is_some();
 
-        let mid = egui::Rect::from_center_size(rect.center(), Vec2::new(170.0, 42.0));
+        let mid = egui::Rect::from_center_size(rect.center(), Vec2::splat(60.0));
         let mut m = ui.new_child(egui::UiBuilder::new().max_rect(mid));
         if going {
-            let k = Key::new("Stop").fill(t.miss).text(18.0);
-            if m.add(k.min_size(mid.size())).clicked() {
+            if crate::hud::round_key(&mut m, Icon::Stop, "Stop", 60.0, t.miss).clicked() {
                 self.stop_practice();
                 self.status = "Practice stopped".into();
             }
@@ -1081,8 +1081,13 @@ impl App {
             } else {
                 "Start song".into()
             };
-            let k = Key::new(name).glow(shell::learn_colour()).text(16.0);
-            if m.add(k.min_size(mid.size())).clicked() {
+            let at = mid.right_center() + Vec2::new(12.0, 0.0);
+            let font = egui::FontId::proportional(16.0);
+            let side = egui::Align2::LEFT_CENTER;
+            m.painter()
+                .with_clip_rect(rect)
+                .text(at, side, &name, font, t.lit);
+            if crate::hud::round_key(&mut m, Icon::Mic, &name, 60.0, t.you).clicked() {
                 self.drill_line(i);
             }
         }
@@ -1090,12 +1095,14 @@ impl App {
         let left = rect.with_max_x(mid.left() - 10.0);
         let mut l = ui.new_child(part(left, egui::Layout::left_to_right(Align::Center)));
         let play = if self.is_playing() {
-            Key::icon(Icon::Pause, "Pause")
+            (Icon::Pause, "Pause")
         } else {
-            Key::icon(Icon::Play, "Play")
+            (Icon::Play, "Play")
         };
-        let play = play.min_size(Vec2::new(62.0, 42.0));
-        if l.add_enabled(!going, play).clicked() {
+        let play = l.add_enabled_ui(!going, |ui| {
+            crate::hud::round_key(ui, play.0, play.1, 44.0, t.song)
+        });
+        if play.inner.clicked() {
             self.toggle_play();
         }
         l.add_space(4.0);

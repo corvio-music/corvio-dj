@@ -90,7 +90,10 @@ impl App {
     pub(super) fn about_key(&mut self, ui: &mut egui::Ui) {
         let Some(song) = &self.song else { return };
         let what = format!("{} {}", song.artist, song.title);
-        ui.menu_button("About", |ui| {
+        // As wide apart and as quiet as the keys beside it.
+        ui.add_space(8.0);
+        let name = egui::RichText::new("About").color(crate::theme::th().weak);
+        ui.menu_button(name, |ui| {
             for (name, page, more) in ABOUT {
                 let r = ui.button(name).on_hover_text("Opens in the browser");
                 if r.clicked() {
@@ -100,6 +103,7 @@ impl App {
                 }
             }
         });
+        ui.add_space(8.0);
     }
 
     /// The line at the needle, or the next one.

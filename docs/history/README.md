@@ -289,3 +289,9 @@ The last song on a ledge of dark metal, its colours on the wall, Crovious beside
 
 <a href="30-ledge-front.webp"><img src="30-ledge-front.webp" width="49%" alt="One scene at the top: front"></a>
 <a href="30-ledge-dusk.webp"><img src="30-ledge-dusk.webp" width="49%" alt="One scene at the top: dusk"></a>
+
+## Learn starts with a round key, 30 December
+
+The same key as in Karaoke, in place of a wide box and a square play key.
+
+<a href="31-keys-learn.webp"><img src="31-keys-learn.webp" width="49%" alt="Learn starts with a round key: learn"></a>

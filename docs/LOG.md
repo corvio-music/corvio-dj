@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Learn begins with the same key as Karaoke and Dub
+- **Why:** a wide box and a square play key were left over from before; the owner does not want blocks.
+- **What:** round keys: teal to begin (it listens to you), red to stop, orange to play.
+- **Also:** About in the Player is as quiet and as wide apart as the keys beside it, and the profile card says only "No password".
+- **Checked:** pictures.
+
 ### The front page as one scene
 - **Why:** the owner: the front screen still does not look good. It had a wooden plank, boxes in boxes, a framed speech bubble and a glass box at the bottom, each in a style of its own.
 - **What:** the last song stands large on a ledge of dark metal, with its title and the words Learn and Karaoke beside it. The colours of its cover fall on the wall. Crovious sits on the same ledge, the other songs small behind him. His words have no frame. The strip at the bottom is flat: play, small cover, title over artist, waveform, volume. The places in the top bar are words, lit from below.
