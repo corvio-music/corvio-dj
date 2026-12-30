@@ -41,6 +41,14 @@ pub enum Do {
     /// Repeat this much from now on, and afterwards be where the song would
     /// have been without it. None: end it.
     Roll(Option<f64>),
+    /// Remember where the song would be without what comes now (slip).
+    Leave,
+    /// And go there.
+    Back,
+    /// Backwards for as long as it is on, as a record turned by hand.
+    Reverse(bool),
+    /// Stop as a record does whose motor is switched off, in so many seconds.
+    Brake(f64),
     /// 1 is the speed of the recording.
     Tempo(f64),
     /// Faster or slower for as long as a key is held: 0.03 is 3% faster.
@@ -79,6 +87,9 @@ pub enum Order {
     /// In the headphones: 0 only what is listened to, 1 only the main sound.
     PhonesMix(f32),
     PhonesVolume(f32),
+    /// The headphones on the left, the main sound on the right, both in mono:
+    /// for one output and a cable that splits it.
+    Split(bool),
     /// Where the headphones' sound goes, left and right in turn.
     Phones(Option<rtrb::Producer<f32>>),
     /// The same for a recording of the main sound.
@@ -196,6 +207,19 @@ impl Bands {
     }
 }
 
+/// The song read at any speed, also backwards, with the pitch that goes with it.
+struct Spin {
+    /// In frames of the song.
+    at: f64,
+    /// 1 is as fast as recorded.
+    speed: f64,
+    /// How much slower it gets in a second.
+    slower: f64,
+    /// Let go: it fades out.
+    over: bool,
+    gain: f32,
+}
+
 struct Deck {
     song: Option<(SharedTrack, Box<Wsola>)>,
     grid: Option<Grid>,
@@ -212,8 +236,9 @@ struct Deck {
     lock: bool,
     key: f64,
     repeat: Option<(f64, f64)>,
-    /// During a roll: where the song would be, in frames.
+    /// During a roll or a slip: where the song would be, in seconds.
     slip: Option<f64>,
+    spin: Option<Spin>,
     hand: Hand,
     cancel: Cancel,
     vocals: bool,
@@ -252,6 +277,7 @@ impl Deck {
             key: 0.0,
             repeat: None,
             slip: None,
+            spin: None,
             hand: Hand::default(),
             cancel: Cancel::new(rate),
             vocals: true,
@@ -278,6 +304,9 @@ impl Deck {
 
     /// Seconds into the song.
     fn at(&self) -> f64 {
+        if let Some(s) = self.spin.as_ref().filter(|s| !s.over) {
+            return s.at / self.rate();
+        }
         let song = self.song.as_ref();
         song.map_or(0.0, |s| s.1.next_sample()) / self.rate()
     }
@@ -343,6 +372,49 @@ impl Deck {
         f
     }
 
+    fn spin(&mut self, speed: f64, slower: f64) {
+        let at = self.at() * self.rate();
+        self.spin = Some(Spin {
+            at,
+            speed,
+            slower,
+            over: false,
+            gain: 0.0,
+        });
+    }
+
+    /// Reverse and brake: over `x`, with a short blend at both ends.
+    fn turn(&mut self, x: [f32; 2], device: f64) -> [f32; 2] {
+        let Some(s) = &mut self.spin else { return x };
+        let Some((track, _)) = &self.song else {
+            return x;
+        };
+        let clean = track.clean.get().filter(|_| !self.vocals);
+        let sound = clean.unwrap_or(&track.original);
+        let (i, f) = (s.at.floor() as isize, s.at.fract() as f32);
+        let y = [0, 1].map(|c| {
+            let c = c.min(sound.num_channels() - 1);
+            let a = sound.get(c, i);
+            (a + (sound.get(c, i + 1) - a) * f) * self.ramp
+        });
+        let step = (250.0 / device) as f32;
+        s.gain = (s.gain + if s.over { -step } else { step }).clamp(0.0, 1.0);
+        let g = s.gain;
+        s.at = (s.at + s.speed * sound.sample_rate as f64 / device).clamp(0.0, sound.len() as f64);
+        if s.slower > 0.0 && !s.over {
+            s.speed -= s.slower / device;
+            if s.speed <= 0.0 {
+                let at = s.at / sound.sample_rate as f64;
+                (self.spin, self.running, self.ramp) = (None, false, 0.0);
+                self.seek(at);
+                return [0.0; 2];
+            }
+        } else if s.over && g == 0.0 {
+            self.spin = None;
+        }
+        [0, 1].map(|c| x[c] + (y[c] - x[c]) * g)
+    }
+
     /// The next sample of the device, before the fader.
     fn next(&mut self, device: f64, slow: f32) -> [f32; 2] {
         // 4 ms: a start on the beat should still sound like one.
@@ -357,6 +429,7 @@ impl Deck {
             self.a = self.b;
             self.b = self.frame(slow);
         }
+        x = self.turn(x, device);
         if let Some((track, _)) = &self.song {
             if self.hand.moves() {
                 let rate = track.original.sample_rate as f64 / device;
@@ -389,6 +462,7 @@ struct Mixer {
     sample_volume: f32,
     phones_mix: f32,
     phones_volume: f32,
+    split: bool,
     phones: Option<rtrb::Producer<f32>>,
     record: Option<rtrb::Producer<f32>>,
     limit: f32,
@@ -436,6 +510,7 @@ impl Mixer {
             sample_volume: 0.8,
             phones_mix: 0.0,
             phones_volume: 0.8,
+            split: false,
             phones: None,
             record: None,
             limit: 1.0,
@@ -483,6 +558,7 @@ impl Mixer {
                 Order::SampleVolume(x) => self.sample_volume = x.clamp(0.0, 1.5),
                 Order::PhonesMix(x) => self.phones_mix = x.clamp(0.0, 1.0),
                 Order::PhonesVolume(x) => self.phones_volume = x.clamp(0.0, 1.5),
+                Order::Split(on) => self.split = on,
                 Order::Phones(p) => {
                     let old = std::mem::replace(&mut self.phones, p);
                     self.throw(old.map(Garbage::Pipe));
@@ -505,16 +581,23 @@ impl Mixer {
                 let old = d.song.replace((track, w));
                 (d.grid, d.running, d.ramp) = (grid, false, 0.0);
                 (d.phase, d.a, d.b) = (0.0, [0.0; 2], [0.0; 2]);
-                (d.repeat, d.slip, d.from) = (None, None, 0.0);
+                (d.repeat, d.slip, d.spin, d.from) = (None, None, None, 0.0);
                 d.pull = 0.0;
                 self.throw(old.map(|o| Garbage::Song(o.0, o.1)));
             }
             Do::Play => {
                 d.align = d.sync && !d.running;
+                // Play during a brake: on from here.
+                if d.spin.as_ref().is_some_and(|s| s.slower > 0.0) {
+                    let at = d.at();
+                    d.spin = None;
+                    d.seek(at);
+                }
                 d.running = d.song.is_some();
             }
             Do::Pause => d.running = false,
             Do::Seek(at) => {
+                d.spin = None;
                 d.seek(at);
                 d.align = d.sync && d.running;
             }
@@ -532,6 +615,23 @@ impl Mixer {
                 if let Some(at) = d.slip.take() {
                     d.repeat = None;
                     d.seek(at);
+                }
+            }
+            Do::Leave => d.slip = d.slip.or(Some(d.at())),
+            Do::Back => {
+                if let Some(at) = d.slip.take() {
+                    d.spin = None;
+                    d.seek(at);
+                }
+            }
+            Do::Reverse(true) if d.running => d.spin(-d.pace(), 0.0),
+            Do::Brake(secs) if d.running => d.spin(d.pace(), d.pace() / secs.max(0.05)),
+            Do::Reverse(true) | Do::Brake(_) => {}
+            Do::Reverse(false) => {
+                if let Some(s) = d.spin.as_ref().filter(|s| s.speed < 0.0 && !s.over) {
+                    let at = s.at / d.rate();
+                    d.seek(at);
+                    d.spin.as_mut().unwrap().over = true;
                 }
             }
             Do::Tempo(x) => d.tempo = x.clamp(0.25, 3.0),
@@ -564,7 +664,7 @@ impl Mixer {
         for i in 0..DECKS {
             let lead = &self.decks[1 - i];
             let d = &self.decks[i];
-            if !d.sync {
+            if !d.sync || d.spin.is_some() {
                 continue;
             }
             let (Some(own), Some(grid)) = (d.grid, lead.grid) else {
@@ -689,6 +789,11 @@ impl Mixer {
                     });
                 }
             }
+            let main = if self.split {
+                [(ear[0] + ear[1]) * 0.5, (main[0] + main[1]) * 0.5]
+            } else {
+                main
+            };
             for (c, o) in frame.iter_mut().enumerate() {
                 // A sound card with four outputs has the headphones on 3 and 4.
                 *o = T::from_sample(match c {
@@ -703,6 +808,9 @@ impl Mixer {
                 *at += secs * (d.tempo + d.bend + d.pull);
             }
             let last = d.at();
+            if d.spin.is_some() {
+                (d.from, d.jumped) = (last, true);
+            }
             let first = if std::mem::take(&mut d.jumped) || last < first[i] {
                 d.from.min(last)
             } else {
@@ -1076,6 +1184,55 @@ mod tests {
         r.tell(0, Do::Roll(None));
         r.hear(0.02);
         assert!((r.0.decks[0].at() - at - 1.02).abs() < 0.06);
+    }
+
+    #[test]
+    fn backwards_braking_and_slip() {
+        let mut r = Rig::new();
+        r.load(0, tone(440.0), None);
+        r.tell(0, Do::Seek(5.0));
+        r.tell(0, Do::Play);
+        r.hear(1.0);
+        r.tell(0, Do::Leave);
+        r.tell(0, Do::Reverse(true));
+        let x = r.hear(0.5);
+        let at = r.0.decks[0].at();
+        assert!((at - 5.5).abs() < 0.03, "{at}");
+        assert!(loudness(&x[4800..]) > 0.2, "it is heard");
+        // No click where it turns: a sine of this pitch moves little in a step.
+        let jump = x.windows(2).fold(0f32, |m, w| m.max((w[1] - w[0]).abs()));
+        assert!(jump < 0.05, "{jump}");
+        r.tell(0, Do::Reverse(false));
+        r.tell(0, Do::Back);
+        r.hear(0.1);
+        let at = r.0.decks[0].at();
+        assert!(
+            (at - 6.6).abs() < 0.05,
+            "slip goes on where it would be: {at}"
+        );
+        r.tell(0, Do::Brake(0.5));
+        r.hear(0.6);
+        let d = &r.0.decks[0];
+        assert!(!d.running && d.spin.is_none());
+        assert!((d.at() - 6.85).abs() < 0.06, "{}", d.at());
+        assert_eq!(loudness(&r.hear(0.1)), 0.0);
+        r.tell(0, Do::Play);
+        assert!(loudness(&r.hear(0.3)) > 0.2, "and starts again");
+    }
+
+    #[test]
+    fn split_puts_the_headphones_left_and_the_room_right() {
+        let mut r = Rig::new();
+        r.load(0, tone(440.0), None);
+        r.tell(0, Do::Fader(0.0));
+        r.tell(0, Do::Listen(true));
+        r.tell(0, Do::Play);
+        r.1.push(Order::Split(true)).ok();
+        r.hear(0.3);
+        let mut out = vec![0f32; 9600];
+        r.0.render(&mut out, 2, 0.0);
+        let side = |c: usize| loudness(&out.iter().skip(c).step_by(2).copied().collect::<Vec<_>>());
+        assert!(side(0) > 0.1 && side(1) < 1e-3, "{} {}", side(0), side(1));
     }
 
     #[test]
