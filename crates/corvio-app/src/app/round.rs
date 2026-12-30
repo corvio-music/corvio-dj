@@ -228,7 +228,7 @@ impl App {
         self.send(Command::SetVocal(self.vocal));
         let Some(song) = &self.song else { return };
         let (track, quiet) = (song.track.clone(), song.karaoke_ok);
-        let notes = self.map.notes.clone();
+        let (notes, tuning) = (self.map.notes.clone(), self.map.tuning);
         let lines = self.round.lines.iter();
         let spans: Vec<_> = lines
             .map(|l| self.sung(l.at).unwrap_or((-1.0, -1.0)))
@@ -236,7 +236,7 @@ impl App {
         let (tx, rx) = channel();
         let (t, ctx) = (take.clone(), self.ctx.clone());
         std::thread::spawn(move || {
-            let scores = t.score(&t.pitch(), &notes, &spans);
+            let scores = t.score(&t.pitch(tuning), &notes, &spans);
             let tune = |(i, s): (usize, &(f64, f64))| {
                 let score = scores.iter().find(|l| l.line == i).map(|l| l.score);
                 // Not sung to its end is nothing; no melody is no question.

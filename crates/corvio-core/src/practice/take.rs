@@ -27,17 +27,18 @@ const HOP: f64 = 0.01;
 const TIMING_SLACK: f64 = 0.12;
 
 /// The melody of the whole song, as notes. Slow (about a second per song);
-/// run it in the background. `envelope` is `align::vocal_envelope`.
-pub fn melody(guide: &[f32], sr: u32, envelope: &[f32]) -> Vec<Note> {
-    let mut out = steady(guide, sr);
+/// run it in the background. `envelope` is `align::vocal_envelope`. Also how
+/// far the song is tuned from concert pitch, in semitones: up to half of one.
+pub fn melody(guide: &[f32], sr: u32, envelope: &[f32]) -> (Vec<Note>, f32) {
+    // The music around the voice makes every pitch less certain.
+    let (mut out, off) = steady(guide, sr, 0.3);
     keep_the_singer(&mut out, envelope);
-    out
+    (out, off)
 }
 
 /// The notes of someone humming alone, the first of them at 0.
-/// shortcut: the same note twice needs a gap of a tenth of a second between.
 pub fn hummed(rec: &[f32], sr: u32) -> Vec<Note> {
-    let mut out = steady(rec, sr);
+    let mut out = steady(rec, sr, 0.15).0;
     let from = out.first().map_or(0.0, |n| n.start);
     for n in &mut out {
         (n.start, n.end) = (n.start - from, n.end - from);
@@ -45,46 +46,134 @@ pub fn hummed(rec: &[f32], sr: u32) -> Vec<Note> {
     out
 }
 
-fn steady(guide: &[f32], sr: u32) -> Vec<Note> {
+/// The likeliest row of notes, looking at the whole recording at once: staying
+/// on a note is free, changing it costs, so that vibrato, slides and stray
+/// frames do not make notes. The numbers are tuned on `note_check`.
+fn steady(guide: &[f32], sr: u32, threshold: f32) -> (Vec<Note>, f32) {
+    const LOW: usize = 38; // D2
+    const STATES: usize = 49; // 0 is silence, then semitones from LOW up
+    const REST: f32 = 4.0;
+    const CHANGE: f32 = 10.0;
     let cfg = YinConfig {
-        fmin: 85.0,
+        fmin: 75.0,
         fmax: 1000.0,
-        threshold: 0.3,
-        silence_db: -38.0,
+        threshold,
+        silence_db: -60.0,
         ..YinConfig::default()
     };
     let track = yin(guide, sr, cfg);
     let hop = track.hop_secs as f64;
-    let semis = track.semitones();
-    // The most common semitone nearby: rides over vibrato and stray frames.
-    let level = |i: usize| -> Option<i32> {
-        let near = &semis[i.saturating_sub(5)..(i + 6).min(semis.len())];
-        let mut v: Vec<f32> = near.iter().flatten().copied().collect();
-        if v.len() < 6 {
-            return None;
-        }
-        v.sort_by(f32::total_cmp);
-        Some(v[v.len() / 2].round() as i32)
+    let size = (sr as usize / 100).max(1);
+    let level: Vec<f32> = guide.chunks(size).map(crate::dsp::vad::rms_db).collect();
+    let mut order = level.clone();
+    order.sort_by(f32::total_cmp);
+    let Some(&loud) = order.get(order.len() * 95 / 100) else {
+        return (Vec::new(), 0.0);
     };
-    let mut out: Vec<Note> = Vec::new();
-    let mut run: Option<(usize, i32)> = None;
-    for i in 0..=semis.len() {
-        let now = if i < semis.len() { level(i) } else { None };
-        if let Some((from, midi)) = run {
-            if now == Some(midi) {
-                continue;
+    // Smoothed over three frames, at the frames of the pitch.
+    let level: Vec<f32> = (0..track.f0.len())
+        .map(|i| {
+            let i = ((i as f64 * hop * 100.0) as usize).min(level.len() - 1);
+            let near = &level[i.saturating_sub(1)..(i + 2).min(level.len())];
+            near.iter().sum::<f32>() / near.len() as f32
+        })
+        .collect();
+    let mut semis = track.semitones();
+    for (s, l) in semis.iter_mut().zip(&level) {
+        *s = s.filter(|_| *l >= loud - 25.0);
+    }
+    // How far everything is from concert pitch, from the steady places. Each
+    // is as long as one turn of a vibrato, which then cancels out.
+    let (mut x, mut y) = (0.0, 0.0);
+    for near in semis.windows(20) {
+        let mean = |f: &[Option<f32>]| {
+            let sum = f.iter().try_fold(0.0, |a, p| Some(a + (*p)?));
+            sum.map(|s| s / f.len() as f32)
+        };
+        if let (Some(a), Some(b)) = (mean(&near[..18]), mean(&near[2..])) {
+            if (a - b).abs() < 0.1 {
+                let turn = a.fract() * std::f32::consts::TAU;
+                (x, y) = (x + turn.cos(), y + turn.sin());
             }
-            if (i - from) as f64 * hop >= 0.09 {
+        }
+    }
+    let off = y.atan2(x) / std::f32::consts::TAU;
+
+    let mut cost = [0.0f32; STATES];
+    let mut from: Vec<[u8; STATES]> = Vec::with_capacity(semis.len());
+    for s in &semis {
+        let mut best = 1;
+        for k in 2..STATES {
+            if cost[k] < cost[best] {
+                best = k;
+            }
+        }
+        let mut next = cost;
+        let mut came: [u8; STATES] = std::array::from_fn(|k| k as u8);
+        let mut offer = |k: usize, c: f32, by: usize| {
+            if c < next[k] {
+                (next[k], came[k]) = (c, by as u8);
+            }
+        };
+        offer(0, cost[best] + REST, best);
+        for k in 1..STATES {
+            offer(k, cost[0] + REST, 0);
+            offer(k, cost[best] + CHANGE, best);
+        }
+        for (k, c) in next.iter_mut().enumerate() {
+            *c += match (s, k) {
+                (Some(_), 0) => 3.0,
+                (None, 0) => 0.0,
+                (None, _) => 1.0,
+                (Some(p), _) => (p - off - (LOW + k - 1) as f32).powi(2).min(2.0),
+            };
+        }
+        // Only the differences matter; so the numbers stay small.
+        let least = next.iter().copied().fold(f32::MAX, f32::min);
+        cost = next.map(|c| c - least);
+        from.push(came);
+    }
+    let mut now = (0..STATES).fold(0, |a, k| if cost[k] < cost[a] { k } else { a });
+    let mut path = vec![0; from.len()];
+    for i in (0..from.len()).rev() {
+        path[i] = now;
+        now = from[i][now] as usize;
+    }
+
+    let mut out: Vec<Note> = Vec::new();
+    let mut at = 0;
+    for run in path.chunk_by(|a, b| a == b) {
+        let (first, end) = (at, at + run.len());
+        at = end;
+        if run[0] == 0 {
+            continue;
+        }
+        // The same note sung again: the voice gets quieter in between.
+        let mut starts = vec![first];
+        let mut k = first + 8;
+        while k + 6 < end {
+            let most = |r: std::ops::Range<usize>| level[r].iter().copied().fold(-99.0, f32::max);
+            let near = &level[(k - 6).max(first)..k + 7];
+            let before = most(k.saturating_sub(15).max(first)..k);
+            let after = most(k..(k + 15).min(end));
+            if near.iter().all(|l| *l >= level[k]) && level[k] < before.min(after) - 5.0 {
+                starts.push(k);
+                k += 8;
+            }
+            k += 1;
+        }
+        starts.push(end);
+        for n in starts.windows(2) {
+            if (n[1] - n[0]) as f64 * hop >= 0.07 {
                 out.push(Note {
-                    start: from as f64 * hop,
-                    end: i as f64 * hop,
-                    midi,
+                    start: n[0] as f64 * hop,
+                    end: n[1] as f64 * hop,
+                    midi: (LOW + run[0] - 1) as i32,
                 });
             }
         }
-        run = now.map(|n| (i, n));
     }
-    out
+    (out, off)
 }
 
 /// The bass and guitar leave notes too. Keep those that sound while a voice is
@@ -138,15 +227,19 @@ pub struct LivePitch {
     tail: Vec<f32>,
     fresh: usize,
     pub midi: Option<f32>,
+    pub tuning: f32,
 }
 
 impl LivePitch {
-    pub fn new(sr: u32) -> Self {
+    /// `tuning` is how far the song is from concert pitch: the voice is
+    /// measured by the song.
+    pub fn new(sr: u32, tuning: f32) -> Self {
         Self {
             sr,
             tail: Vec::new(),
             fresh: 0,
             midi: None,
+            tuning,
         }
     }
 
@@ -167,7 +260,7 @@ impl LivePitch {
             .rev()
             .flatten()
             .next()
-            .map(|&f| hz_to_midi(f));
+            .map(|&f| hz_to_midi(f) - self.tuning);
     }
 }
 
@@ -244,8 +337,8 @@ impl LineScore {
 }
 
 impl Take {
-    /// The recording's pitch over song time.
-    pub fn pitch(&self) -> Vec<Point> {
+    /// The recording's pitch over song time, by the tuning of the song.
+    pub fn pitch(&self, tuning: f32) -> Vec<Point> {
         let t = yin(&self.voice, self.voice_sr, YinConfig::default());
         let hop = t.hop_secs as f64;
         t.semitones()
@@ -254,7 +347,7 @@ impl Take {
             .filter_map(|(i, p)| {
                 // Frames are centred a little after they start.
                 let at = i as f64 * hop + 0.015 - self.shift;
-                Some((self.start + at * self.speed, p?))
+                Some((self.start + at * self.speed, p? - tuning))
             })
             .filter(|p| p.0 >= self.start - 0.3)
             .collect()
@@ -270,7 +363,10 @@ impl Take {
             }
             let (mut frames, mut sung, mut hit) = (0, 0, 0.0f32);
             let (mut lean, mut near) = (0.0f32, 0);
-            for n in notes.iter().filter(|n| n.start >= a - 0.1 && n.start < b) {
+            for n in notes
+                .iter()
+                .filter(|n| (a..b).contains(&((n.start + n.end) / 2.0)))
+            {
                 let target = (n.midi + self.key) as f32;
                 let mut t = n.start;
                 while t < n.end {
@@ -615,7 +711,7 @@ mod tests {
 
     #[test]
     fn melody_becomes_notes() {
-        let n = melody(&voice(&TUNE, 44100), 44100, &[1.0; 400]);
+        let n = melody(&voice(&TUNE, 44100), 44100, &[1.0; 400]).0;
         let midi: Vec<i32> = n.iter().map(|n| n.midi).collect();
         assert_eq!(midi, [60, 64, 67, 62]);
         assert!((n[1].start - 1.0).abs() < 0.08, "{:?}", n[1]);
@@ -623,9 +719,31 @@ mod tests {
     }
 
     #[test]
+    fn a_song_off_concert_pitch_and_a_shaky_voice_give_the_same_notes() {
+        // 0.45 low, with a vibrato of over a semitone: rounding alone would
+        // break every note in two. The last one is sung twice.
+        let sr = 44_100;
+        let mut ph = 0.0f64;
+        let mut x = Vec::new();
+        for m in [60.0, 64.0, 62.0, 62.0] {
+            for i in 0..sr {
+                let t = i as f64 / sr as f64;
+                let m = m - 0.45 + 0.6 * (std::f64::consts::TAU * 5.5 * t).sin();
+                ph += std::f64::consts::TAU * 440.0 * 2f64.powf((m - 69.0) / 12.0) / sr as f64;
+                let swell = (t * 20.0).min((1.0 - t) * 20.0).min(1.0);
+                x.push(((ph.sin() * 0.3 + (2.0 * ph).sin() * 0.1) * swell) as f32);
+            }
+        }
+        let (notes, off) = melody(&x, sr, &[1.0; 400]);
+        let midi: Vec<i32> = notes.iter().map(|n| n.midi).collect();
+        assert_eq!(midi, [60, 64, 62, 62], "{off} {notes:?}");
+        assert!((off + 0.45).abs() < 0.1, "{off}");
+    }
+
+    #[test]
     fn right_notes_score_high_in_any_octave_and_wrong_ones_low() {
-        let notes = melody(&voice(&TUNE, 44100), 44100, &[1.0; 400]);
-        let run = |t: &Take| t.score(&t.pitch(), &notes, &LINES);
+        let notes = melody(&voice(&TUNE, 44100), 44100, &[1.0; 400]).0;
+        let run = |t: &Take| t.score(&t.pitch(0.0), &notes, &LINES);
         // An octave down, with half a second recorded before the song began.
         let mut v = vec![0.0; 24_000];
         v.extend(voice(&TUNE.map(|(m, d)| (m - 12.0, d)), 48_000));
@@ -636,7 +754,7 @@ mod tests {
         wrong[2].0 += 3.0;
         wrong[3].0 += 3.0;
         let r = run(&take(voice(&wrong, 48_000), 48_000, 0.0, 1.0));
-        assert!(r[0].score > 90.0 && r[1].score < 20.0, "{r:?}");
+        assert!(r[0].score > 90.0 && r[1].score < 20.0, "{r:?} {notes:?}");
         // Slightly flat throughout is named as such.
         let flat = run(&take(
             voice(&TUNE.map(|(m, d)| (m - 1.2, d)), 48_000),
@@ -651,7 +769,7 @@ mod tests {
 
     #[test]
     fn a_line_sung_again_replaces_only_that_line() {
-        let notes = melody(&voice(&TUNE, 44100), 44100, &[1.0; 400]);
+        let notes = melody(&voice(&TUNE, 44100), 44100, &[1.0; 400]).0;
         // The second line is three semitones out.
         let mut wrong = TUNE;
         wrong[2].0 += 3.0;
@@ -667,7 +785,7 @@ mod tests {
             ..take(v, 44_100, 0.5, 1.0)
         };
         t.join(&again, 2.0, 4.0);
-        let r = t.score(&t.pitch(), &notes, &LINES);
+        let r = t.score(&t.pitch(0.0), &notes, &LINES);
         assert!(r.iter().all(|l| l.score > 90.0), "{r:?}");
         assert_eq!(t.voice[..96_000], old.voice[..96_000]);
         assert_eq!(t.voice.len(), old.voice.len());
@@ -683,7 +801,7 @@ mod tests {
 
     #[test]
     fn half_speed_take_still_lines_up() {
-        let notes = melody(&voice(&TUNE, 44100), 44100, &[1.0; 400]);
+        let notes = melody(&voice(&TUNE, 44100), 44100, &[1.0; 400]).0;
         let t = take(
             voice(&TUNE.map(|(m, d)| (m, d * 2.0)), 48_000),
             48_000,
@@ -691,7 +809,7 @@ mod tests {
             0.5,
         );
         assert!(t
-            .score(&t.pitch(), &notes, &LINES)
+            .score(&t.pitch(0.0), &notes, &LINES)
             .iter()
             .all(|l| l.score > 90.0));
         let backing = AudioBuffer::new(44100, vec![vec![0.0; 44100 * 4]; 2]);
@@ -781,7 +899,7 @@ mod tests {
                 key: 0,
                 shift: 0.0,
             };
-            let m = take.moves(&take.pitch(), &notes);
+            let m = take.moves(&take.pitch(0.0), &notes);
             assert_eq!(m.len(), 1);
             m[0]
         };
@@ -852,7 +970,7 @@ mod tests {
 
     #[test]
     fn live_pitch_follows_the_voice() {
-        let mut p = LivePitch::new(48_000);
+        let mut p = LivePitch::new(48_000, 0.0);
         for c in voice(&[(60.0, 0.3), (67.0, 0.3)], 48_000).chunks(800) {
             p.feed(c);
         }

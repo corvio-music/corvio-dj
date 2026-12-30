@@ -33,7 +33,7 @@ fn main() -> anyhow::Result<()> {
     let rows = par::jobs(files.len(), |i| {
         let (buf, _) = decode_file(&files[i]).ok()?;
         let guide = karaoke::vocal_guide(&buf);
-        let lead = melody(&guide, buf.sample_rate, &vocal_envelope(&buf));
+        let lead = melody(&guide, buf.sample_rate, &vocal_envelope(&buf)).0;
         let c = chroma(&buf);
         let key = Key::find(&c, &lead);
         let secs: f64 = lead.iter().map(|n| n.end - n.start).sum();

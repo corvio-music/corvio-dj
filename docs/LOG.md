@@ -4,6 +4,13 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Notes that are right more often
+- **Why:** the notes were wrong. Until now nobody had measured how often.
+- **Measure:** 40 recordings of people singing alone, whose notes two musicians wrote down ([vocadito](https://zenodo.org/record/5578807), CC BY 4.0, not in this repository). `cargo run -p corvio-core --example note_check` lists what Corvio hears.
+- **What:** three faults. A note was given up whenever the pitch wobbled over a border; now the likeliest row of notes in the whole recording is looked for. Quiet singing was cut off at a fixed level; now it is measured by the loudest. Every song was taken for tuned to 440 Hz; now its own tuning is found, and the singer is measured by it, as is the hummed voice.
+- **Result:** right notes from 46% to 67%, right pitch from 57% to 82% of the time. The two musicians agree with each other on 74% and 94%.
+- **Not solved:** inside a full song it finds about a seventh of the notes. No pitch formula tried did better than half, even with the voice perfectly alone. That needs the add-on for a clean voice.
+
 ### Timer, and the screen stays on
 - **What:** Timer beside shuffle and repeat: 15 to 90 minutes, getting quieter in the last 20 seconds, or after this song. The screen stays on while something plays; it can be turned off in Settings, Playing.
 - **Not tested:** whether a real screen stays on overnight.

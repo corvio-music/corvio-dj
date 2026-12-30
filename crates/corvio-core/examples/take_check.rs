@@ -13,7 +13,7 @@ fn main() -> anyhow::Result<()> {
     let mut l = lrc::parse(&std::fs::read_to_string(a[0].with_extension("lrc"))?);
     l.compute_ends(song.duration_secs());
     let t0 = std::time::Instant::now();
-    let notes = take::melody(
+    let (notes, tuning) = take::melody(
         &karaoke::vocal_guide(&song),
         song.sample_rate,
         &align::vocal_envelope(&song),
@@ -37,7 +37,7 @@ fn main() -> anyhow::Result<()> {
         .map(|x| (x.start.unwrap(), x.end.unwrap()))
         .collect();
     println!();
-    for s in t.score(&t.pitch(), &notes, &spans) {
+    for s in t.score(&t.pitch(tuning), &notes, &spans) {
         println!("{:.0} {} | {}", s.score, l.lines[s.line].text, s.advice());
     }
     Ok(())

@@ -70,7 +70,7 @@ impl Practice {
         recorder: ManuallyDrop<Recorder>,
     ) -> Self {
         let vad = Vad::new(recorder.sample_rate(), VadConfig::default());
-        let live = LivePitch::new(recorder.sample_rate());
+        let live = LivePitch::new(recorder.sample_rate(), 0.0);
         let mut p = Self {
             session: Session::new(cfg, spans, lines),
             recorder,

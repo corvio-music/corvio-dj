@@ -1600,6 +1600,7 @@ impl App {
         let engine = self.engine.as_mut().unwrap();
         let mut p = Practice::start(cfg, spans, lines, sr, engine, mic);
         p.transpose = self.pitch as f32;
+        p.live.tuning = self.map.tuning;
         p.delay = self.set.sound_delay + self.set.voice_delay + sing::MIC_DELAY;
         self.practice = Some(p);
         self.last_results.clear();

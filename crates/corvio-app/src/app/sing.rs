@@ -26,6 +26,8 @@ pub(super) struct SongMap {
     /// The parts above and below the melody.
     pub(super) second: [Vec<Note>; 2],
     pub(super) key: Option<harmony::Key>,
+    /// How far the song is from concert pitch, in semitones.
+    pub(super) tuning: f32,
     pub(super) notes_rx: Option<Receiver<Tune>>,
     pub(super) words: Vec<WordTick>,
     /// The lines `words` was made from.
@@ -36,8 +38,16 @@ pub(super) struct SongMap {
     finder: Option<(Receiver<Vec<Vec<WordTick>>>, Vec<lrc::LyricLine>)>,
 }
 
-/// The melody, the parts above and below it, and the key.
-type Tune = (Vec<Note>, [Vec<Note>; 2], harmony::Key);
+/// The melody, the parts above and below it, the key and the tuning.
+pub(super) type Tune = (Vec<Note>, [Vec<Note>; 2], harmony::Key, f32);
+
+/// What goes with a melody: the parts beside it, and the key.
+pub(super) fn tune(song: &AudioBuffer, lead: Vec<Note>, tuning: f32) -> Tune {
+    let chroma = harmony::chroma(song);
+    let key = harmony::Key::find(&chroma, &lead);
+    let second = [Part::Above, Part::Below].map(|p| harmony::part(&lead, key, &chroma, p));
+    (lead, second, key, tuning)
+}
 
 /// A recording in progress.
 pub(super) struct Singing {
@@ -114,6 +124,11 @@ type Analysis = (Vec<Point>, Vec<LineScore>, Vec<Move>);
 pub(super) const MIC_DELAY: f64 = 0.01;
 
 impl SongMap {
+    pub(super) fn set_tune(&mut self, t: Tune) {
+        (self.notes, self.second) = (t.0, t.1);
+        (self.key, self.tuning) = (Some(t.2), t.3);
+    }
+
     pub(super) fn busy(&self) -> bool {
         self.notes_rx.is_some()
     }
@@ -206,11 +221,8 @@ impl App {
         let (guide, env, sr) = (s.guide.clone(), s.vocal_env.clone(), s.sample_rate);
         let track = s.track.clone();
         std::thread::spawn(move || {
-            let lead = take::melody(&guide, sr, &env);
-            let chroma = harmony::chroma(&track.original);
-            let key = harmony::Key::find(&chroma, &lead);
-            let second = [Part::Above, Part::Below].map(|p| harmony::part(&lead, key, &chroma, p));
-            let _ = tx.send((lead, second, key));
+            let (lead, tuning) = take::melody(&guide, sr, &env);
+            let _ = tx.send(tune(&track.original, lead, tuning));
         });
         self.map = SongMap {
             notes_rx: Some(rx),
@@ -223,8 +235,7 @@ impl App {
 
     pub(super) fn update_song_map(&mut self) {
         if let Some(Ok(n)) = self.map.notes_rx.as_ref().map(|rx| rx.try_recv()) {
-            (self.map.notes, self.map.second) = (n.0, n.1);
-            self.map.key = Some(n.2);
+            self.map.set_tune(n);
             self.map.notes_rx = None;
         }
         let Some(s) = &self.song else { return };
@@ -305,7 +316,10 @@ impl App {
         if on {
             if let Some(mut m) = self.open_mic() {
                 m.clear();
-                self.checking = Some(LivePitch::new(m.sample_rate()));
+                // The exercises are played at concert pitch.
+                let warm = self.tab == Tab::Warm;
+                let tuning = if warm { 0.0 } else { self.map.tuning };
+                self.checking = Some(LivePitch::new(m.sample_rate(), tuning));
                 self.mic = Some(m);
             }
         }
@@ -486,7 +500,7 @@ impl App {
         self.send(Command::PlayRegion(region));
         let (cut, shift) = self.start_tape(&mut mic, start, speed, key);
         self.singing = Some(Singing {
-            live: LivePitch::new(mic.sample_rate()),
+            live: LivePitch::new(mic.sample_rate(), self.map.tuning),
             mic,
             rec: Vec::new(),
             trace: Vec::new(),
@@ -734,8 +748,9 @@ impl App {
         let spans: Vec<_> = (0..self.lyrics.lines.len())
             .map(|i| self.lyrics.span(i).unwrap_or((-1.0, -1.0)))
             .collect();
+        let tuning = self.map.tuning;
         std::thread::spawn(move || {
-            let pitch = t.pitch();
+            let pitch = t.pitch(tuning);
             let mut lines = t.score(&pitch, &notes, &spans);
             if part != Part::Lead {
                 t.find_slips(&pitch, &notes, &lead, &spans, &mut lines);
@@ -816,9 +831,10 @@ impl App {
         }
         let Some(song) = &self.song else { return };
         let rate = song.sample_rate as f64;
+        let tuning = self.map.tuning;
         let tones = want.map(|p| {
             let one = |n: &Note| {
-                let hz = 440.0 * 2f32.powf((n.midi - 69) as f32 / 12.0);
+                let hz = 440.0 * 2f32.powf(((n.midi - 69) as f32 + tuning) / 12.0);
                 (n.start * rate, n.end * rate, hz)
             };
             Arc::new(self.map.part(p).iter().map(one).collect::<Vec<_>>())

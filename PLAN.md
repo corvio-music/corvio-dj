@@ -222,8 +222,8 @@ Asked for on 30 December 2026 after trying the third look. Comes before Phase 7.
 - [ ] Download on request, with its size; separate in the background, keep the result
 - [ ] Karaoke, Learn and word times use it
 ### 6d.3 Notes
-- [ ] Measure the notes against singing with known notes, alone and inside music
-- [ ] A better note finder; the same measure afterwards
+- [x] Measure the notes against singing with known notes, alone and inside music
+- [x] A better note finder; the same measure afterwards
 ### 6d.4 A complete player
 - [x] Sleep timer, stay awake, stop after this song
 - [ ] Fade on pause
