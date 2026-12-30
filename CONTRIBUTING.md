@@ -49,6 +49,7 @@ Each has a number to beat or a clear finish. Say in its issue that you're on it,
 | Saying when a word time is unsure | nothing | a confidence per word | `lyrics/words.rs` |
 | Taking the singer out without AI | mono songs and wide reverb fail | cleaner backing | `dsp/karaoke.rs` |
 | Finding the melody under loud guitars | wrong notes in dense songs | a benchmark, then a better one | `practice/take.rs`, `dsp/yin.rs` |
+| Tempo of a song (`tempo_check` measures it) | 62 of 68 songs right | 66 | `dsp/tempo.rs` |
 | Playing without loading the whole song | whole song in memory | streaming | `audio/decode.rs` |
 
 Measure word timing with 79 real songs:

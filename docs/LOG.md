@@ -4,6 +4,17 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### The tempo of a song is right far more often
+- **Found by chance:** songs made for a picture had known tempos, and two of ten came out wrong: 134 as 89, 112 as 90. Of 82 plain dance beats between 80 and 160, 27 were wrong.
+- **Why:** a song was compared with itself in steps of 10 ms. A beat that lasts 44.8 steps was looked for at 45, and four beats later at 180 in place of 179, beside the peak. A tempo at two thirds could win.
+- **Now:** the length of the beat is put right at each doubling, up to sixteen beats. The bass is listened to on its own, because a cymbal between two beats is as sudden as the drum on them. Tempos far from 118 are held back less.
+- **Judged by singers:** the word times of 79 real songs are known, and words mostly begin on an eighth or a sixteenth. For 68 songs they say clearly what the tempo is. Right before: 48. Now: 62. Half and twice the tempo count as right. `tempo_check` repeats it.
+- **Not fitted to its own test:** one number was chosen on 34 songs; the other 34 went from 27 to 29 with it.
+- **Left:** six songs at two thirds or four thirds, and very fast ones with a clap on every other beat, which may be counted at half speed. The page Beats has 1/2 and x2.
+- **The marks were between the drums:** a sharp cymbal between two beats could be taken for the beat, and cues and Sync went half a beat beside it. Now the marks go where the bass gets louder.
+- **Time:** the sums go eight at a time. In a test build 75 ms for a song, in place of 200.
+- **Tried first:** only looking beside the peak. It repaired the plain beats but made songs of 120 into 90.
+
 ### A folder, a page and a label for each program
 - **Why:** the owner asked how people would see in the repository that there are two programs, and how they would know where to help.
 - **What:** `apps/corvio` and `apps/corvio-dj`, each a package with its start file, icon and README. The README of the repository begins with both. CONTRIBUTING begins with choosing one. Issues have the label Corvio or Corvio DJ, and the forms ask which program. GitHub Discussions is on.
