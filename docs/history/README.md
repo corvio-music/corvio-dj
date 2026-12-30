@@ -385,3 +385,10 @@ The decks left Corvio and became a program of their own, with the same library.
 
 <a href="42-corvio-dj-decks.webp"><img src="42-corvio-dj-decks.webp" width="66%" alt="Corvio DJ"></a>
 <img src="../../apps/corvio-dj/icon.png" width="96" alt="Its icon">
+
+### Room for the songs
+
+Folders and playlists at the left, what comes next at the right, and a page where the list has the room.
+
+<a href="43-dj-songs-songs.webp"><img src="43-dj-songs-songs.webp" width="49%" alt="The page Songs"></a>
+<a href="43-dj-songs-full.webp"><img src="43-dj-songs-full.webp" width="49%" alt="The page Full"></a>

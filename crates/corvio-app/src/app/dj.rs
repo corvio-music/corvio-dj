@@ -14,6 +14,9 @@ use std::time::Instant;
 
 use egui::{pos2, vec2, Align2, FontId, Mesh, Rect, Sense, Stroke};
 
+#[path = "songs.rs"]
+mod songs;
+
 const JUMPS: [f64; 8] = [-32.0, -16.0, -4.0, -1.0, 32.0, 16.0, 4.0, 1.0];
 const GRID: [(&str, &str); 8] = [
     ("Here", "The first beat of a bar is here"),
@@ -198,6 +201,9 @@ pub(super) struct Dj {
     full: bool,
     /// The page Controller instead of the decks.
     control: bool,
+    /// The page Songs: flat decks, a long list.
+    browse: bool,
+    pub songs: songs::Songs,
     pub phones_mix: f64,
     pub phones_volume: f64,
     split: bool,
@@ -240,6 +246,8 @@ impl Default for Dj {
             volume: 100.0,
             full: true,
             control: false,
+            browse: false,
+            songs: Default::default(),
             phones_mix: 0.0,
             phones_volume: 0.55,
             split: false,
@@ -412,6 +420,7 @@ impl App {
     pub(super) fn dj_open(&mut self) {
         self.send(Command::Pause);
         self.look_for_devices();
+        self.dj.songs.stale = true;
         if self.dj.desk.is_some() {
             return;
         }
@@ -453,7 +462,8 @@ impl App {
 
     /// Where a song goes when nobody says where.
     pub(super) fn free_deck(&self) -> usize {
-        let empty = |i: &usize| self.dj.decks[*i].disc.is_none();
+        let decks = &self.dj.decks;
+        let empty = |i: &usize| decks[*i].disc.is_none() && decks[*i].rx.is_none();
         let quiet = |i: &usize| !self.deck_plays(*i);
         let find = |f: &dyn Fn(&usize) -> bool| (0..DECKS).find(f);
         find(&empty).or(find(&quiet)).unwrap_or(0)
@@ -469,6 +479,8 @@ impl App {
             return;
         }
         side.ask = None;
+        self.next_drop(&path);
+        let side = &mut self.dj.decks[i];
         let (tx, rx) = channel();
         side.rx = Some(rx);
         let ctx = self.ctx.clone();
@@ -555,7 +567,7 @@ impl App {
             }
             if let Some(g) = grid {
                 let text = format!("{:.2},{}", g.bpm(), r.key);
-                let _ = st.set_setting(&format!("disc {path}"), &text);
+                let _ = st.set_setting(&tempo_name(&path), &text);
             }
         }
         self.dj.known.remove(&path);
@@ -634,13 +646,7 @@ impl App {
         };
         let ready = &self.dj.decks[other];
         if ready.disc.is_none() && ready.rx.is_none() {
-            let list = &self.found;
-            let here = list
-                .iter()
-                .position(|i| Path::new(&self.index.tracks[*i].path) == now);
-            let next = here.map_or(0, |k| (k + 1) % list.len().max(1));
-            if let Some(i) = list.get(next) {
-                let path = PathBuf::from(&self.index.tracks[*i].path);
+            if let Some(path) = self.after(&now) {
                 self.dj_load(other, path);
             }
         } else if ready.disc.is_some() && rest < secs + 1.0 {
@@ -727,7 +733,9 @@ impl App {
         } else {
             self.send(Command::Pause);
             let path = self.dj.decks[i].disc.as_ref().map(|d| d.path.clone());
-            self.dj.played.extend(path);
+            if let Some(path) = path {
+                self.note_played(path);
+            }
             Do::Play
         };
         self.deck_do(i, what);
@@ -819,19 +827,6 @@ impl App {
         if let Some(d) = self.desk() {
             d.send(Order::Cross(self.dj.cross as f32));
             d.send(Order::Curve(if self.dj.curve { 1.0 } else { 0.0 }));
-        }
-    }
-
-    pub(super) fn dj_pick(&mut self, by: i32) {
-        let last = self.found.len().saturating_sub(1);
-        self.dj.pick = self.dj.pick.saturating_add_signed(by as isize).min(last);
-        self.dj.picked = true;
-    }
-
-    pub(super) fn dj_load_picked(&mut self, i: usize) {
-        if let Some(n) = self.found.get(self.dj.pick) {
-            let path = PathBuf::from(&self.index.tracks[*n].path);
-            self.dj_load(i, path);
         }
     }
 
@@ -1042,7 +1037,9 @@ impl App {
 
     fn find_tempos(&mut self) {
         let paths = self
-            .found
+            .dj
+            .songs
+            .list
             .iter()
             .map(|n| self.index.tracks[*n].path.clone());
         let paths: Vec<String> = paths.collect();
@@ -1083,12 +1080,13 @@ impl App {
         for (path, found) in f.rx.try_iter() {
             f.done += 1;
             if let (Some((bpm, key)), Some(st)) = (&found, &self.store) {
-                let _ = st.set_setting(&format!("disc {path}"), &format!("{bpm:.2},{key}"));
+                let _ = st.set_setting(&tempo_name(&path), &format!("{bpm:.2},{key}"));
             }
             self.dj.known.insert(path, found);
         }
         if f.done >= f.all {
             self.dj.finding = None;
+            self.dj.songs.stale = true;
         }
     }
 
@@ -1190,6 +1188,7 @@ impl App {
         }
         top += GAP - 2.0;
         let tall = match (low, short) {
+            _ if self.dj.browse => 96.0,
             (true, _) => 266.0,
             (_, true) => 292.0,
             _ => 324.0,
@@ -1199,6 +1198,10 @@ impl App {
         let row = |x: f32, w: f32| Rect::from_min_size(pos2(x, top), vec2(w, tall));
         if self.dj.control {
             self.controller(ui, row(all.left(), all.width()));
+        } else if self.dj.browse {
+            let half = (all.width() - GAP) * 0.5;
+            self.deck_flat(ui, row(all.left(), half), 0);
+            self.deck_flat(ui, row(all.right() - half, half), 1);
         } else {
             self.deck_panel(ui, row(all.left(), deck), 0);
             self.mixer_panel(ui, row(all.left() + deck + GAP, mix));
@@ -1214,7 +1217,8 @@ impl App {
         }
         top += tall + GAP;
         // In a low window the songs are needed more than the effects.
-        if self.dj.full && !self.dj.control && all.bottom() - top > 130.0 {
+        let units = self.dj.full && !self.dj.control && !self.dj.browse;
+        if units && all.bottom() - top > 130.0 {
             let r = Rect::from_min_size(pos2(all.left(), top), vec2(all.width(), 40.0));
             self.units_row(ui, r);
             top += 40.0 + GAP;
@@ -1429,6 +1433,28 @@ impl App {
             }
         });
         self.deck_pads(ui, keys.with_min_x(keys.left() + 174.0), i);
+    }
+
+    /// A deck without its keys, when the songs need the room.
+    fn deck_flat(&mut self, ui: &mut egui::Ui, r: Rect, i: usize) {
+        let p = ui.painter().clone();
+        p.add(hud::slab(&p, r, th().corner));
+        let inner = r.shrink(10.0);
+        let key = inner.with_max_x(inner.left() + 56.0);
+        let rest = inner.with_min_x(key.right() + 10.0);
+        self.deck_head(ui, rest.with_max_y(rest.top() + 44.0), i);
+        self.overview(ui, rest.with_min_y(rest.bottom() - 26.0), i);
+        let loaded = self.dj.decks[i].disc.is_some();
+        let (icon, name) = match self.deck_plays(i) {
+            true => (Icon::Pause, "Pause"),
+            false => (Icon::Play, "Play"),
+        };
+        let mut own = boxed(ui, key, ("flat", i), true);
+        own.add_enabled_ui(loaded, |ui| {
+            if hud::round_key(ui, icon, name, 54.0, colour(i)).clicked() {
+                self.dj_play(i);
+            }
+        });
     }
 
     fn deck_head(&mut self, ui: &mut egui::Ui, r: Rect, i: usize) {
@@ -2201,7 +2227,7 @@ impl App {
             return k.clone();
         }
         let st = self.store.as_ref()?;
-        let text = st.setting(&format!("disc {path}")).ok().flatten();
+        let text = st.setting(&tempo_name(path)).ok().flatten();
         let found = text.and_then(|t| {
             let (bpm, key) = t.split_once(',')?;
             Some((bpm.parse().ok()?, key.to_string()))
@@ -2210,142 +2236,22 @@ impl App {
         found
     }
 
-    fn dj_songs(&mut self, ui: &mut egui::Ui, r: Rect) {
-        const TALL: f32 = 26.0;
-        let t = th();
-        let p = ui.painter().clone();
-        p.rect_filled(r, t.corner.min(6), t.over(t.panel));
-        let mut own = boxed(ui, r.shrink2(vec2(8.0, 4.0)), "songs", false);
-        let ui = &mut own;
-        let mut again = false;
-        ui.horizontal(|ui| {
-            let field = egui::TextEdit::singleline(&mut self.search).hint_text("Search");
-            again = ui.add(field.desired_width(220.0)).changed();
-            let n = self.found.len();
-            ui.label(RichText::new(format!("{n} songs")).weak().size(12.0));
-            ui.spacing_mut().button_padding.x = 10.0;
-            ui.add_space(8.0);
-            match &self.dj.finding {
-                Some(f) => {
-                    let name = format!("Stop: {} of {}", f.done, f.all);
-                    if ui.key(name).clicked() {
-                        self.dj.finding = None;
-                    }
-                }
-                None => {
-                    let r = ui.key("Find tempo and key");
-                    if r.on_hover_text("Of every song in this list").clicked() {
-                        self.find_tempos();
-                    }
-                }
-            }
-        });
-        if again {
-            self.search_again();
-        }
-        let wide = ui.available_width() - 14.0;
-        // Name, artist, tempo, key, time, and the two keys at the end.
-        let ends = 70.0;
-        let rest = wide - ends - 170.0;
-        let cols = [0.0, rest * 0.56, rest, rest + 60.0, rest + 120.0];
-        // What goes with the deck that plays.
-        let lead = (0..DECKS).find(|i| self.deck_plays(*i));
-        let lead = lead.and_then(|i| {
-            let d = self.dj.decks[i].disc.as_ref()?;
-            let tempo = self.desk()?.status.decks[i].tempo();
-            Some((d.grid?.bpm() * tempo, d.key.clone(), i))
-        });
-        let mut load = None;
-        ui.spacing_mut().item_spacing.y = 0.0;
-        let mut list = egui::ScrollArea::vertical().auto_shrink([false; 2]);
-        if std::mem::take(&mut self.dj.picked) {
-            let to = self.dj.pick as f32 * TALL - ui.available_height() * 0.5;
-            list = list.vertical_scroll_offset(to.max(0.0));
-        }
-        list.show_rows(ui, TALL, self.found.len(), |ui, rows| {
-            for k in rows {
-                let n = self.found[k];
-                let path = self.index.tracks[n].path.clone();
-                let known = self.known(&path);
-                let (row, resp) = ui.allocate_exact_size(vec2(wide, TALL), Sense::click_and_drag());
-                let on = (0..DECKS).find(|i| {
-                    let d = self.dj.decks[*i].disc.as_ref();
-                    d.is_some_and(|d| d.path.as_os_str() == path.as_str())
-                });
-                widgets::row_back(ui, row, k, on.is_some(), resp.hovered());
-                if k == self.dj.pick {
-                    let edge = row.with_max_x(row.left() + 3.0);
-                    ui.painter().rect_filled(edge, 0.0, t.lit);
-                }
-                if resp.clicked() {
-                    self.dj.pick = k;
-                }
-                let song = &self.index.tracks[n];
-                resp.dnd_set_drag_payload(PathBuf::from(&path));
-                if let (true, Some(at)) = (resp.dragged(), resp.interact_pointer_pos()) {
-                    let top = egui::LayerId::new(egui::Order::Tooltip, egui::Id::new("held"));
-                    let p = ui.ctx().layer_painter(top);
-                    wall::one_line(&p, at + vec2(14.0, 6.0), 260.0, &song.title, 13.0, t.lit);
-                }
-                let kind = egui::WidgetType::SelectableLabel;
-                let is = on.is_some();
-                resp.widget_info(|| egui::WidgetInfo::selected(kind, true, is, &song.title));
-                let p = ui.painter();
-                let y = row.center().y;
-                let line = |x: f32, w: f32, s: &str, ink| {
-                    let at = pos2(row.left() + 8.0 + x, y - 9.0);
-                    wall::one_line(p, at, w - 12.0, s, 13.0, ink);
-                };
-                let was = self.dj.played.contains(Path::new(&path));
-                let ink = on.map_or(if was { t.weak } else { t.text }, colour);
-                line(cols[0], cols[1], &song.title, ink);
-                line(cols[1], cols[2] - cols[1], &song.artist, t.weak);
-                if let Some((bpm, key)) = known {
-                    let fits = lead.as_ref().map(|(b, k, i)| {
-                        let near = [0.5, 1.0, 2.0].map(|m| (bpm * m / b - 1.0).abs());
-                        let near = near.into_iter().fold(1.0, f64::min) < 0.06;
-                        (near, fits_key(k, &key), *i)
-                    });
-                    let ink = |yes: bool| match fits {
-                        Some((.., i)) if yes => colour(i),
-                        _ => t.weak,
-                    };
-                    let (a, b) = fits.map_or((false, false), |f| (f.0, f.1));
-                    line(cols[2], 60.0, &format!("{bpm:.0}"), ink(a));
-                    let short = key.replace(" major", "").replace(" minor", "m");
-                    line(cols[3], 60.0, &short, ink(b));
-                }
-                line(cols[4], 60.0, &widgets::fmt_clock(song.duration), t.weak);
-                let mut own = boxed(ui, row.with_min_x(row.right() - ends), ("to", k), true);
-                own.spacing_mut().interact_size.y = 20.0;
-                for (i, name) in NAMES.into_iter().enumerate() {
-                    let key = Key::new(name).text(12.0).ink(colour(i));
-                    let r = own.add(key.min_size(vec2(30.0, 20.0)));
-                    if r.on_hover_text(format!("Load on deck {name}")).clicked() {
-                        load = Some((i, path.clone()));
-                    }
-                }
-                if resp.double_clicked() {
-                    load = Some((self.free_deck(), path));
-                }
-            }
-        });
-        if let Some((i, path)) = load {
-            self.dj_load(i, PathBuf::from(path));
-        }
-    }
-
     /// The keys above the decks.
     pub(super) fn dj_keys(&mut self, ui: &mut egui::Ui) {
         self.devices_found();
-        let now = match (self.dj.control, self.dj.full) {
-            (true, _) => 2,
-            (_, full) => full as usize,
+        let now = match (self.dj.control, self.dj.browse) {
+            (true, _) => 3,
+            (_, true) => 2,
+            _ => self.dj.full as usize,
         };
-        for (n, name) in ["Simple", "Full", "Controller"].into_iter().enumerate() {
+        for (n, name) in ["Simple", "Full", "Songs", "Controller"]
+            .into_iter()
+            .enumerate()
+        {
             let k = Key::new(name).on(now == n).text(14.0);
             if ui.add(k.min_size(vec2(0.0, 28.0))).clicked() {
-                self.dj.control = n == 2;
+                self.dj.control = n == 3;
+                self.dj.browse = n == 2;
                 if n < 2 {
                     self.dj.full = n == 1;
                 }
@@ -2414,6 +2320,12 @@ impl App {
     }
 }
 
+/// Where tempo and key of a file are kept. The number goes up when they are
+/// found in a better way, so that old ones are not used.
+fn tempo_name(path: &str) -> String {
+    format!("disc2 {path}")
+}
+
 /// Where recorded mixes are kept.
 fn mixes() -> PathBuf {
     data_dir().join("Mixes")
@@ -2435,17 +2347,19 @@ fn raise(key: &str, by: i32) -> String {
     }
 }
 
+/// Place on the circle of fifths of the major key with the same notes, and
+/// whether it is minor.
+fn circle(key: &str) -> Option<(i32, bool)> {
+    let (tonic, kind) = key.split_once(' ')?;
+    let n = TONES.iter().position(|x| *x == tonic)? as i32;
+    let minor = kind == "minor";
+    Some((((n + if minor { 3 } else { 0 }) * 7).rem_euclid(12), minor))
+}
+
 /// Whether two keys sound well together: the same, its relative, or a fifth
 /// away (one step on the circle).
 fn fits_key(a: &str, b: &str) -> bool {
-    // Place on the circle of fifths of the major key with the same notes.
-    let place = |k: &str| {
-        let (tonic, kind) = k.split_once(' ')?;
-        let n = TONES.iter().position(|x| *x == tonic)? as i32;
-        let minor = kind == "minor";
-        Some((((n + if minor { 3 } else { 0 }) * 7).rem_euclid(12), minor))
-    };
-    let (Some((x, m)), Some((y, n))) = (place(a), place(b)) else {
+    let (Some((x, m)), Some((y, n))) = (circle(a), circle(b)) else {
         return false;
     };
     let far = (x - y).rem_euclid(12).min((y - x).rem_euclid(12));

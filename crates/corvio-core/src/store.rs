@@ -242,6 +242,12 @@ impl Store {
         self.conn.query_row(ask, [], |r| r.get(0)).ok()
     }
 
+    /// Today where this computer is, as 2026-12-30.
+    pub fn local_date(&self) -> Option<String> {
+        let ask = "SELECT date('now','localtime')";
+        self.conn.query_row(ask, [], |r| r.get(0)).ok()
+    }
+
     fn init(conn: Connection) -> Result<Self> {
         // The library scan writes from its own connection.
         conn.busy_timeout(std::time::Duration::from_secs(5))?;

@@ -4,6 +4,18 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### DJ: folders, a list Next, and room for the songs
+- **Why:** the owner sent a picture of a well-known DJ program. Beside it, ours had a list of five rows, no folders and no place for the songs that come next.
+- **Left:** all songs, **Fits** (goes with the deck that plays, in tempo and key), **Played**, playlists, folders. A song pulled onto a playlist is added to it.
+- **Middle:** a click on Title, Artist, BPM, Key or Time sorts, a second turns it round, a third goes back. Keys are sorted around the circle of fifths, so that neighbours fit. Songs without a tempo go last.
+- **Right:** **Next**. Pull songs there and up or down in it, from the list or from a folder of Windows. It is kept for the next start. A song leaves it when it goes on a deck, and Automatic takes from it first; without it, the next song of the list that did not sound yet.
+- **Songs,** a page beside Full: the decks become two flat lines and the list gets twice the room.
+- **Played** can be saved as a playlist with the day as its name.
+- **Repaired:** a second song could go onto a deck that was still loading the first. Tempos kept by the old way of finding them are not used any more; the list finds them again.
+- **Not taken:** a tree of the whole computer. Only folders of the library are shown, as only their songs have a tempo and a key.
+- **Checked:** tests pull a song into Next, load it, reorder it, open and shut a folder and save a set. Pictures in Black and Dusk, at 1280 by 680 and 860 by 560.
+- **Not tested:** pulling a file from Explorer into Next with a real mouse, and a library of thousands of songs.
+
 ### The tempo of a song is right far more often
 - **Found by chance:** songs made for a picture had known tempos, and two of ten came out wrong: 134 as 89, 112 as 90. Of 82 plain dance beats between 80 and 160, 27 were wrong.
 - **Why:** a song was compared with itself in steps of 10 ms. A beat that lasts 44.8 steps was looked for at 45, and four beats later at 180 in place of 179, beside the peak. A tempo at two thirds could win.

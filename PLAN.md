@@ -242,7 +242,8 @@ Asked for on 30 December 2026 after trying the third look. Comes before Phase 7.
 - [x] Corvio DJ is a program of its own, with the same library
 
 All that VirtualDJ, Serato and rekordbox have and Corvio does not, most used first (30 December 2026):
-- [ ] **Songs:** crates and an "up next" list; history of each set with a list to save; songs that fit (key and tempo) on their own; preview in the headphones; cues and beats from rekordbox and Serato
+- [x] **Songs:** folders and playlists beside the list, a list Next, what was played with a list to save, songs that fit on their own, sorting by column, a page with a long list
+- [ ] **Songs:** preview in the headphones; cues and beats from rekordbox and Serato
 - [ ] **Drums, bass and rest** on and off and with their own volume, not only the voice
 - [ ] **Four decks**
 - [ ] **Pads:** slicer, cues at another pitch, names and colours for cues, kept loops, sample banks, own pad pages

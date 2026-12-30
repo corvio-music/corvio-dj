@@ -20,7 +20,8 @@ This folder only starts the program and holds its icon. The rest is in `crates`.
 
 | To change | Look in |
 |---|---|
-| Decks, mixer, song list | `crates/corvio-app/src/app/dj.rs` |
+| Decks, mixer | `crates/corvio-app/src/app/dj.rs` |
+| Folders, song list, Next | `crates/corvio-app/src/app/songs.rs` |
 | Keyboard, controllers | `crates/corvio-app/src/app/hands.rs` |
 | The sound of the decks | `crates/corvio-core/src/audio/desk.rs` |
 | Effects | `crates/corvio-core/src/dsp/rack.rs` |
