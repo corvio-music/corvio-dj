@@ -69,4 +69,6 @@ The sound code is in `crates/corvio-core` and has no interface in it. `crates/co
 
 Want to help? [CONTRIBUTING.md](CONTRIBUTING.md) lists open problems, each with a number to beat. Plans are in the [roadmap](ROADMAP.md). Found a bug or made a theme? [Tell me](https://github.com/pranavshantagiri/corvio/issues/new/choose).
 
+Questions, or just want to talk? I'm **sumbass3** on Discord.
+
 [MIT](LICENSE). Picture credits are [here](docs/CREDITS.md).

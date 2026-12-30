@@ -22,7 +22,7 @@ To test the app without touching your own library, copy the program somewhere an
 
 ## Open problems
 
-Each has a number to beat or a clear finish. Open an issue to say you're on it.
+Each has a number to beat or a clear finish. Open an issue to say you're on it, or write to **sumbass3** on Discord. The newest ones are in the [list of issues](https://github.com/pranavshantagiri/corvio/issues).
 
 ### Sound and algorithms (`crates/corvio-core`)
 
