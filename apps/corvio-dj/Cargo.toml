@@ -1,0 +1,19 @@
+[package]
+name = "corvio-dj"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Two decks for the songs you own."
+build = "../build.rs"
+
+[[bin]]
+name = "corvio-dj"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+corvio-app = { path = "../../crates/corvio-app" }
+
+# Puts the icon in the Windows program file.
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"

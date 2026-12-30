@@ -5,7 +5,7 @@ import pathlib
 import numpy as np
 from PIL import Image
 
-OUT = pathlib.Path(__file__).resolve().parent.parent / "crates/corvio-app/assets"
+OUT = pathlib.Path(__file__).resolve().parent.parent / "apps"
 SS = 6  # samples per pixel, each way
 
 
@@ -67,7 +67,7 @@ def draw(size, dj=False):
 
 if __name__ == "__main__":
     sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
-    for name, dj in [("icon", False), ("icon_dj", True)]:
+    for name, dj in [("corvio", False), ("corvio-dj", True)]:
         pics = [draw(s, dj) for s in sizes]
-        pics[-1].save(OUT / f"{name}.ico", sizes=[(s, s) for s in sizes], append_images=pics[:-1])
-        pics[-1].save(OUT / f"{name}.png")
+        pics[-1].save(OUT / name / "icon.ico", sizes=[(s, s) for s in sizes], append_images=pics[:-1])
+        pics[-1].save(OUT / name / "icon.png")

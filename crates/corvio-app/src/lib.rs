@@ -62,9 +62,9 @@ pub fn run(dj: bool) -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     };
     let icon: &[u8] = if dj {
-        include_bytes!("../assets/icon_dj.png")
+        include_bytes!("../../../apps/corvio-dj/icon.png")
     } else {
-        include_bytes!("../assets/icon.png")
+        include_bytes!("../../../apps/corvio/icon.png")
     };
     let icon = eframe::icon_data::from_png_bytes(icon).expect("the icon is built in");
     let options = eframe::NativeOptions {

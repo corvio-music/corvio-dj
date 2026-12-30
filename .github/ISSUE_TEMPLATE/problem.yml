@@ -2,6 +2,13 @@ name: Something is wrong
 description: A crash, a wrong score, words out of step, anything that does not work
 labels: [bug]
 body:
+  - type: dropdown
+    id: program
+    attributes:
+      label: Which program?
+      options: [Corvio, Corvio DJ, Both]
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
@@ -13,7 +20,7 @@ body:
     id: where
     attributes:
       label: Where?
-      options: [Playing, Words and lyrics, Karaoke, Learn, Scores and pitch, Library, Themes and settings, Installing or starting, Somewhere else]
+      options: [Playing, Words and lyrics, Karaoke, Learn, Decks, Controller, Scores and pitch, Library, Themes and settings, Installing or starting, Somewhere else]
     validations:
       required: true
   - type: dropdown

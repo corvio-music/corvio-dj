@@ -3,22 +3,10 @@ name = "corvio-app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-default-run = "corvio"
-description = "Corvio desktop app: karaoke-style shadowing practice for songs."
+description = "The screens of Corvio and Corvio DJ. The programs are in apps/."
 
-# Two programs from one library: one song list, one sound, one place to mend.
 [lib]
 doctest = false
-
-[[bin]]
-name = "corvio"
-path = "src/bin/corvio.rs"
-test = false
-
-[[bin]]
-name = "corvio-dj"
-path = "src/bin/corvio-dj.rs"
-test = false
 
 [dependencies]
 corvio-core = { path = "../corvio-core" }
@@ -41,10 +29,6 @@ souvlaki = { version = "0.9", default-features = false }
 raw-window-handle = "0.6"
 # Films for Dub, through what Windows has for them.
 windows = { version = "0.62", features = ["Win32_Media_MediaFoundation", "Win32_System_Com_StructuredStorage", "Win32_System_Variant"] }
-
-# Puts the icon in the Windows program file.
-[target.'cfg(windows)'.build-dependencies]
-winresource = "0.1"
 
 [dev-dependencies]
 miniz_oxide = "0.8"

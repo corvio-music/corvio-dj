@@ -4,7 +4,7 @@ Asked for on 30 December 2026: the parts are good, but nobody can tell where the
 
 ## Two programs
 
-Since 30 December 2026: **Corvio** has Learn, Library and Player. **Corvio DJ** has Decks and Library. A singer and a DJ want different screens, and nobody looks for decks in a singing program. Both are built from one crate (`src/bin`), so they share the library, the settings, the sound and every repair. The table below was made when they were still one.
+Since 30 December 2026: **Corvio** has Learn, Library and Player. **Corvio DJ** has Decks and Library. A singer and a DJ want different screens, and nobody looks for decks in a singing program. Each has a folder in `apps`, and both are built from the same `crates`, so they share the library, the settings, the sound and every repair. The table below was made when they were still one.
 
 ## Four places
 

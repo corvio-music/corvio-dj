@@ -38,6 +38,7 @@
 ## Architecture
 
 ```
+apps/corvio, apps/corvio-dj   (the two programs: start file and icon)
 crates/corvio-core   (library, no UI)
   audio/   decode (symphonia, FFmpeg fallback in external.rs), engine (cpal + lock-free rtrb queues), input (mic)
   dsp/     wsola, karaoke, vad, yin, dtw, fingerprint
@@ -46,7 +47,7 @@ crates/corvio-core   (library, no UI)
   learn/   srs (SM-2), dictionary
   library.rs folder scan and search
   store.rs SQLite
-crates/corvio-app    (egui desktop UI)
+crates/corvio-app    (egui desktop UI of both)
   app.rs, app/wall.rs (the front page), app/sing.rs (Karaoke and Learn), practice.rs (bridges the session to the engine, mic and VAD), widgets.rs, mascot.rs (the crow)
 ```
 

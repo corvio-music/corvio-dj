@@ -4,6 +4,15 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### A folder, a page and a label for each program
+- **Why:** the owner asked how people would see in the repository that there are two programs, and how they would know where to help.
+- **What:** `apps/corvio` and `apps/corvio-dj`, each a package with its start file, icon and README. The README of the repository begins with both. CONTRIBUTING begins with choosing one. Issues have the label Corvio or Corvio DJ, and the forms ask which program. GitHub Discussions is on.
+- **Shared code stays shared:** the screens of both are still one crate, because the decks use its library, themes and settings. Moving them apart would add code that only connects the two.
+- **Taken out of CONTRIBUTING:** things that are done, such as choosing keys, the queue and the equaliser.
+- **Repaired:** `tools/tour.py` looked for the DJ page inside Corvio.
+- **Checked:** 162, 84 and 6 tests. Both programs were built from their folders and started on a desktop nobody sees, with their own names in Windows. The links in the four pages lead somewhere.
+- **Not tested:** a release build from the new folders.
+
 ### Corvio DJ is a program of its own
 - **Why:** the owner's idea. Someone who sings at home and someone who mixes want different screens, and a DJ does not look for decks in a singing program.
 - **What:** one crate, two programs. Corvio has Learn, Library and Player; Corvio DJ has Decks and Library, its own icon (two records in the colours of the decks), window name, line in the Start menu, and only the settings that mean something there. A song chosen in its library goes onto a free deck.

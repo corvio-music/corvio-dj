@@ -2,6 +2,19 @@
 
 Corvio is MIT licensed and early. Code, themes, scenes, pixel art, jokes, spelling rules, testing and bug reports all help. So does improving anything that is already here: nothing is finished.
 
+## Pick a program
+
+| | About | Run it | Its issues |
+|---|---|---|---|
+| **Corvio** | [Singing and playing](apps/corvio) | `cargo run -p corvio` | [Corvio](https://github.com/pranavshantagiri/corvio/issues?q=is%3Aopen+label%3ACorvio) |
+| **Corvio DJ** | [Two decks](apps/corvio-dj) | `cargo run -p corvio-dj` | [Corvio DJ](https://github.com/pranavshantagiri/corvio/issues?q=is%3Aopen+label%3A%22Corvio+DJ%22) |
+
+Both are in this one repository. The page of each program says which files are its own. A change in `crates/corvio-core`, or in shared parts such as the library, themes and settings, reaches both, so start both before you send it. `cargo test` tests both at once.
+
+In issues and pull requests, say which program you mean.
+
+## Pick by what you like
+
 | I can | Look at |
 |---|---|
 | Draw | [Skins](#skins-themes-and-scenes), [Crovious](#crovious) |
@@ -9,20 +22,23 @@ Corvio is MIT licensed and early. Code, themes, scenes, pixel art, jokes, spelli
 | Write jokes | [Crovious](#crovious) |
 | Speak another language | [Languages](#languages) |
 | Sing or play | [Without code](#without-code) |
-| Write Rust | [Interface](#interface-cratescorvio-app), [Player](#player), [Platforms](#platforms) |
+| Mix songs, or own a DJ controller | [Corvio DJ](#corvio-dj) |
+| Write Rust | [Corvio](#corvio), [Corvio DJ](#corvio-dj), [Platforms](#platforms) |
 | Do signal processing | [Sound and algorithms](#sound-and-algorithms-cratescorvio-core) |
 
 ## Start
 
-1. Install [Rust](https://rustup.rs) and run `cargo run -p corvio-app`.
+1. Install [Rust](https://rustup.rs) and run one of the two programs, as above.
 2. Core tests take seconds: `cargo test -p corvio-core`.
 3. Read [PLAN.md](PLAN.md) for the tasks and [docs/DESIGN.md](docs/DESIGN.md) for the reasons.
 
-To test the app without touching your own library, copy the program somewhere and make a folder called `CorvioData` beside it. Without a microphone, set `CORVIO_TEST_MIC` to a WAV file; it becomes the microphone.
+To test without touching your own library, copy the program somewhere and make a folder called `CorvioData` beside it. Without a microphone, set `CORVIO_TEST_MIC` to a WAV file; it becomes the microphone.
+
+Not sure where to begin, or have an idea? Ask in [Discussions](https://github.com/pranavshantagiri/corvio/discussions). Found something broken? [Open an issue](https://github.com/pranavshantagiri/corvio/issues/new/choose).
 
 ## Open problems
 
-Each has a number to beat or a clear finish. Open an issue to say you're on it, or write to **sumbass3** on Discord. The newest ones are in the [list of issues](https://github.com/pranavshantagiri/corvio/issues).
+Each has a number to beat or a clear finish. Say in its issue that you're on it, or write to **sumbass3** on Discord. The newest ones are in the [list of issues](https://github.com/pranavshantagiri/corvio/issues).
 
 ### Sound and algorithms (`crates/corvio-core`)
 
@@ -33,8 +49,7 @@ Each has a number to beat or a clear finish. Open an issue to say you're on it, 
 | Saying when a word time is unsure | nothing | a confidence per word | `lyrics/words.rs` |
 | Taking the singer out without AI | mono songs and wide reverb fail | cleaner backing | `dsp/karaoke.rs` |
 | Finding the melody under loud guitars | wrong notes in dense songs | a benchmark, then a better one | `practice/take.rs`, `dsp/yin.rs` |
-| Finding the key and a harmony part | nothing | a part a third above or below | Phase 6 |
-| Playing without loading the whole song | whole song in memory | streaming, gapless | `audio/decode.rs` |
+| Playing without loading the whole song | whole song in memory | streaming | `audio/decode.rs` |
 
 Measure word timing with 79 real songs:
 
@@ -49,15 +64,22 @@ The download is about 410 MB. Its songs are for measuring only and must never be
 
 `lyrics/sounds.rs` turns spelling into rough sounds. English, French, German and Spanish have rules. Portuguese, Italian, Hindi written in Latin letters, Dutch, Polish and others need a table of about 30 lines each and a list of common words. No programming beyond the table.
 
-### Interface (`crates/corvio-app`)
+### Corvio
 
-- Choosing shortcut keys in Settings.
 - Dragging a word's start and end.
 - Keyboard and screen reader use. Try it and report what is missing.
 - 150% and 200% scaling, and small windows.
 - A clearer Learn screen: people should see what to do next without reading.
 - Better score screens: which lines, which notes, and progress over weeks.
+- What a good free player still lacks: a folder view, history, ratings, lists that fill themselves. [The list](https://github.com/pranavshantagiri/corvio/issues/30).
 - Speed: find something slow, measure it, make it faster.
+
+### Corvio DJ
+
+- [Try it with a real controller](https://github.com/pranavshantagiri/corvio/issues/22). No programming, and the most useful thing right now: nobody has yet.
+- [Add your controller](https://github.com/pranavshantagiri/corvio/issues/23): one table in `hands.rs`.
+- [A shorter delay between key and sound](https://github.com/pranavshantagiri/corvio/issues/25).
+- [Everything the professional programs have](https://github.com/pranavshantagiri/corvio/issues/24): crates, stems, four decks and more.
 
 ### Skins: themes and scenes
 
@@ -89,12 +111,6 @@ Text must stay readable, and a test checks the built-in ones. Art must be yours 
 - Making him move: his shapes, joints and poses are ready in `art/crovious`.
 - Hats.
 
-### Player
-
-- Playlists and a queue, playing without gaps, even loudness between songs.
-- An equaliser, and a visualiser that isn't the usual bars.
-- Editing tags is welcome only if the original file is kept safe.
-
 ### Platforms
 
 Corvio is made on Windows. The libraries it uses also support macOS and Linux, but nobody has tried it there. A build that starts and plays the demo is a good first pull request.
@@ -109,7 +125,7 @@ Corvio is made on Windows. The libraries it uses also support macOS and Linux, b
 
 - No locks, allocation or frees on the audio thread. Heavy work off the interface thread.
 - The core needs no AI. AI features may only be optional add-ons, off by default.
-- Never change the user's music files. Never capture or download protected streams.
+- Never change the user's music files, tags included. Never capture or download protected streams.
 - Labels only in the interface: no slogans, tips or emojis. Crovious is the exception.
 - Colours come from the theme, never written into a screen.
 - One change per pull request. Say what changed, why, and how you checked it, including what you did not test. Add an entry to [docs/LOG.md](docs/LOG.md).

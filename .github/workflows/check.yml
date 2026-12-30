@@ -28,7 +28,7 @@ jobs:
           shared-key: check
           cache-on-failure: true
       - name: Build
-        run: cargo test --locked --no-run
+        run: cargo build --locked && cargo test --locked --no-run
       # Before the next step, so that this shows that Corvio starts without it.
       - name: Test the core
         run: cargo test --locked -p corvio-core

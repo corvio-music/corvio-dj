@@ -23,7 +23,7 @@ PARTS = {
     "library": (f"music:{music};click:Library;wait:1.5;shot:{{t}}_wall;right:Red Clay;wait:.1;click:Pin;wait:.2;right:Signal;wait:.1;click:Pin;wait:.3;shot:{{t}}_pins;click:Songs;wait:.5;shot:{{t}}_songs;"
                 "click:Playlists;wait:.2;shot:{t}_playlists;") if music else "",
     "album": f"music:{music};click:Covers;wait:.3;click:Signal;wait:.3;click:Play;wait:1.5;click:Player;wait:.5;shot:{{t}}_player_album;" if music else "",
-    "dj": f"music:{music};click:DJ;wait:.5;double:Signal;wait:2.5;click:Play;wait:.5;double:Red Clay;wait:2.5;shot:{{t}}_dj;click:Simple;wait:.2;shot:{{t}}_dj_simple;size:860,560;wait:.2;shot:{{t}}_dj_small;click:Full;wait:.2;size:1200,760;" if music else "",
+    "dj": f"dj;music:{music};wait:.5;double:Signal;wait:2.5;click:Play;wait:.5;double:Red Clay;wait:2.5;shot:{{t}}_dj;click:Simple;wait:.2;shot:{{t}}_dj_simple;size:860,560;wait:.2;shot:{{t}}_dj_small;click:Full;wait:.2;size:1200,760;" if music else "",
     "start": "click:Library;wait:.3;shot:{t}_start;",
     "player": f"open:{demo};click:Player;wait:4;shot:{{t}}_player;size:1600,900;wait:.3;shot:{{t}}_player_large;size:1200,760;",
     "sing": f"open:{demo};click:Player;click:Karaoke;wait:4;shot:{{t}}_karaoke;wait:.3;"
@@ -56,11 +56,16 @@ parts = os.environ.get("PARTS", ",".join(PARTS)).split(",")
 runs = []
 for t in themes:
     first = "" if t == "black" else f"click:Settings;wait:.2;click:{t.capitalize()};wait:.2;"
-    steps = first + "".join(PARTS[p] for p in parts).replace("{t}", t)
-    steps = steps.replace("{open}", "click:Voices;wait:.2;" if t == "dusk" else "")
-    env = dict(os.environ, CORVIO_TEST_MIC=voice, CORVIO_STEPS=steps)
-    runs.append((t, subprocess.Popen([exe, "look::look", "--ignored", "--nocapture"], env=env, cwd=root,
-                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")))
+    corvio = first + "".join(PARTS[p] for p in parts if p != "dj")
+    # Another program, so another start.
+    dj = PARTS["dj"].replace("dj;", "dj;" + first, 1) if "dj" in parts else ""
+    for steps in (corvio, dj):
+        if steps in ("", first):
+            continue
+        steps = steps.replace("{t}", t).replace("{open}", "click:Voices;wait:.2;" if t == "dusk" else "")
+        env = dict(os.environ, CORVIO_TEST_MIC=voice, CORVIO_STEPS=steps)
+        runs.append((t, subprocess.Popen([exe, "look::look", "--ignored", "--nocapture"], env=env, cwd=root,
+                                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")))
 for t, p in runs:
     for line in p.communicate()[0].splitlines():
         if any(w in line for w in ("MISSING", "panicked", "no such", "no picture")):

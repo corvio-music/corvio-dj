@@ -2,11 +2,20 @@
 
 *Everyone starts with a caw.*
 
+Two programs for the songs you own:
+
+| | Program | What it is for | Get it |
+|---|---|---|---|
+| <img src="apps/corvio/icon.png" width="40" alt=""> | [**Corvio**](apps/corvio) | Learn to sing, and play your music | [Download](https://github.com/pranavshantagiri/corvio/releases/latest/download/Corvio.exe) |
+| <img src="apps/corvio-dj/icon.png" width="40" alt=""> | [**Corvio DJ**](apps/corvio-dj) | Mix songs on two decks | With the next release, or [build it](#build-it) |
+
+They share one library, so songs added in one are in the other. The rest of this page is about Corvio.
+
 Learn to sing the songs you already own. Play one, sing over it, watch your pitch against the tune, then practise the lines you missed.
 
 ![The front page: the last song on a ledge with Crovious the crow, above a wall of covers](docs/front.webp)
 
-It's a Windows app for your own audio files. It works offline and needs no AI. **This is the first release**, and it's still early, so expect rough edges.
+It's a Windows program for your own audio files. It works offline and needs no AI. **This is the first release**, and it's still early, so expect rough edges.
 
 ## Get it
 
@@ -26,8 +35,6 @@ Windows will probably say the publisher is unknown, because I haven't paid for a
 - **A proper music player:** a wall of covers, a record that turns, an equaliser, playlists, a small window for the corner of the screen (a record or a car display), and six themes you can change.
 - **Warm-ups** with scales, and a harmony to sing above or below the tune.
 - **Dub:** hear a line of a film, say it, see how close you came, and save the scene with your voice. Alone, or in a room with others over the internet. Or write your own words to a song and sing them.
-
-**Corvio DJ** is a second program from the same code, for mixing: two decks, effects, samples, loops, and recording, from the keyboard or a DJ controller. It uses the same library. It comes with the next release; until then, `cargo run --release -p corvio-app --bin corvio-dj` starts it.
 
 [Everything it does, and how each part works](docs/FEATURES.md)
 
@@ -64,13 +71,22 @@ Songs, recordings and scores never leave your computer, with one exception: in a
 You need [Rust](https://rustup.rs).
 
 ```powershell
-cargo run --release -p corvio-app
+cargo run --release -p corvio
 ```
 
-The sound code is in `crates/corvio-core` and has no interface in it. `crates/corvio-app` is the window.
+```powershell
+cargo run --release -p corvio-dj
+```
 
-Want to help? [CONTRIBUTING.md](CONTRIBUTING.md) lists open problems, each with a number to beat. Plans are in the [roadmap](ROADMAP.md). Found a bug or made a theme? [Tell me](https://github.com/pranavshantagiri/corvio/issues/new/choose).
+| Folder | What is in it |
+|---|---|
+| `apps/corvio`, `apps/corvio-dj` | The programs: a start file, an icon and a page about each |
+| `crates/corvio-app` | The screens of both |
+| `crates/corvio-core` | Sound, lyrics, scores and the library, without any screen |
+| `crates/corvio-clean`, `crates/corvio-net` | The add-on for clean vocals, and rooms over the internet |
 
-Questions, or just want to talk? I'm **sumbass3** on Discord.
+Want to help? [CONTRIBUTING.md](CONTRIBUTING.md) starts with which program you want to work on. Plans are in the [roadmap](ROADMAP.md). Found a bug or made a theme? [Tell me](https://github.com/pranavshantagiri/corvio/issues/new/choose).
+
+Questions, ideas, or just want to talk? Use [Discussions](https://github.com/pranavshantagiri/corvio/discussions), or write to me: I'm **sumbass3** on Discord.
 
 [MIT](LICENSE). Picture credits are [here](docs/CREDITS.md).

@@ -2,6 +2,13 @@ name: Something is missing
 description: A feature or a change you would like
 labels: [enhancement]
 body:
+  - type: dropdown
+    id: program
+    attributes:
+      label: Which program?
+      options: [Corvio, Corvio DJ, Both]
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:

@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Ask or talk
+    url: https://github.com/pranavshantagiri/corvio/discussions
+    about: Questions, ideas, and what you made
   - name: Work on something
     url: https://github.com/pranavshantagiri/corvio/blob/main/CONTRIBUTING.md
     about: Open problems, each with a goal

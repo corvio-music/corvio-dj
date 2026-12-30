@@ -1097,6 +1097,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "corvio"
+version = "0.1.0"
+dependencies = [
+ "corvio-app",
+ "winresource",
+]
+
+[[package]]
 name = "corvio-app"
 version = "0.1.0"
 dependencies = [
@@ -1115,7 +1123,6 @@ dependencies = [
  "souvlaki",
  "wgpu",
  "windows 0.62.2",
- "winresource",
 ]
 
 [[package]]
@@ -1146,6 +1153,14 @@ dependencies = [
  "thiserror 2.0.21",
  "unicode-segmentation",
  "ureq",
+]
+
+[[package]]
+name = "corvio-dj"
+version = "0.1.0"
+dependencies = [
+ "corvio-app",
+ "winresource",
 ]
 
 [[package]]

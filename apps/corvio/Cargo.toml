@@ -1,0 +1,19 @@
+[package]
+name = "corvio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Learn to sing the songs you own, and a music player."
+build = "../build.rs"
+
+[[bin]]
+name = "corvio"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+corvio-app = { path = "../../crates/corvio-app" }
+
+# Puts the icon in the Windows program file.
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
