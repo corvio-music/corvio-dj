@@ -10,7 +10,7 @@
 | Dub: a song | Up to four lines of the song, a word to use in each and 90 seconds to write your own. Then you sing them over the backing. Points for syllables, the given word and the tune |
 | Small windows | *Disc*, a round record with the song as a line around it, or *Dash*, a bar with a raised display. Both stay above other windows |
 | Player board | Cue pads, pads that repeat a beat while held, loops, a filter and an echo. Turning the record is heard, forwards and backwards |
-| Practise one line | **Start line** takes it from slow to full speed; **Loop at 50%** repeats it slowly |
+| Practise one line | **Start line** takes it from slow to full speed; **Loop** repeats it at the chosen speed. Left and right go to the line before and after. **+** adds the next line: several lines are then looped and practised as one |
 | Settings | Every colour, fonts, sizes, corners, delays, scoring, frame rates. Six themes, three of them with a scene that moves as the song plays, or your own picture. A theme is a small text file you can share. The mascot can be removed |
 | Slow down without pitch change | Streaming **WSOLA** time-stretch, written from scratch and allocation-free, running in the audio callback |
 | Loop a line cleanly | Loop wrap goes through WSOLA's overlap-add, so it crossfades; 8 ms gain ramps on pause/play |

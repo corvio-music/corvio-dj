@@ -119,10 +119,14 @@ impl App {
             Vec2::splat(DIAL),
         );
         self.volume_dial(&mut ui.new_child(part(end)), DIAL);
-        let glass = egui::Rect::from_min_max(
-            egui::pos2(keys.right() + 12.0, plate.top() + 6.0),
-            egui::pos2(end.left() - 12.0, plate.bottom() - 6.0),
+        let across = egui::Rect::from_min_max(
+            egui::pos2(keys.right() + 12.0, plate.top()),
+            egui::pos2(end.left() - 12.0, plate.bottom()),
         );
+        let turned = egui::Layout::right_to_left(Align::Center);
+        let turned = egui::UiBuilder::new().max_rect(across).layout(turned);
+        let glass = across.shrink2(Vec2::new(0.0, 6.0));
+        let glass = glass.with_max_x(self.to_song_key(&mut ui.new_child(turned)) - 12.0);
         self.lit_display(ui, glass);
     }
 
@@ -190,7 +194,7 @@ impl App {
             }
         }
         if r.clicked() {
-            self.go_to(Tab::Player);
+            self.to_song();
         }
     }
 

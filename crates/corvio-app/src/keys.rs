@@ -46,7 +46,7 @@ pub const ACTS: [(Act, &str, &str, &str); 25] = [
     (Act::Faster, "faster", "Faster", "CloseBracket"),
     (Act::KeyDown, "key_down", "Key down", "Shift+Down"),
     (Act::KeyUp, "key_up", "Key up", "Shift+Up"),
-    (Act::Singer, "singer", "Singer on, off", "S"),
+    (Act::Singer, "singer", "Vocals on, off", "S"),
     (Act::Quieter, "quieter", "Quieter", "Minus"),
     (Act::Louder, "louder", "Louder", "Equals"),
     (Act::NextSong, "next_song", "Next song", "N"),

@@ -400,7 +400,9 @@ pub trait Controls {
     fn key(&mut self, text: impl Into<String>) -> Response;
     /// One of several choices; the chosen one stays pressed.
     fn pick<T: PartialEq>(&mut self, value: &mut T, this: T, text: impl Into<String>) -> Response;
-    /// On or off.
+    /// Opens a part of the screen, or closes it.
+    fn unfold(&mut self, value: &mut bool, text: impl Into<String>) -> Response;
+    /// On or off: a small lever with its name beside it.
     fn switch(&mut self, value: &mut bool, text: impl Into<String>) -> Response;
 }
 
@@ -418,12 +420,58 @@ impl Controls for Ui {
         r
     }
 
-    fn switch(&mut self, value: &mut bool, text: impl Into<String>) -> Response {
+    fn unfold(&mut self, value: &mut bool, text: impl Into<String>) -> Response {
         let mut r = self.add(Key::new(text).on(*value));
         if r.clicked() {
             *value = !*value;
             r.mark_changed();
         }
+        r
+    }
+
+    fn switch(&mut self, value: &mut bool, text: impl Into<String>) -> Response {
+        let (t, text) = (th(), text.into());
+        let size = if t.simple {
+            Vec2::new(34.0, 20.0)
+        } else {
+            Vec2::new(28.0, 16.0)
+        };
+        let font = egui::TextStyle::Button.resolve(self.style());
+        let ink = if *value { t.text } else { t.weak };
+        let name = self.painter().layout_no_wrap(text.clone(), font, ink);
+        let tall = self.spacing().interact_size.y.max(size.y);
+        let wide = size.x + 8.0 + name.size().x + 4.0;
+        let (rect, mut r) = self.allocate_exact_size(Vec2::new(wide, tall), Sense::click());
+        if r.clicked() {
+            *value = !*value;
+            r.mark_changed();
+        }
+        let kind = egui::WidgetType::Checkbox;
+        r.widget_info(|| egui::WidgetInfo::selected(kind, self.is_enabled(), *value, &text));
+        if !self.is_rect_visible(rect) {
+            return r;
+        }
+        let far = self.ctx().animate_bool_with_time(r.id, *value, 0.1);
+        let slot = Rect::from_min_size(
+            Pos2::new(rect.left(), (rect.center().y - size.y * 0.5).round()),
+            size,
+        );
+        let round = size.y * 0.5;
+        let p = self.painter();
+        let off = shade(t.key, if t.is_light() { -0.18 } else { -0.35 });
+        p.rect_filled(slot, round, off.lerp_to_gamma(t.song, far));
+        let rim = if r.hovered() || r.has_focus() {
+            t.lit
+        } else {
+            t.weak.gamma_multiply(0.45)
+        };
+        p.rect_stroke(slot, round, Stroke::new(1.0, rim), egui::StrokeKind::Inside);
+        let x = egui::lerp(slot.left() + round..=slot.right() - round, far);
+        let knob = off.lerp_to_gamma(on(t.song), far);
+        let knob = if *value { knob } else { t.weak };
+        p.circle_filled(Pos2::new(x, slot.center().y), round - 3.5, knob);
+        let at = Pos2::new(slot.right() + 8.0, rect.center().y - name.size().y * 0.5);
+        p.galley(at, name, ink);
         r
     }
 }

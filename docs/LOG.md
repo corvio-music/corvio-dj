@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Four places, and the way back
+- **Why:** the owner: "nothing is organised". How it was decided: [STRUCTURE.md](STRUCTURE.md).
+- **What:** Learn, Library, Player and DJ in the top bar. The pages of a place are in one row right below, so Karaoke is seen as soon as Player is open. The bar with the song at the bottom has a key that says where it leads: "Open player", "Back to Karaoke 1:24", "Back to DJ". What is on or off is a lever now; "Singer" is called "Vocals".
+- **Learn:** left and right go to the line before and after. "+" adds the next line, or Shift and a click in the list: the lines are looped, shown and practised as one.
+- **Checked:** tests for the way back from every screen, the arrows and a loop of two lines; pictures of all pages in Black and Dusk.
+
 ### Tests are built in under a minute
 - **Why:** after every change the interface was built for four to five minutes.
 - **What:** it is no longer optimised for tests. The libraries and the sound still are, so the tests run as fast as before: 48 seconds against 51.

@@ -208,6 +208,38 @@ Asked for on 26 December 2026 after using the deck.
 - [x] Two small windows to choose from: Disc and Dash
 - [x] Tests and pictures run on GitHub, so that nothing pops up here
 
+## Phase 6d: Organised ([docs/STRUCTURE.md](docs/STRUCTURE.md))
+
+Asked for on 30 December 2026 after trying the third look. Comes before Phase 7.
+
+### 6d.1 Places
+- [x] Learn, Library, Player, DJ in the top bar; the pages of a place in one row below, always there
+- [x] The song on every page: play or pause, and one click to where it plays
+- [x] Switches that look like switches: Singer, Guide, Follow and the rest
+- [x] Learn: left and right go to the line before and after; several lines as one section, looped and practised together
+### 6d.2 Clean voice and instruments (add-on)
+- [ ] Compare open models on this computer: quality, time per song, size, licence
+- [ ] Download on request, with its size; separate in the background, keep the result
+- [ ] Karaoke, Learn and word times use it
+### 6d.3 Notes
+- [ ] Measure the notes against singing with known notes, alone and inside music
+- [ ] A better note finder; the same measure afterwards
+### 6d.4 A complete player
+- [ ] Sleep timer, stay awake, stop after this song
+- [ ] Fade on pause
+- [ ] Equaliser presets, preamp, balance, mono
+- [ ] Folder view, history, most played, ratings, lists that fill themselves
+- [ ] Remember the place in long files; skip silence; save the queue as a list
+### 6d.5 DJ
+- [ ] Core: two decks and a mixer on one audio thread; beats and key of a song when it is loaded
+- [ ] Simple: waves, decks, mixer, songs below
+- [ ] Full: cues, loops, jumps, rolls, effects, recording, automatic DJ
+- [ ] Tempo and key of the whole library in the background; correct a wrong beat by hand
+- [ ] Voice, drums, bass and rest from 6d.2; samples; MIDI controllers
+### 6d.6 Themes and skins
+- [ ] Winamp skins: open `.wsz` files, in a section of their own with their pictures
+- [ ] Every theme gone over; the weak ones redone or taken out
+
 ## Phase 7: Learn your part, play together ([docs/BAND.md](docs/BAND.md), design 8, R9)
 
 Decided on 27 December 2026 after the first form and a look at other apps. Corvio helps each person in a group learn their own tricky part at home, for free, so that playing together works. It comes before 1.0. Alone is Corvio; together is **Corvio: Band**, a button in Corvio and a page on phones, not a second program.

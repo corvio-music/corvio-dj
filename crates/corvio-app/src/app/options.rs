@@ -699,7 +699,7 @@ impl App {
                     super::screen::speed_keys(ui, &mut s.first_speed);
                 });
                 yes(ui, "Next line after every try", &mut s.auto_next);
-                yes(ui, "Singer silent in learned lines", &mut s.leave_known);
+                yes(ui, "Vocals silent in learned lines", &mut s.leave_known);
             }
             "Lyrics" => {
                 row(ui, "Search online automatically", |ui| {
@@ -753,7 +753,7 @@ impl App {
         let s = &mut self.set;
         device(ui, "Microphone", &mut s.mic, &self.devices.inputs);
         row(ui, "Microphone level", |ui| {
-            ui.switch(&mut listen, "Test");
+            ui.unfold(&mut listen, "Test");
             widgets::meter(ui, level.unwrap_or(0.0) * 3.0, Vec2::new(240.0, 12.0));
         });
         let mut ms = s.voice_delay * 1000.0;
@@ -813,7 +813,7 @@ impl App {
         let before = self.chosen_theme();
         let mut t = before;
         row(ui, "Theme", |ui| {
-            ui.switch(&mut self.theme_edit, "Edit");
+            ui.unfold(&mut self.theme_edit, "Edit");
             self.theme_file(ui, &t);
         });
         if self.theme_edit && whole() {

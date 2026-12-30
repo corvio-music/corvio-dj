@@ -73,7 +73,7 @@ impl App {
     }
 
     pub(super) fn parts_key(&mut self, ui: &mut egui::Ui) {
-        let r = ui.switch(&mut self.trainer.open, "Parts");
+        let r = ui.unfold(&mut self.trainer.open, "Parts");
         r.on_hover_text("Tricky parts, slowly at first");
     }
 

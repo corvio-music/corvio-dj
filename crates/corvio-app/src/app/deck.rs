@@ -618,10 +618,8 @@ impl App {
             ui.spacing_mut().interact_size.y = 20.0;
             ui.add_enabled_ui(quiet_ok, |ui| {
                 ui.add_space(4.0);
-                let r = ui.add(Key::new("Singer").on(singer).text(12.0));
-                let r = r.on_hover_text(tip);
-                let r = r.on_disabled_hover_text("Mono recording: the singer can't be separated");
-                singer ^= r.clicked();
+                let r = ui.switch(&mut singer, "Vocals").on_hover_text(tip);
+                r.on_disabled_hover_text("Mono recording: the singer can't be separated");
             });
             if let Some(best) = fits {
                 let k = ui.add(Key::new(format!("Fits {}", key_text(best))).text(12.0));
@@ -723,7 +721,7 @@ impl App {
     pub(super) fn looped(&self) -> Option<(f64, f64)> {
         match self.ab {
             [Some(a), Some(b)] if !self.loop_line => Some((a, b)),
-            _ if self.loop_line => self.selected.and_then(|i| self.sung(i)),
+            _ if self.loop_line => self.selected.and_then(|i| self.sung_from(i)),
             _ => None,
         }
     }
@@ -779,9 +777,9 @@ impl App {
 
     pub(super) fn singer_tip(&self) -> &'static str {
         if self.song.as_ref().is_some_and(|s| s.centre > 0.9) {
-            "Turning the singer off also removes some instruments in this song"
+            "Turning the vocals off also removes some instruments in this song"
         } else {
-            "Turning the singer off leaves a faint echo"
+            "Turning the vocals off leaves a faint echo"
         }
     }
 
@@ -798,7 +796,7 @@ impl App {
             "Sound",
             |ui| {
                 ui.add_enabled_ui(quiet_ok, |ui| {
-                    ui.switch(&mut singer, "Singer")
+                    ui.switch(&mut singer, "Vocals")
                         .on_hover_text(tip)
                         .on_disabled_hover_text("Mono recording: the singer can't be separated");
                     if learned && singer {

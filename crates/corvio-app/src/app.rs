@@ -192,6 +192,8 @@ pub struct App {
     pitch: i32,
     vocal: VocalMode,
     loop_line: bool,
+    /// Lines taken as one, first and last. See [`App::section`].
+    joined: Option<(usize, usize)>,
     tab: Tab,
 
     pub playing: Playing,
@@ -605,6 +607,7 @@ impl App {
             pitch: 0,
             vocal: VocalMode::Original,
             loop_line: false,
+            joined: None,
             tab: Tab::Library,
             playing: Playing::new(&cc.egui_ctx),
             by_path: Default::default(),
@@ -997,6 +1000,7 @@ impl App {
             self.refresh_review();
         }
         self.selected = self.pending_select.take();
+        self.joined = None;
         self.tap_sync = None;
         self.word_taps = None;
         self.last_score = None;
@@ -1413,6 +1417,9 @@ impl App {
 
     fn select_line(&mut self, i: usize, seek: bool) {
         self.selected = Some(i);
+        if self.section().is_none() {
+            self.joined = None;
+        }
         self.lookup_word = None;
         if seek {
             if let Some((s, _)) = self.lyrics.span(i) {
@@ -1437,7 +1444,10 @@ impl App {
                 return;
             }
         }
-        let region = match (self.loop_line, self.selected.and_then(|i| self.sung(i))) {
+        let region = match (
+            self.loop_line,
+            self.selected.and_then(|i| self.sung_from(i)),
+        ) {
             (true, Some((s, e))) => Some(Region {
                 start: self.secs_to_frame(s),
                 end: self.secs_to_frame(e),
@@ -1448,8 +1458,58 @@ impl App {
         self.send(Command::SetRegion(region));
     }
 
+    /// The lines that are taken as one, if the chosen line is the first of them.
+    fn section(&self) -> Option<(usize, usize)> {
+        let last = self.lyrics.lines.len();
+        self.joined
+            .filter(|s| Some(s.0) == self.selected && s.1 < last)
+    }
+
+    /// When line `i` is sung, or the whole section that begins with it.
+    fn sung_from(&self, i: usize) -> Option<(f64, f64)> {
+        let (start, end) = self.sung(i)?;
+        let last = self.section().filter(|s| s.0 == i);
+        let last = last.and_then(|s| self.sung(s.1));
+        Some((start, last.map_or(end, |l| l.1)))
+    }
+
+    /// Make the section end at `last`. A line alone is no section.
+    fn join_to(&mut self, last: usize) {
+        let first = self.selected.unwrap_or(0);
+        self.selected = Some(first.min(last));
+        self.joined = (first != last).then_some((first.min(last), first.max(last)));
+        self.apply_loop();
+    }
+
+    /// The next line with words after this place, or before it.
+    fn line_beside(&self, from: usize, on: bool) -> Option<usize> {
+        let sung = |i: &usize| has_words(&self.lyrics.lines[*i].text);
+        if on {
+            (from + 1..self.lyrics.lines.len()).find(sung)
+        } else {
+            (0..from.min(self.lyrics.lines.len())).rev().find(sung)
+        }
+    }
+
+    /// One line on or back in Learn. An exercise goes there too.
+    fn step_line(&mut self, on: bool) {
+        let now = self.selected.unwrap_or(0);
+        let from = self.section().filter(|_| on).map_or(now, |s| s.1);
+        let Some(i) = self.line_beside(from, on) else {
+            return;
+        };
+        if self.practice.is_some() {
+            self.stop_practice();
+            self.joined = None;
+            self.drill_line(i);
+        } else {
+            self.joined = None;
+            self.select_line(i, true);
+        }
+    }
+
     fn play_line(&mut self, i: usize) {
-        if let Some((s, e)) = self.sung(i) {
+        if let Some((s, e)) = self.sung_from(i) {
             let mode = if self.loop_line {
                 RegionMode::Loop
             } else {
@@ -1469,23 +1529,21 @@ impl App {
     /// Learn from line `i` on through the song.
     fn drill_line(&mut self, i: usize) {
         let last = self.lyrics.lines.len().saturating_sub(1);
-        let lines = if self.practice_order != PracticeOrder::Sequential {
-            (0, last)
-        } else {
-            (i, last)
-        };
         self.selected = Some(i);
+        let lines = match (self.section(), self.practice_order) {
+            (Some(s), _) => s,
+            (None, PracticeOrder::Sequential) => (i, last),
+            (None, _) => (0, last),
+        };
         self.start_practice(lines);
     }
 
-    /// Loop one line at half speed so every syllable can be heard.
-    fn slow_loop_line(&mut self, i: usize) {
+    /// Loop a line or a section at this speed, so every syllable can be heard.
+    fn loop_at(&mut self, i: usize, speed: f64) {
         self.select_line(i, false);
-        self.speed = 0.5;
-        self.send(Command::SetSpeed(0.5));
+        self.change_speed(speed);
         self.loop_line = true;
         self.play_line(i);
-        self.status = "Looping line at 50%".into();
     }
 
     fn start_practice(&mut self, lines: (usize, usize)) {
@@ -1515,14 +1573,19 @@ impl App {
                 sung.unwrap_or((start, start))
             })
             .collect();
+        let section = self.section() == Some(lines);
         let cfg = PracticeConfig {
             focus: self.exercise(),
             turn: self.turn,
-            order: self.practice_order,
+            order: if section {
+                PracticeOrder::Together
+            } else {
+                self.practice_order
+            },
             first: self.set.first_speed / 100.0,
             pass_score: self.set.pass_score as f32,
             misses: self.set.tries as u32,
-            stay: !self.set.auto_next,
+            stay: section || !self.set.auto_next,
             ..Default::default()
         };
         let sr = self.song.as_ref().unwrap().sample_rate;
@@ -1805,6 +1868,10 @@ impl App {
                 return;
             }
             _ => {}
+        }
+        let learn = self.tab == Tab::Practice && self.way == Way::Learn;
+        if learn && !self.set.recall && matches!(act, Act::Back | Act::Forward) {
+            return self.step_line(act == Act::Forward);
         }
         // The rest would spoil a recording or an exercise.
         if self.singing.is_some() || self.practice.is_some() || self.song.is_none() {
@@ -2407,7 +2474,7 @@ impl App {
         self.hover_line = hovered;
         match action {
             Some((i, true)) => self.drill_line(i),
-            Some((i, false)) => self.slow_loop_line(i),
+            Some((i, false)) => self.loop_at(i, 0.5),
             None => {}
         }
         if let Some((i, play)) = clicked {
@@ -2556,7 +2623,11 @@ impl App {
             // Between lines, stay on the last one shown.
             None => match &self.word_taps {
                 Some(t) => (t.line, t.line),
-                None => playing.or(self.selected).map_or((0, 0), |i| (i, i)),
+                None => {
+                    let i = playing.or(self.selected).unwrap_or(0);
+                    let whole = self.section().filter(|s| (s.0..=s.1).contains(&i));
+                    whole.unwrap_or((i, i))
+                }
             },
         };
         // Not in the middle of an exercise: it is judged by what is shown.

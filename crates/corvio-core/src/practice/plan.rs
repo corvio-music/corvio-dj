@@ -11,6 +11,8 @@ pub enum PracticeOrder {
     Backchain,
     /// Learn `n` lines individually, then sing them together; repeat.
     Chunks(usize),
+    /// All of them as one.
+    Together,
 }
 
 pub type Unit = (usize, usize);
@@ -22,6 +24,7 @@ pub fn units(lines: (usize, usize), order: PracticeOrder) -> Vec<Unit> {
         return Vec::new();
     }
     match order {
+        PracticeOrder::Together => vec![lines],
         PracticeOrder::Sequential => (first..=last).map(|i| (i, i)).collect(),
         PracticeOrder::Backchain => {
             let mut out = Vec::new();

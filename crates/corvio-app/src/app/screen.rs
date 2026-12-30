@@ -371,7 +371,7 @@ impl App {
                     part_keys(ui, song_key, locked, &mut part, &mut hum);
                     if has_dub {
                         ui.add_space(6.0);
-                        ui.switch(&mut dub, "Dub")
+                        ui.unfold(&mut dub, "Dub")
                             .on_hover_text("Your words instead of the song's");
                     }
                 }
@@ -683,11 +683,11 @@ impl App {
                         .on_hover_text(why);
                 }
                 if any_removed {
-                    ui.switch(&mut removed, &removed_name)
+                    ui.unfold(&mut removed, &removed_name)
                         .on_hover_text("Kept for 7 days");
                 }
                 if several && hide {
-                    ui.switch(&mut open, "Voices");
+                    ui.unfold(&mut open, "Voices");
                 }
             },
             |ui| {
@@ -919,7 +919,7 @@ impl App {
             let (mut more, recall) = (self.learn_extras, self.set.recall);
             let options = |ui: &mut egui::Ui| {
                 if !recall {
-                    ui.switch(&mut more, "Options");
+                    ui.unfold(&mut more, "Options");
                 }
             };
             section(ui, "Practice", options, |ui| self.coach_options(ui));
@@ -954,6 +954,31 @@ impl App {
         );
     }
 
+    /// Which lines are learned together: one more at the end, or one fewer.
+    fn section_keys(&mut self, ui: &mut egui::Ui, i: usize) {
+        let last = self.section().map_or(i, |s| s.1);
+        let more = self.line_beside(last, true);
+        let fewer = self.line_beside(last, false).filter(|_| last > i);
+        ui.spacing_mut().item_spacing.x = 4.0;
+        let key = |name| Key::new(name).text(15.0).min_size(Vec2::new(32.0, 32.0));
+        let less = ui.add_enabled(fewer.is_some(), key("-"));
+        if less.on_hover_text("One line fewer").clicked() {
+            self.join_to(fewer.unwrap().max(i));
+        }
+        let name = if last > i {
+            format!("Lines {} to {}", i + 1, last + 1)
+        } else {
+            format!("Line {}", i + 1)
+        };
+        let size = Vec2::new(96.0, 32.0);
+        let middle = egui::Layout::centered_and_justified(egui::Direction::LeftToRight);
+        ui.allocate_ui_with_layout(size, middle, |ui| ui.label(name));
+        let plus = ui.add_enabled(more.is_some(), key("+"));
+        if plus.on_hover_text("The next line too").clicked() {
+            self.join_to(more.unwrap());
+        }
+    }
+
     fn coach_options(&mut self, ui: &mut egui::Ui) {
         if !self.lyrics.is_synced() && !self.set.recall {
             ui.horizontal(|ui| {
@@ -966,25 +991,51 @@ impl App {
             return;
         }
         let i = self.selected.unwrap_or(0);
+        // One row in every window; what does not fit is under Options.
+        let narrow = ui.available_width() < 700.0;
+        let stay_key = |ui: &mut egui::Ui, auto: &mut bool| {
+            let mut stay = !*auto;
+            ui.switch(&mut stay, STAY).on_hover_text(STAY_TIP);
+            *auto = !stay;
+        };
         ui.horizontal_wrapped(|ui| {
-            let size = Vec2::new(98.0, 32.0);
+            let size = Vec2::new(if narrow { 70.0 } else { 98.0 }, 32.0);
             if self.set.recall {
                 return self.recall_keys(ui, size);
             }
-            if ui.add(Key::new("Loop at 50%").min_size(size)).clicked() {
-                self.slow_loop_line(i);
+            self.section_keys(ui, i);
+            ui.add_space(6.0);
+            let key = Key::new("Loop").on(self.loop_line).min_size(size);
+            if ui
+                .add(key)
+                .on_hover_text("Repeat it at this speed")
+                .clicked()
+            {
+                if self.loop_line {
+                    self.no_loop();
+                    self.change_speed(1.0);
+                } else {
+                    self.loop_at(i, self.set.first_speed / 100.0);
+                }
             }
             self.build_up_key(ui, size);
-            ui.add_space(10.0);
-            ui.label(RichText::new("Speed").weak());
-            speed_keys(ui, &mut self.set.first_speed);
-            ui.add_space(10.0);
-            let mut stay = !self.set.auto_next;
-            ui.switch(&mut stay, STAY).on_hover_text(STAY_TIP);
-            self.set.auto_next = !stay;
+            ui.add_space(if narrow { 4.0 } else { 10.0 });
+            if !narrow {
+                ui.label(RichText::new("Speed").weak());
+            }
+            if speed_keys(ui, &mut self.set.first_speed) && self.loop_line {
+                self.change_speed(self.set.first_speed / 100.0);
+            }
+            if !narrow {
+                ui.add_space(10.0);
+                stay_key(ui, &mut self.set.auto_next);
+            }
         });
         if !self.learn_extras || self.set.recall {
             return;
+        }
+        if narrow {
+            stay_key(ui, &mut self.set.auto_next);
         }
         ui.add_space(6.0);
         let wide = ui.available_width() > 780.0;
@@ -1076,7 +1127,9 @@ impl App {
             }
         } else if self.lyrics.is_synced() && !self.set.recall {
             let i = self.selected.unwrap_or(0);
-            let name = if self.practice_order == PracticeOrder::Sequential {
+            let name = if let Some((a, b)) = self.section() {
+                format!("Start lines {} to {}", a + 1, b + 1)
+            } else if self.practice_order == PracticeOrder::Sequential {
                 format!("Start line {}", i + 1)
             } else {
                 "Start song".into()
@@ -1130,7 +1183,7 @@ impl App {
         let tip = self.singer_tip();
         let mut singer = self.vocal == VocalMode::Original;
         r.add_enabled_ui(can && !going && !self.hearing_take, |ui| {
-            ui.switch(&mut singer, "Singer")
+            ui.switch(&mut singer, "Vocals")
                 .on_hover_text(tip)
                 .on_disabled_hover_text("Mono recording: the singer can't be separated");
         });
@@ -1164,7 +1217,10 @@ impl App {
                         Some(_) => sung.map(|s| s.score),
                         None => self.progress.get(&(i as i64)).map(|p| p.best_score),
                     };
-                    let on = self.selected == Some(i);
+                    let on = match self.section() {
+                        Some((a, b)) => (a..=b).contains(&i),
+                        None => self.selected == Some(i),
+                    };
                     let color = if now == Some(i) { t.song } else { t.text };
                     let width = ui.available_width() - 4.0;
                     let text = self.line_text(i);
@@ -1236,7 +1292,12 @@ impl App {
         if let (Some((i, play)), None, None, None) =
             (picked, &self.practice, &self.singing, self.tap_sync)
         {
-            self.select_line(i, true);
+            if ui.input(|i| i.modifiers.shift) {
+                self.join_to(i);
+            } else {
+                self.joined = None;
+                self.select_line(i, true);
+            }
             if play {
                 self.play_line(i);
             }
@@ -1329,5 +1390,28 @@ impl App {
         if let Some(p) = open.into_inner() {
             let _ = std::process::Command::new("explorer").arg(p).spawn();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::look::Look;
+
+    #[test]
+    fn arrows_change_the_line_and_several_lines_are_looped_as_one() {
+        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
+        let demo = demo.join("Corvio Demo - Line by Line.wav");
+        let mut look = Look::new();
+        look.run(&format!("open:{};wait:0.1;click:Learn", demo.display()));
+        look.run("wait:0.1;key:Right;key:Right;key:Left;wait:0.1");
+        assert_eq!(look.app.state().app().selected, Some(1));
+        look.run("click:+;wait:0.1;click:+;click:-;click:Loop;wait:0.1");
+        let mut app = look.app.state_mut().app();
+        assert_eq!(app.section(), Some((1, 2)));
+        let (from, to) = (app.sung(1).unwrap().0, app.sung(2).unwrap().1);
+        assert_eq!(app.looped(), Some((from, to)));
+        app.step_line(true);
+        assert_eq!((app.selected, app.section()), (Some(3), None));
     }
 }

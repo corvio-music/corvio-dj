@@ -130,42 +130,8 @@ impl App {
                             });
                         }
                     }
-                    // The pages of the place someone is in.
-                    if here.is_some_and(|p| p != Home::Library) {
-                        ui.add_space(if narrow { 4.0 } else { 12.0 });
-                        hud::divider(ui, TALL);
-                        ui.add_space(if narrow { 4.0 } else { 10.0 });
-                    }
-                    let words = (Tab::Words, Way::Learn);
-                    let warm = (Tab::Warm, Way::Learn);
-                    let pages: &[_] = match here {
-                        Some(Home::Learn) => &[
-                            (Home::Learn.first(), "Lines"),
-                            (warm, "Warm-up"),
-                            (words, "Words"),
-                        ],
-                        Some(Home::Player) => &[
-                            (Home::Player.first(), "Deck"),
-                            ((Tab::Practice, Way::Along), "Karaoke"),
-                        ],
-                        _ => &[],
-                    };
-                    ui.visuals_mut().button_frame = false;
-                    let colour = match here {
-                        Some(Home::Learn) => learn_colour(),
-                        _ => t.song,
-                    };
-                    for (page, name) in pages {
-                        let on = self.page() == *page;
-                        let k = Key::new(*name).on(on).ink(colour).text(size - 0.5);
-                        if ui.add(k.min_size(vec2(0.0, 30.0))).clicked() {
-                            to = Some(*page);
-                        }
-                    }
-                    match to {
-                        Some((Tab::Practice, way)) => self.go_way(way),
-                        Some((tab, _)) => self.go_to(tab),
-                        None => {}
+                    if let Some(leaf) = to {
+                        self.open_leaf(leaf);
                     }
                     if self.playing.opening()
                         || self.lyrics_rx.is_some()
@@ -190,40 +156,99 @@ impl App {
                                 self.show_mini(true);
                             }
                         });
-                        self.back_key(ui);
                         self.note(ui);
                     });
                 });
             });
+        self.pages(ctx);
     }
 
-    /// Back to the singing that was left, and on with it.
-    fn back_key(&mut self, ui: &mut egui::Ui) {
-        let here = self.song.as_ref().map(|s| &s.path);
-        let left = self.left.as_ref().filter(|l| Some(&l.song) == here);
-        // In Learn or the Player it is one of the names beside this already.
-        let there = |l: &&Left| {
-            let home = match l.way {
-                Way::Learn => Home::Learn,
-                Way::Along => Home::Player,
-            };
-            self.place() == Some(home)
-        };
-        let Some(l) = left.filter(|l| !there(l)) else {
-            return;
-        };
-        let name = if l.way == Way::Learn {
-            "Learn"
-        } else {
-            "Karaoke"
-        };
-        let name = format!("Back to {name}  {}", widgets::fmt_clock(l.pos));
-        ui.visuals_mut().button_frame = false;
-        let k = Key::new(name).glow(th().song);
-        if ui.add(k.min_size(vec2(0.0, 28.0))).clicked() {
-            self.go_back();
+    fn open_leaf(&mut self, (tab, way): Leaf) {
+        match tab {
+            Tab::Practice => self.go_way(way),
+            _ => self.go_to(tab),
         }
-        ui.add_space(8.0);
+    }
+
+    /// The pages of the place someone is in, as the Library has its views.
+    fn pages(&mut self, ctx: &egui::Context) {
+        let t = th();
+        let warm = (Tab::Warm, Way::Learn);
+        let words = (Tab::Words, Way::Learn);
+        let (pages, colour): (&[_], _) = match self.place() {
+            Some(Home::Learn) => (
+                &[
+                    (Home::Learn.first(), "Lines"),
+                    (warm, "Warm-up"),
+                    (words, "Words"),
+                ],
+                learn_colour(),
+            ),
+            Some(Home::Player) => (
+                &[
+                    (Home::Player.first(), "Listen"),
+                    ((Tab::Practice, Way::Along), "Karaoke"),
+                ],
+                t.song,
+            ),
+            _ => return,
+        };
+        let here = self.page();
+        let mut to = None;
+        egui::TopBottomPanel::top("pages")
+            .frame(egui::Frame::new().fill(t.over(t.back())))
+            .exact_height(34.0)
+            .show_separator_line(false)
+            .show(ctx, |ui| {
+                ui.horizontal_centered(|ui| {
+                    ui.add_space(12.0);
+                    ui.visuals_mut().button_frame = false;
+                    ui.spacing_mut().item_spacing.x = 10.0;
+                    for (page, name) in pages {
+                        let k = Key::new(*name).on(here == *page).ink(colour);
+                        if ui.add(k.text(14.0).min_size(vec2(0.0, 28.0))).clicked() {
+                            to = Some(*page);
+                        }
+                    }
+                });
+            });
+        if let Some(leaf) = to {
+            self.open_leaf(leaf);
+        }
+    }
+
+    /// The singing that was left in this song.
+    fn left_here(&self) -> Option<&Left> {
+        let here = self.song.as_ref().map(|s| &s.path);
+        self.left.as_ref().filter(|l| Some(&l.song) == here)
+    }
+
+    /// To where the song is playing, with the name of that place. Returns
+    /// where the key begins.
+    pub(super) fn to_song_key(&mut self, ui: &mut egui::Ui) -> f32 {
+        let name = match self.left_here() {
+            Some(l) => {
+                let place = match l.way {
+                    Way::Learn => "Learn",
+                    Way::Along => "Karaoke",
+                };
+                format!("Back to {place}  {}", widgets::fmt_clock(l.pos))
+            }
+            None => "Open player".into(),
+        };
+        let r = ui.add(Key::new(name).min_size(vec2(96.0, 30.0)));
+        if r.clicked() {
+            self.to_song();
+        }
+        r.rect.left()
+    }
+
+    pub(super) fn to_song(&mut self) {
+        if self.left_here().is_some() {
+            self.go_back();
+        } else {
+            self.go_to(Tab::Player);
+        }
     }
 
     pub(super) fn go_back(&mut self) {
@@ -435,7 +460,7 @@ mod tests {
         let mut look = Look::new();
         look.run(&format!("open:{};wait:0.1", demo.display()));
         let steps = [
-            "Player", "Karaoke", "Learn", "Recall", "Tune", "Player", "Deck", "Learn", "Words",
+            "Player", "Karaoke", "Learn", "Recall", "Tune", "Player", "Listen", "Learn", "Words",
             "Warm-up", "Settings", "Library", "Artists",
         ];
         let shown = |look: &Look| {

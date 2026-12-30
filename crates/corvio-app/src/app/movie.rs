@@ -428,7 +428,7 @@ impl App {
         });
     }
 
-    fn step_line(&mut self, by: isize) {
+    fn move_line(&mut self, by: isize) {
         let m = &mut self.movie;
         let n = m.scene.as_ref().map_or(1, |s| s.lines.len());
         m.at = m.at.saturating_add_signed(by).min(n - 1);
@@ -844,7 +844,7 @@ impl App {
             let going = playing && self.movie.whole;
             let name = if going { "Stop" } else { "Whole scene" };
             whole = e.key(name).clicked();
-            e.switch(&mut self.movie.words, "Words");
+            e.unfold(&mut self.movie.words, "Words");
             let at = self.movie.at;
             if let Some(d) = &mut self.movie.said[at] {
                 let next = VOICES.iter().position(|v| *v == d.voice).unwrap_or(0) + 1;
@@ -867,7 +867,7 @@ impl App {
                 self.hear_scene();
             }
         } else if to != 0 && !saying {
-            self.step_line(to);
+            self.move_line(to);
         }
     }
 }
@@ -941,8 +941,8 @@ mod tests {
             let mic = Recorder::simulated(sound.to_mono(), sound.sample_rate);
             app.mic = Some(ManuallyDrop::new(mic));
         }
-        look.run("click:Line 2;wait:0.3");
-        assert!(look.app.state().app().is_playing(), "a line is heard");
+        look.run("click:Line 2");
+        until(&mut look, &|a| a.is_playing());
         look.run("click:Record");
         until(&mut look, &|a| a.movie.mix.is_some());
         let marks = {

@@ -318,3 +318,12 @@ The room stands beside the film: who is in it, their dubs, stars, and calls over
 
 <a href="34-together-room.webp"><img src="34-together-room.webp" width="49%" alt="Dub together: room"></a>
 <a href="34-together-hosting.webp"><img src="34-together-hosting.webp" width="49%" alt="Dub together: hosting"></a>
+
+## Four places, 30 December
+
+The pages of a place stand below the top bar, and the bar at the bottom says where it leads back to. In Learn, two lines as one section.
+
+<a href="36-places-learn.webp"><img src="36-places-learn.webp" width="49%" alt="Four places: learn"></a>
+<a href="36-places-library.webp"><img src="36-places-library.webp" width="49%" alt="Four places: library"></a>
+<a href="36-places-player.webp"><img src="36-places-player.webp" width="49%" alt="Four places: player"></a>
+<a href="36-places-karaoke.webp"><img src="36-places-karaoke.webp" width="49%" alt="Four places: karaoke"></a>

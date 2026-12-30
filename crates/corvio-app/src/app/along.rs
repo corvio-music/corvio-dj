@@ -90,7 +90,7 @@ impl App {
                 self.about_key(&mut top);
                 if self.has_dub() {
                     let mut dub = self.dub.sing;
-                    let r = top.switch(&mut dub, "Dub");
+                    let r = top.unfold(&mut dub, "Dub");
                     if r.on_hover_text("Your words instead of the song's")
                         .changed()
                     {

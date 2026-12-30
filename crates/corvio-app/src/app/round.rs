@@ -309,7 +309,7 @@ impl App {
                 }
                 if *page == Page::Movie {
                     ui.add_space(8.0);
-                    ui.switch(&mut self.together.shown, "Together");
+                    ui.unfold(&mut self.together.shown, "Together");
                 }
                 let name = self.movie.scene.as_ref().map(|s| s.name.clone());
                 if let (Page::Movie, Some(name)) = (*page, name) {
