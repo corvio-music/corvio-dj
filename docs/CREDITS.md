@@ -9,12 +9,11 @@ Pictures in the built-in themes.
 | End credits, forest | [Mountain at Dusk Background](https://opengameart.org/content/mountain-at-dusk-background) | [ansimuz](https://opengameart.org/users/ansimuz) | CC0 1.0 | Shown darker |
 | End credits, town, and Tokyo night | [Skyline Background](https://opengameart.org/content/skyline-background) | [FabinhoSC](https://opengameart.org/users/fabinhosc) | CC0 1.0 | Sky and stars rearranged for the window |
 
-Used to render the knobs, faders, record player and shelf (`tools/render_parts.py`); the models are the project's own.
+Used to render the knobs, faders and record player (`tools/render_parts.py`); the models are the project's own.
 
 | For | From | By | Licence |
 |---|---|---|---|
 | Light and reflections | [Studio Small 09](https://polyhaven.com/a/studio_small_09) | [Poly Haven](https://polyhaven.com) | CC0 1.0 |
-| The shelf's wood | [Smoked Walnut Veneer](https://polyhaven.com/a/smoked_walnut_veneer) | Poly Haven | CC0 1.0 |
 
 Album covers in the README's pictures. The albums and bands are made up; the covers are paintings and prints from the [Cleveland Museum of Art](https://www.clevelandart.org/open-access), all CC0 1.0, cropped to a square.
 

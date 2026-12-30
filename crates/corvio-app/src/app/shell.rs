@@ -89,13 +89,10 @@ impl App {
         egui::TopBottomPanel::top("top")
             .frame(frame)
             .show(ctx, |ui| {
-                // The plate is only as long as the names on it.
-                let plate = ui.painter().add(egui::Shape::Noop);
                 ui.horizontal(|ui| {
                     ui.set_height(TALL);
                     ui.spacing_mut().item_spacing.x = 0.0;
                     ui.add_space(8.0);
-                    let from = ui.cursor().left();
                     let tab = |name, icon, on, color, size| hud::Tab {
                         name,
                         icon,
@@ -134,16 +131,12 @@ impl App {
                             });
                         }
                     }
-                    let own = egui::Rect::from_x_y_ranges(
-                        from..=ui.cursor().left() + 6.0,
-                        ui.max_rect().center().y - 15.0..=ui.max_rect().center().y + 15.0,
-                    );
-                    let round = if t.simple { 15 } else { 8 };
-                    let slab = hud::slab(ui.painter(), own, round);
-                    ui.painter().set(plate, slab);
-
                     // The pages of the place someone is in.
-                    ui.add_space(if narrow { 10.0 } else { 20.0 });
+                    if here.is_some_and(|p| p != Home::Library) {
+                        ui.add_space(if narrow { 4.0 } else { 12.0 });
+                        hud::divider(ui, TALL);
+                        ui.add_space(if narrow { 4.0 } else { 10.0 });
+                    }
                     let words = (Tab::Words, Way::Learn);
                     let warm = (Tab::Warm, Way::Learn);
                     let pages: &[_] = match here {

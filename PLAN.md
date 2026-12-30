@@ -197,6 +197,11 @@ Asked for on 26 December 2026 after using the deck.
 ### 6c.5 Dub game
 - [x] A few lines, a word to use in each and 90 seconds: write, sing, get points, hear it. Opened from the menu only
 - [ ] After the owner has played it: whether time, points and given words are right
+### 6c.6 Third look (30 December 2026)
+- [x] Learn, Library and Player in place of six names; Words is one page; quiet names, no violet blocks
+- [x] Turning the record is heard
+- [x] Player: a larger record and one board: pads, loop, filter, echo
+- [x] Front page as one scene; the wooden shelf went
 
 ## Phase 7: Learn your part, play together ([docs/BAND.md](docs/BAND.md), design 8, R9)
 

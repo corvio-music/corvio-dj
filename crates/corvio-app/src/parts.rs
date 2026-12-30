@@ -2,7 +2,7 @@
 //! `tools/render_parts.py` makes them in grey; the theme's colours are laid
 //! over them here.
 
-use egui::{pos2, vec2, Color32, Mesh, Painter, Pos2, Rect, Shape, TextureHandle, Vec2};
+use egui::{pos2, vec2, Color32, Mesh, Painter, Pos2, Rect, TextureHandle, Vec2};
 
 use std::sync::Arc;
 
@@ -23,7 +23,7 @@ macro_rules! parts {
 }
 parts! {
     Knob "knob" Volume "volume" Fader "fader_cap" Arm "arm" Base "base"
-    Platter "platter" Spine "spine" Board "board"
+    Platter "platter" Spine "spine"
 }
 
 /// Knobs come in this many positions, eight in a row.
@@ -102,36 +102,6 @@ fn one_turn(p: &Painter, part: Part, k: u32, side: u32) -> TextureHandle {
     };
     p.ctx()
         .load_texture("knob", pic, egui::TextureOptions::LINEAR)
-}
-
-/// A plate of any size: its corners stay as they are, `edge` points wide, and
-/// the rest is stretched. `scale` is points for a dot of the picture.
-pub fn plate(p: &Painter, part: Part, r: Rect, edge: f32, scale: f32, tint: Color32) -> Shape {
-    let t = picture(p, part);
-    let edge = edge.min(r.width() * 0.5).min(r.height() * 0.5);
-    let uv = vec2(edge, edge) / (t.size_vec2() * scale);
-    let uv = uv.min(Vec2::splat(0.5));
-    let mut m = Mesh::with_texture(t.id());
-    let xs = [r.left(), r.left() + edge, r.right() - edge, r.right()];
-    let ys = [r.top(), r.top() + edge, r.bottom() - edge, r.bottom()];
-    let (us, vs) = ([0.0, uv.x, 1.0 - uv.x, 1.0], [0.0, uv.y, 1.0 - uv.y, 1.0]);
-    for (y, v) in ys.into_iter().zip(vs) {
-        for (x, u) in xs.into_iter().zip(us) {
-            m.vertices.push(egui::epaint::Vertex {
-                pos: pos2(x, y),
-                uv: pos2(u, v),
-                color: tint,
-            });
-        }
-    }
-    for j in 0..3 {
-        for i in 0..3 {
-            let a = j * 4 + i;
-            m.add_triangle(a, a + 1, a + 4);
-            m.add_triangle(a + 1, a + 4, a + 5);
-        }
-    }
-    m.into()
 }
 
 /// A picture turned by `angle` around the point `pin` of it (0 to 1 each way),

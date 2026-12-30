@@ -282,3 +282,10 @@ The record takes nearly half of the screen. Everything else is on one slim board
 
 <a href="29-deck-player.webp"><img src="29-deck-player.webp" width="49%" alt="The deck"></a>
 <a href="29-deck-wide.webp"><img src="29-deck-wide.webp" width="49%" alt="The deck in a wide window"></a>
+
+## One scene at the top, 30 December
+
+The last song on a ledge of dark metal, its colours on the wall, Crovious beside it. The wooden shelf went.
+
+<a href="30-ledge-front.webp"><img src="30-ledge-front.webp" width="49%" alt="One scene at the top: front"></a>
+<a href="30-ledge-dusk.webp"><img src="30-ledge-dusk.webp" width="49%" alt="One scene at the top: dusk"></a>

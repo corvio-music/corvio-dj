@@ -1,9 +1,9 @@
-"""Models the hardware on the screens (knobs, faders, record player, shelf) and renders it
+"""Models the hardware on the screens (knobs, faders, record player) and renders it
 with real light, so that nothing has to be faked with gradients.
 
-    python tools/render_parts.py LIGHT.hdr WALNUT.jpg [part ...]
+    python tools/render_parts.py LIGHT.hdr [part ...]
 
-LIGHT and WALNUT are CC0 files from Poly Haven (docs/CREDITS.md). Pictures go
+LIGHT is a CC0 file from Poly Haven (docs/CREDITS.md). Pictures go
 to crates/corvio-app/assets/parts in neutral grey; the app colours them by
 theme. All of it takes about 5 minutes. Set BLENDER if it is not found.
 """
@@ -13,7 +13,7 @@ import sys
 
 try:
     import bpy
-    LIGHT, WALNUT, OUT, *ONLY = sys.argv[sys.argv.index("--") + 1:]
+    LIGHT, OUT, *ONLY = sys.argv[sys.argv.index("--") + 1:]
 except ImportError:
     bpy = None
 TAU = math.tau
@@ -271,25 +271,6 @@ def spine():
     shoot("spine")
 
 
-def board():
-    """The shelf's edge, of walnut."""
-    scene(1024, 48, 10.24)
-    m = stuff(.3, 0, .45, coat=.25)
-    n, l = m.node_tree.nodes, m.node_tree.links
-    t, at, size = (n.new(x) for x in ("ShaderNodeTexImage", "ShaderNodeTexCoord", "ShaderNodeMapping"))
-    t.image = bpy.data.images.load(WALNUT)
-    size.inputs["Scale"].default_value = (.22, .16, 1)
-    size.inputs["Rotation"].default_value = (0, 0, 0)
-    l.new(at.outputs["Object"], size.inputs["Vector"])
-    l.new(size.outputs["Vector"], t.inputs["Vector"])
-    dye = n.new("ShaderNodeGamma")
-    dye.inputs["Gamma"].default_value = 2.6
-    l.new(t.outputs["Color"], dye.inputs["Color"])
-    l.new(dye.outputs["Color"], n["Principled BSDF"].inputs["Base Color"])
-    box((10.2, .42, .4), (0, 0, 0), m, .05)
-    shoot("board")
-
-
 ALL = {
     "knob": lambda: knob("knob", 46, dict(grey=.10, metal=0, rough=.42), dict(grey=.13, rough=.30, spun=.6), 30, .62, "line"),
     "volume": lambda: knob("volume", 46, dict(grey=.46, rough=.28), dict(grey=.50, rough=.27, spun=.85), 60, .74, "dot"),
@@ -298,7 +279,6 @@ ALL = {
     "base": base,
     "platter": platter,
     "spine": spine,
-    "board": board,
 }
 
 STRIP = ("knob", "volume")
@@ -312,7 +292,7 @@ def main():
 
     from PIL import Image
 
-    light, walnut, *only = sys.argv[1:]
+    light, *only = sys.argv[1:]
     here = os.path.dirname(os.path.abspath(__file__))
     out = os.path.join(here, "../crates/corvio-app/assets/parts")
     os.makedirs(out, exist_ok=True)
@@ -321,7 +301,7 @@ def main():
         def go(name):
             to = tmp if name in STRIP else out
             line = [blender, "-b", "--factory-startup", "--python-exit-code", "1", "-P",
-                    os.path.abspath(__file__), "--", light, walnut, to, name]
+                    os.path.abspath(__file__), "--", light, to, name]
             done = subprocess.run(line, capture_output=True, text=True)
             print(name, "ok" if done.returncode == 0 else done.stdout[-1500:], flush=True)
 

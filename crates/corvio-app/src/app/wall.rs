@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::hud;
-use crate::parts::{self, Part};
+use crate::parts;
 use crate::theme::{on, shade};
 use egui::{pos2, vec2, Align2, FontId, Rect, Stroke};
 
@@ -98,8 +98,9 @@ struct Tile {
 /// What was clicked on the shelf.
 enum Shelved {
     Song(usize),
-    /// The last song, to learn it.
+    /// The last song, to learn it or to sing along.
     Learn(usize),
+    Sing(usize),
     Pick(usize),
     /// A pinned song, by its path.
     Track(String),
@@ -156,7 +157,10 @@ const CARD: f32 = 38.0;
 /// Room for the name below a cover.
 const NAME: f32 = 38.0;
 /// How far the shelf's board is below the top of the page.
-const BOARD: f32 = 158.0;
+const BOARD: f32 = 178.0;
+/// The cover of the last song, and of the others beside it.
+const LAST: f32 = 160.0;
+const SMALL: f32 = 84.0;
 
 /// Rows that end at both edges, `heads` being dividers. A row has large
 /// covers and, between them, small ones two on top of each other; which are
@@ -429,14 +433,17 @@ impl App {
                     self.open_song(p);
                 }
             }
-            Some(Shelved::Learn(i)) => {
+            Some(k @ (Shelved::Learn(i) | Shelved::Sing(i))) => {
                 let s = &self.library[i];
                 let (id, path) = (s.id, PathBuf::from(&s.path));
                 if !path.exists() {
                     self.status = format!("File not found: {}", path.display());
                     return;
                 }
-                self.go_way(Way::Learn);
+                self.go_way(match k {
+                    Shelved::Sing(_) => Way::Along,
+                    _ => Way::Learn,
+                });
                 if self.song.as_ref().and_then(|s| s.id) != Some(id) {
                     self.open_song(path);
                 }
@@ -594,25 +601,25 @@ impl App {
             one_line(&p, at, wide, name, 12.5, t.text);
             one_line(&p, at + vec2(0.0, 15.0), wide, sub, 11.0, t.weak);
         };
-        let board = Rect::from_min_max(pos2(r.left(), top), pos2(r.right(), top + 13.0));
-        if t.simple {
-            p.add(hud::slab(&p, board, 6));
-        } else {
-            let low = board.translate(vec2(0.0, 4.0));
-            p.rect_filled(
-                low.shrink2(vec2(3.0, 0.0)),
-                3.0,
-                Color32::from_black_alpha(110),
-            );
-            p.add(parts::plate(
-                &p,
-                Part::Board,
-                board,
-                6.0,
-                0.5,
-                Color32::WHITE,
-            ));
+        // Light from the last cover, below everything else.
+        let last = self.recent.first().and_then(|&i| self.library.get(i));
+        if let Some(l) = last.and_then(|s| self.shelf.covers.light(&s.path)) {
+            let strong = if t.is_light() { 0.25 } else { 0.42 };
+            let far = Rect::from_min_max(r.min, pos2(r.right(), top + 34.0));
+            hud::cast(&p, far.expand2(vec2(14.0, 0.0)), l, strong);
         }
+        // A ledge of dark metal.
+        let board = Rect::from_min_max(pos2(r.left(), top), pos2(r.right(), top + 5.0));
+        let below = Rect::from_min_max(board.left_bottom(), board.right_bottom() + vec2(0.0, 9.0));
+        hud::fade(
+            &p,
+            below,
+            Color32::from_black_alpha(90),
+            Color32::TRANSPARENT,
+        );
+        p.rect_filled(board, 1.0, shade(t.over(t.key), -0.05));
+        let line = Stroke::new(1.0, shade(t.over(t.key), 0.28));
+        p.hline(board.x_range(), top + 0.5, line);
 
         // From the right.
         let mut x = r.right() - 6.0;
@@ -631,7 +638,7 @@ impl App {
         }
         if self.set.crovious {
             if let Some(i) = self.his_pick() {
-                let side = 96.0;
+                let side = SMALL;
                 x -= side;
                 let at = Rect::from_min_size(pos2(x, top - side), Vec2::splat(side));
                 let a = &self.shelf.albums[i];
@@ -650,10 +657,10 @@ impl App {
                 label(x, side, &name, &artist);
                 x -= 8.0;
             }
-            let size = crate::mascot::size(138.0);
+            let size = crate::mascot::size(146.0);
             x -= size.x;
             let seat = Rect::from_min_size(pos2(x, top - size.y + 1.0), size);
-            let left = (x - 340.0).max(r.left() + 160.0);
+            let left = (x - 300.0).max(r.left() + LAST + 230.0);
             self.crovious(ui, seat, r.with_min_x(left));
             if self.set.crovious_box && x - left > 110.0 {
                 x = left;
@@ -681,7 +688,7 @@ impl App {
         // Pinned ones first; what is gone from the library is passed over.
         let pins = self.set.pins.clone();
         for (n, pin) in pins.lines().enumerate() {
-            let side = 96.0;
+            let side = SMALL;
             if at + side > x - 8.0 {
                 break;
             }
@@ -719,7 +726,7 @@ impl App {
             at += side + 10.0;
         }
         for (n, i) in self.recent.clone().into_iter().take(9).enumerate() {
-            let side = if n == 0 { 146.0 } else { 96.0 };
+            let side = if n == 0 { LAST } else { SMALL };
             if (n > 0 || !pins.is_empty()) && at + side > x - 8.0 {
                 break;
             }
@@ -736,19 +743,41 @@ impl App {
             {
                 took = Some(Shelved::Song(i));
             }
-            label(at, side, &title, &artist);
             at += side + 10.0;
-            if n == 0 {
-                let key = Rect::from_min_size(pos2(at - 4.0, top - 34.0), vec2(62.0, 26.0));
-                let k = Key::new("Learn").glow(shell::learn_colour()).text(16.0);
-                let own = egui::UiBuilder::new().max_rect(key);
-                let mut own = ui.new_child(own);
-                own.visuals_mut().button_frame = false;
-                if own.put(key, k.min_size(key.size())).clicked() {
-                    took = Some(Shelved::Learn(i));
-                }
-                at += key.width() + 8.0;
+            if n > 0 {
+                label(at - side - 10.0, side, &title, &artist);
+                continue;
             }
+            // What it is, beside it, and the two ways to sing it.
+            at += 12.0;
+            let wide = (x - at - 10.0).clamp(90.0, 230.0);
+            let font = FontId::proportional(25.0);
+            let mut job = egui::text::LayoutJob::simple(title.clone(), font, t.lit, wide);
+            job.wrap.max_rows = 2;
+            let g = p.layout_job(job);
+            let foot = top - 44.0;
+            let by = foot - 24.0;
+            let name = pos2(at, by - 4.0 - g.size().y);
+            let end = at + g.size().x.max(150.0).min(wide);
+            p.galley(name, g, t.lit);
+            one_line(&p, pos2(at, by), wide, &artist, 14.0, t.weak);
+            let keys = Rect::from_min_max(pos2(at - 9.0, foot + 6.0), pos2(at + wide, top - 6.0));
+            let row = egui::Layout::left_to_right(Align::Center);
+            let mut own = ui.new_child(egui::UiBuilder::new().max_rect(keys).layout(row));
+            own.visuals_mut().button_frame = false;
+            own.spacing_mut().item_spacing.x = 0.0;
+            let size = vec2(0.0, 30.0);
+            let k = Key::new("Learn").glow(shell::learn_colour()).text(16.0);
+            if own.add(k.min_size(size)).clicked() {
+                took = Some(Shelved::Learn(i));
+            }
+            if own
+                .add(Key::new("Karaoke").text(16.0).min_size(size))
+                .clicked()
+            {
+                took = Some(Shelved::Sing(i));
+            }
+            at = end + 34.0;
         }
         took
     }
@@ -896,21 +925,19 @@ impl App {
         let top = (mid - size.y * 0.5).max(view.top());
         let rect = Rect::from_min_size(pos2(right - size.x, top), size);
         let p = ui.painter();
-        let line = Stroke::new(1.0, shade(th().key, 0.2));
-        let inside = egui::StrokeKind::Inside;
-        p.rect_filled(rect.translate(vec2(0.0, 3.0)), th().corner, th().edge);
-        p.rect(rect, th().corner, th().well, line, inside);
+        let fill = th().over(shade(th().panel, 0.07));
+        p.rect_filled(rect, 12, fill);
         let tail = |x: f32, y: f32| pos2(rect.right() + x, mid + y);
         p.add(egui::Shape::convex_polygon(
-            vec![tail(-1.5, -7.0), tail(9.0, 0.0), tail(-1.5, 7.0)],
-            th().well,
+            vec![tail(-1.0, -7.0), tail(8.0, 0.0), tail(-1.0, 7.0)],
+            fill,
             Stroke::NONE,
         ));
-        p.line_segment([tail(-0.5, -7.0), tail(9.0, 0.0)], line);
-        p.line_segment([tail(9.0, 0.0), tail(-0.5, 7.0)], line);
-        p.galley(rect.left_top() + vec2(12.0, 11.0), g, th().text);
+        p.galley(rect.left_top() + vec2(14.0, 11.0), g, th().text);
         let x = Rect::from_center_size(rect.right_center() - vec2(22.0, 0.0), vec2(26.0, 22.0));
-        if ui.put(x, Key::icon(Icon::Close, "Close")).clicked() {
+        let mut own = ui.new_child(egui::UiBuilder::new().max_rect(x));
+        own.visuals_mut().button_frame = false;
+        if own.put(x, Key::icon(Icon::Close, "Close")).clicked() {
             self.set.crovious_box = false;
         }
     }

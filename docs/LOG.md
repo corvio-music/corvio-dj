@@ -4,6 +4,13 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### The front page as one scene
+- **Why:** the owner: the front screen still does not look good. It had a wooden plank, boxes in boxes, a framed speech bubble and a glass box at the bottom, each in a style of its own.
+- **What:** the last song stands large on a ledge of dark metal, with its title and the words Learn and Karaoke beside it. The colours of its cover fall on the wall. Crovious sits on the same ledge, the other songs small behind him. His words have no frame. The strip at the bottom is flat: play, small cover, title over artist, waveform, volume. The places in the top bar are words, lit from below.
+- **How:** the light is the cover as 5 by 4 dots, kept with the cover, and drawn as one mesh that fades out. It costs nothing while still.
+- **Lost:** the wooden shelf and its picture (70 KB).
+- **Checked:** pictures in Black and Dusk, drawn on GitHub.
+
 ### Every change is built and tested on GitHub
 - **Why:** test runs on the owner's computer open windows (an antivirus sandbox) and since 01:06 its antivirus holds every newly built program, so nothing could be run here.
 - **What:** `.github/workflows/check.yml` builds on a Windows machine of GitHub's, runs all tests and draws the screens listed in `tools/look.txt`, if that file is there. The made-up albums for the pictures are on the branch `pictures`.

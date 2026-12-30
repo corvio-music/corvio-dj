@@ -72,6 +72,33 @@ pub fn halo(p: &Painter, at: Pos2, g: &std::sync::Arc<egui::Galley>, color: Colo
     }
 }
 
+/// Light that falls from a place to the right and downwards and is gone at the
+/// edges, in the colours of a picture.
+pub fn cast(p: &Painter, r: Rect, picture: TextureId, strong: f32) {
+    const N: u32 = 12;
+    let mut m = Mesh::with_texture(picture);
+    for j in 0..=N {
+        for i in 0..=N {
+            let (u, v) = (i as f32 / N as f32, j as f32 / N as f32);
+            let along = 1.0 - (u * u * (3.0 - 2.0 * u));
+            let down = (v * std::f32::consts::PI).sin();
+            m.vertices.push(Vertex {
+                pos: r.min + r.size() * vec2(u, v),
+                uv: pos2(u, v),
+                color: Color32::WHITE.gamma_multiply((along * down * strong).max(0.0)),
+            });
+        }
+    }
+    for j in 0..N {
+        for i in 0..N {
+            let a = j * (N + 1) + i;
+            m.add_triangle(a, a + 1, a + N + 1);
+            m.add_triangle(a + 1, a + N + 1, a + N + 2);
+        }
+    }
+    p.add(m);
+}
+
 /// Give a white mesh a colour that changes downwards. Its soft edges stay.
 fn dye(m: &mut Mesh, r: Rect, top: Color32, bottom: Color32) {
     for v in &mut m.vertices {
@@ -524,7 +551,7 @@ pub fn tab(ui: &mut Ui, tab: &Tab) -> Response {
     } else {
         0.0
     };
-    let pad = tab.size * 0.85 + grown * 4.0;
+    let pad = tab.size * 0.85;
     let wide = g.size().x + sign + gap + 2.0 * pad;
     let (rect, r) = ui.allocate_exact_size(vec2(wide, tab.tall), Sense::click());
     r.widget_info(|| WidgetInfo::selected(WidgetType::Button, ui.is_enabled(), tab.on, tab.name));
@@ -545,23 +572,18 @@ pub fn tab(ui: &mut Ui, tab: &Tab) -> Response {
         false => ink,
     };
     if tab.on && !tab.name.is_empty() {
-        // A key that stands out of the plate, with light under it.
         let c = tab.color.unwrap_or(t.song);
-        let cap = rect.shrink2(vec2(1.0, 2.0)).translate(vec2(0.0, down));
-        let round = if t.simple { 14 } else { 7 };
         if t.simple {
-            p.rect_filled(cap.expand(1.0), round + 1, t.edge);
-            p.rect_filled(cap, round, shade(t.key, 0.03));
+            let own = rect.shrink2(vec2(2.0, 6.0)).translate(vec2(0.0, down));
+            p.rect_filled(own, 14, t.key);
         } else {
-            p.add(block(p, cap, round, shade(t.key, 0.03), false));
+            // Light from below, as wide as the name.
+            let line = rect.shrink2(vec2(pad, 0.0));
+            let line = line.with_min_y(rect.bottom() - 2.0);
+            let light = line.with_min_y(rect.center().y).with_max_y(line.top());
+            fade(p, light, Color32::TRANSPARENT, c.gamma_multiply(0.12));
+            p.rect_filled(line, 1.0, c);
         }
-        let top = cap.shrink2(vec2(round as f32, 0.0));
-        let line = top
-            .with_min_y(cap.bottom() - 4.0)
-            .with_max_y(cap.bottom() - 1.5);
-        let light = line.with_min_y(line.top() - 9.0).with_max_y(line.top());
-        fade(p, light, Color32::TRANSPARENT, c.gamma_multiply(0.20));
-        p.rect_filled(line, 1.0, c);
     } else if near {
         let glow = tab.color.unwrap_or(t.lit).gamma_multiply(0.10);
         p.rect_filled(rect.shrink2(vec2(1.0, 8.0)), 5.0, glow);

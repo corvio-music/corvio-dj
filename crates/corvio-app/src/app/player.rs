@@ -101,10 +101,10 @@ impl App {
         const DIAL: f32 = 46.0;
         let all = ui.max_rect();
         let mut plate = all.shrink2(Vec2::new(8.0, 0.0));
-        plate.min.y = all.bottom() - 59.0;
-        plate.max.y = all.bottom() - 7.0;
-        let slab = crate::hud::slab(ui.painter(), plate, th().corner + 4);
-        ui.painter().add(slab);
+        plate.min.y = all.top() + 4.0;
+        plate.max.y = all.bottom() - 4.0;
+        let line = egui::Stroke::new(1.0, th().weak.gamma_multiply(0.14));
+        ui.painter().hline(all.x_range(), all.top() + 0.5, line);
         let part = |r: egui::Rect| {
             let l = egui::Layout::left_to_right(Align::Center);
             egui::UiBuilder::new().max_rect(r).layout(l)
@@ -128,16 +128,20 @@ impl App {
 
     /// The song in the display: time, its name, what kind of file it is.
     fn lit_display(&mut self, ui: &mut egui::Ui, glass: egui::Rect) {
-        use crate::hud;
         let t = th();
-        hud::glass(ui.painter(), glass);
-        let inner = glass.shrink2(Vec2::new(12.0, 4.0));
+        let mut inner = glass.shrink2(Vec2::new(4.0, 3.0));
         let pos = self.position_secs();
         let song = self.song.as_ref().unwrap();
         let duration = song.duration;
         let r = ui.interact(glass, ui.id().with("name"), egui::Sense::click());
         r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Show song"));
         let p = ui.painter().with_clip_rect(glass);
+        if let Some(c) = &song.tiny {
+            let art = inner.with_max_x(inner.left() + inner.height());
+            let all = egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0));
+            p.image(c.id(), art, all, Color32::WHITE);
+            inner.min.x = art.right() + 14.0;
+        }
         let (left, right) = (egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER);
         let dim = t.weak;
         // As wide as the longest time in the song, so that nothing moves.
@@ -149,25 +153,11 @@ impl App {
 
         let from = inner.left() + room + 16.0;
         let wide = ((inner.right() - from) * 0.4).clamp(120.0, 340.0).round();
-        let name = match song.artist.is_empty() {
-            true => song.title.clone(),
-            false => format!("{} - {}", song.artist, song.title),
-        };
         let lit = if r.hovered() { t.lit } else { t.text };
         let at = egui::pos2(from, inner.top());
-        wall::one_line(&p, at, wide, &name, 13.5, lit);
-        let small = egui::FontId::proportional(11.0);
-        let mut x = from;
-        let y = inner.bottom() - 6.5;
-        for word in song.format.split("   ").take(4) {
-            let g = p.layout_no_wrap(word.into(), small.clone(), dim);
-            if x + g.size().x > from + wide {
-                break;
-            }
-            let own = egui::pos2(x, y - g.size().y * 0.5);
-            x += g.size().x + 14.0;
-            p.galley(own, g, dim);
-        }
+        wall::one_line(&p, at + Vec2::new(0.0, 2.0), wide, &song.title, 14.0, lit);
+        let at = egui::pos2(from, inner.bottom() - 18.0);
+        wall::one_line(&p, at, wide, &song.artist, 12.0, dim);
         let end = widgets::fmt_clock(duration);
         let end = p.text(
             inner.right_center(),

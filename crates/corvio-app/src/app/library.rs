@@ -85,9 +85,10 @@ impl Shelf {
 /// view.
 pub(super) struct Covers {
     ask: Sender<String>,
-    got: Receiver<(String, Option<egui::ColorImage>)>,
+    got: Receiver<(String, Option<[egui::ColorImage; 2]>)>,
     /// None while it is being read, or if there is none.
-    have: HashMap<String, Option<egui::TextureHandle>>,
+    /// The second is a few dots with its colours, for light.
+    have: HashMap<String, Option<[egui::TextureHandle; 2]>>,
 }
 
 impl Covers {
@@ -111,8 +112,13 @@ impl Covers {
                 let pic = corvio_core::audio::cover::find(Path::new(&path));
                 let pic = pic.and_then(|b| decode_picture(&b)).map(|p| {
                     let p = p.resize_to_fill(256, 256, image::imageops::FilterType::Triangle);
-                    let p = p.to_rgb8();
-                    egui::ColorImage::from_rgb([256, 256], p.as_raw())
+                    let few = p.resize_exact(5, 4, image::imageops::FilterType::Triangle);
+                    let dots = |p: image::DynamicImage| {
+                        let p = p.to_rgb8();
+                        let size = [p.width() as usize, p.height() as usize];
+                        egui::ColorImage::from_rgb(size, p.as_raw())
+                    };
+                    [dots(p), dots(few)]
                 });
                 if tx.send((path, pic)).is_err() {
                     return;
@@ -129,7 +135,8 @@ impl Covers {
 
     pub(super) fn take_in(&mut self, ctx: &egui::Context) {
         for (path, pic) in self.got.try_iter() {
-            let tex = pic.map(|p| ctx.load_texture(&path, p, egui::TextureOptions::LINEAR));
+            let load = |p| ctx.load_texture(&path, p, egui::TextureOptions::LINEAR);
+            let tex = pic.map(|p| p.map(load));
             self.have.insert(path, tex);
         }
         if self.have.len() > Self::MOST {
@@ -142,7 +149,12 @@ impl Covers {
             self.have.insert(song.into(), None);
             let _ = self.ask.send(song.into());
         }
-        self.have[song].as_ref()
+        self.have[song].as_ref().map(|c| &c[0])
+    }
+
+    /// The colours of a cover that has been read.
+    pub(super) fn light(&self, song: &str) -> Option<egui::TextureId> {
+        self.have.get(song)?.as_ref().map(|c| c[1].id())
     }
 }
 
