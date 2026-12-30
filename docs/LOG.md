@@ -4,6 +4,13 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Two small windows to choose from
+- **Why:** the owner: the floating window could be the record itself, with a line around it for the song, and a tap on the cover to pause; or a bar with a bump, like the display in a car, with controls at the sides.
+- **What:** *Disc* and *Dash*, in place of the small bar. Settings, Look, "Small window", or the key on each of them. Both stay above other windows. On the disc: the cover pauses and carries the window along, the grooves move the song, the line around goes to a moment, and previous, next, the other window and the full one appear under the mouse. On the dash: the song or the line being sung in the raised middle, a clock and levels; the raised edge is the song.
+- **How:** Windows can give a window any outline, but only by whole pixels. So a second window lies over it, which the mouse goes through, and it draws a thin rim with soft edges and a shadow. It moves with the first, as it hears the same messages. `shape.rs`, without a new library.
+- **Checked:** the real program on a Windows desktop at GitHub, photographed over other windows; tests for the seek, the pause, the change and the way back.
+- **Not tested:** two screens with different scaling, dragging by a real hand, and processor use.
+
 ### Learn begins with the same key as Karaoke and Dub
 - **Why:** a wide box and a square play key were left over from before; the owner does not want blocks.
 - **What:** round keys: teal to begin (it listens to you), red to stop, orange to play.

@@ -57,7 +57,7 @@ pub const ACTS: [(Act, &str, &str, &str); 25] = [
     (Act::ToLearn, "to_learn", "Learn", "F3"),
     (Act::Find, "find", "Search library", "Ctrl+F"),
     (Act::Settings, "settings", "Settings", "Ctrl+Comma"),
-    (Act::Small, "small", "Small bar", "M"),
+    (Act::Small, "small", "Small window", "M"),
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

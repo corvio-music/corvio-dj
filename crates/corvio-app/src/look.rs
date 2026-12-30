@@ -190,7 +190,9 @@ impl Look<'_> {
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/look");
         let _ = std::fs::create_dir_all(&dir);
         match self.app.render() {
-            Ok(i) => i.save(dir.join(format!("{file}.png"))).unwrap(),
+            Ok(i) => i
+                .save(dir.join(format!("{file}.png")))
+                .expect("the picture is saved"),
             Err(e) => println!("no picture: {e}"),
         }
     }

@@ -6,6 +6,8 @@
 | Karaoke | Records you over the song, with the singer's voice on or off. Your pitch is drawn on the melody as you sing, in any octave. Afterwards: a score per line, playback with music or voice alone, and saving as WAV |
 | Learn | Two exercises: Timing (say or sing each word at its moment and hold it as long as the song does) and Tune (the right notes, in any octave). A pass goes on to the next line; three misses slow the line down, a pass speeds it up again |
 | Dub game | In the menu. Up to four lines of the song, a word to use in each and 90 seconds to write your own. Then you sing them over the backing. Points for syllables, the given word and the tune |
+| Small windows | *Disc*, a round record with the song as a line around it, or *Dash*, a bar with a raised display. Both stay above other windows |
+| Player board | Cue pads, pads that repeat a beat while held, loops, a filter and an echo. Turning the record is heard, forwards and backwards |
 | Practise one line | **Start line** takes it from slow to full speed; **Loop at 50%** repeats it slowly |
 | Settings | Every colour, fonts, sizes, corners, delays, scoring, frame rates. Six themes, three of them with a scene that moves as the song plays, or your own picture. A theme is a small text file you can share. The mascot can be removed |
 | Slow down without pitch change | Streaming **WSOLA** time-stretch, written from scratch and allocation-free, running in the audio callback |

@@ -265,7 +265,9 @@ What the first users said on 26 December 2026: the front page is dull, Player ha
 | Warm-up | Before singing | A routine to follow |
 
 
-Leaving a screen loses nothing: one button goes back to the same second. The window can shrink to a bar 46 high.
+Leaving a screen loses nothing: one button goes back to the same second.
+
+**The small window** is one of two, chosen in Settings or on itself. *Disc*: the record alone, round, with the song as a line around it; click the cover in the middle to pause, turn the grooves to move, wheel for the volume. *Dash*: like the display in a car, a bar whose middle rises; the song stands there, controls at the sides, and the raised edge shows how far the song is. Windows cuts a window only by whole pixels, so a thin rim in a second window covers the ragged edge (`shape.rs`).
 
 **The front page** is one scene, not a list of parts: the last song large on a ledge of dark metal, its colours falling on the wall beside it, Crovious on the same ledge, the other songs small behind him, then the wall of covers. No wood, no frames.
 

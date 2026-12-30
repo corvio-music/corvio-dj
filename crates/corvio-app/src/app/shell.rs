@@ -1,9 +1,8 @@
-//! The bar at the top, going from one screen to another and back, and the
-//! small bar the window can shrink to.
+//! The bar at the top, and going from one screen to another and back.
 
 use super::*;
 use crate::hud;
-use egui::{vec2, ViewportCommand};
+use egui::vec2;
 
 /// Where someone was when they went to another screen, to go on from there.
 pub(super) struct Left {
@@ -187,7 +186,7 @@ impl App {
                         let busy = self.singing.is_some() || self.practice.is_some();
                         ui.add_enabled_ui(self.song.is_some() && !busy, |ui| {
                             let small = tab("", Some(Icon::Small), false, None, 15.0);
-                            if named(hud::tab(ui, &small), "Small bar").clicked() {
+                            if named(hud::tab(ui, &small), "Small window").clicked() {
                                 self.show_mini(true);
                             }
                         });
@@ -386,164 +385,6 @@ impl App {
         crate::controls::symbol(ui, Icon::Menu, r.rect.center(), 15.0, ink);
     }
 
-    // ---- the small bar -------------------------------------------------------------
-
-    /// Shrink the window to a bar that stays on top, or bring it back.
-    pub(super) fn show_mini(&mut self, on: bool) {
-        if on == self.mini.is_some() {
-            return;
-        }
-        let was = self.mini.take();
-        if on {
-            let v = self.ctx.input_for(egui::ViewportId::ROOT, |i| {
-                let v = i.viewport();
-                (v.inner_rect.map(|r| r.size()), v.maximized)
-            });
-            self.mini = Some((v.0.unwrap_or(vec2(1200.0, 760.0)), v.1 == Some(true)));
-        }
-        let (size, full) = was.unwrap_or((vec2(1200.0, 760.0), false));
-        let tell = |c| {
-            self.ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, c);
-        };
-        let level = if on {
-            egui::WindowLevel::AlwaysOnTop
-        } else {
-            egui::WindowLevel::Normal
-        };
-        if on {
-            tell(ViewportCommand::Maximized(false));
-            tell(ViewportCommand::MinInnerSize(vec2(300.0, 44.0)));
-            tell(ViewportCommand::Decorations(false));
-            tell(ViewportCommand::InnerSize(vec2(430.0, 44.0)));
-        } else {
-            tell(ViewportCommand::Decorations(true));
-            tell(ViewportCommand::MinInnerSize(vec2(860.0, 540.0)));
-            tell(ViewportCommand::InnerSize(size));
-            tell(ViewportCommand::Maximized(full));
-        }
-        tell(ViewportCommand::WindowLevel(level));
-    }
-
-    /// The song, 44 points high: its sleeve, the record that comes out of it
-    /// and turns while it plays, and the line being sung. The keys come with
-    /// the mouse. Drag it by any free place; a double-click brings the window
-    /// back.
-    pub(super) fn mini_bar(&mut self, ctx: &egui::Context) {
-        let t = th();
-        let frame = egui::Frame::new().fill(t.panel);
-        egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
-            let all = ui.max_rect();
-            let p = ui.painter().clone();
-            let rim = egui::Stroke::new(1.0, crate::theme::shade(t.key, 0.2));
-            p.rect_stroke(all, 0.0, rim, egui::StrokeKind::Inside);
-            let back = ui.interact(all, ui.id().with("move"), egui::Sense::click_and_drag());
-            if back.drag_started() {
-                ctx.send_viewport_cmd(ViewportCommand::StartDrag);
-            }
-            let mut large = back.double_clicked();
-            let (playing, pos) = (self.is_playing(), self.position_secs());
-            let song = self.song.as_ref().unwrap();
-            let duration = song.duration;
-
-            // Seen first: the record, half in its sleeve. It turns and stops
-            // like the one in the Player, and by hand too.
-            let art = egui::Rect::from_min_size(all.min, vec2(44.0, 44.0)).shrink(5.0);
-            let out = ctx.animate_bool_with_time(ui.id().with("out"), playing, 0.35);
-            let disc = egui::Rect::from_center_size(
-                art.center() + vec2(26.0 * out, 0.0),
-                egui::Vec2::splat(33.0),
-            );
-            let mut hand = None;
-            if out > 0.0 {
-                let show = crate::visual::Show {
-                    kind: "Record",
-                    sound: &song.track.original,
-                    pos,
-                    playing,
-                    cover: song.tiny.as_ref().map(|c| c.id()),
-                    title: "",
-                    artist: "",
-                    free: self.practice.is_none(),
-                };
-                hand = self.visual.paint(ui, disc, &show);
-            }
-            player::cover(&p, art, song.tiny.as_ref(), &song.title);
-
-            let mouse = ui.input(|i| i.pointer.hover_pos().is_some() || i.pointer.any_down());
-            let keys = if mouse { 256.0 } else { 58.0 };
-            let left = art.right().max(disc.right()) + 9.0;
-            let room = (all.right() - keys - left).max(0.0);
-            let row = |y: f32, text: &str, size: f32, ink| {
-                wall::one_line(&p, egui::pos2(left, all.top() + y), room, text, size, ink)
-            };
-            row(7.0, &song.title, 12.0, t.lit);
-            let sung = self.lyrics.line_at(pos).map(|i| &self.lyrics.lines[i].text);
-            match sung.filter(|s| !s.trim().is_empty()) {
-                Some(line) => row(22.0, line, 11.0, t.song),
-                None => row(22.0, &song.artist, 11.0, t.weak),
-            }
-            match hand {
-                Some(crate::visual::Hand::Next) => self.toggle_play(),
-                Some(crate::visual::Hand::Turn(by)) => self.scrub_by(by),
-                None => {}
-            }
-
-            // Where in the song: the lower edge, thicker under the mouse.
-            let line = all.with_min_y(all.bottom() - 5.0);
-            let sense = egui::Sense::click_and_drag();
-            let r = ui.interact(line, ui.id().with("place"), sense);
-            let tall = if r.hovered() || r.dragged() { 4.0 } else { 2.0 };
-            let line = line.with_min_y(all.bottom() - tall);
-            p.rect_filled(line, 0.0, t.well);
-            let f = (pos / duration.max(0.1)).clamp(0.0, 1.0) as f32;
-            let done = line.with_max_x(line.left() + f * line.width());
-            p.rect_filled(done, 0.0, t.song);
-            if let Some(at) = r.interact_pointer_pos() {
-                let f = ((at.x - line.left()) / line.width()).clamp(0.0, 1.0);
-                self.seek_secs(f as f64 * duration);
-            }
-            if !mouse {
-                let at = all.right_center() - vec2(13.0, 1.0);
-                let clock = widgets::fmt_clock(pos);
-                hud::glow(&p, at, egui::Align2::RIGHT_CENTER, &clock, 13.0, t.song);
-                return;
-            }
-            let area = all.with_min_x(all.right() - keys).shrink2(vec2(6.0, 0.0));
-            let area = area.with_max_y(all.bottom() - 4.0);
-            let mut ui = ui.new_child(
-                egui::UiBuilder::new()
-                    .max_rect(area)
-                    .layout(egui::Layout::right_to_left(Align::Center)),
-            );
-            ui.spacing_mut().item_spacing.x = 8.0;
-            let up = hud::Tab {
-                name: "",
-                icon: Some(Icon::Large),
-                on: false,
-                color: None,
-                size: 12.0,
-                tall: 34.0,
-            };
-            large |= named(hud::tab(&mut ui, &up), "Full window").clicked();
-            self.volume_line(&mut ui, 72.0);
-            ui.allocate_ui_with_layout(
-                vec2(96.0, 32.0),
-                egui::Layout::left_to_right(Align::Center),
-                |ui| self.transport(ui, 30.0),
-            );
-            if large {
-                self.show_mini(false);
-            }
-        });
-        // At this size the record's rim moves two pixels at a time with 30.
-        let fps = if self.is_playing() {
-            self.set.fps.min(30.0)
-        } else {
-            1.0
-        };
-        ctx.request_repaint_after(Duration::from_secs_f64(1.0 / fps + 1.0 / 60.0));
-    }
-
     /// What just happened, for a few seconds, in what is left of the bar.
     fn note(&mut self, ui: &mut egui::Ui) {
         let now = ui.input(|i| i.time);
@@ -586,28 +427,6 @@ fn named(r: egui::Response, name: &str) -> egui::Response {
 mod tests {
     use crate::look::Look;
     use std::path::PathBuf;
-
-    #[test]
-    fn the_small_bar_sets_the_volume_and_its_record_stops_the_song() {
-        let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
-        let demo = demo.join("Corvio Demo - Line by Line.wav");
-        let mut look = Look::new();
-        look.run(&format!("open:{};wait:0.3;click:Player", demo.display()));
-        look.run("click:Small bar;size:430,44;wait:0.6");
-        let at = |look: &Look, name| look.names(|n| n == name).first().map(|x| x.1);
-        let knob = at(&look, "Volume").expect("no volume");
-        // The left end of the line, and past it.
-        look.run(&format!("tap:{},{};wait:0.1", knob.x - 34.0, knob.y));
-        assert_eq!(look.app.state().app().set.volume, 0.0);
-        if !look.app.state().app().is_playing() {
-            look.app.state().app().toggle_play();
-        }
-        look.run("wait:0.6;tap:62,22;wait:0.2");
-        assert!(!look.app.state().app().is_playing());
-        // The record is back in its sleeve, and the keys still work.
-        look.run("wait:0.6;click:Full window;wait:0.1");
-        assert!(look.app.state().app().mini.is_none());
-    }
 
     #[test]
     fn there_is_a_way_back_from_every_screen() {

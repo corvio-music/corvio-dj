@@ -920,10 +920,6 @@ impl App {
         self.volume_with(ui, |ui, v, d| hud::volume(ui, v, d, size));
     }
 
-    pub(super) fn volume_line(&mut self, ui: &mut egui::Ui, wide: f32) {
-        self.volume_with(ui, |ui, v, d| hud::slim(ui, v, d, wide));
-    }
-
     fn volume_with(
         &mut self,
         ui: &mut egui::Ui,

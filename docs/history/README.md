@@ -295,3 +295,10 @@ The last song on a ledge of dark metal, its colours on the wall, Crovious beside
 The same key as in Karaoke, in place of a wide box and a square play key.
 
 <a href="31-keys-learn.webp"><img src="31-keys-learn.webp" width="49%" alt="Learn starts with a round key: learn"></a>
+
+## Two small windows, 30 December
+
+Photographed on a real desktop. The song is the line around the record, or the edge of the bar.
+
+<a href="32-windows-dash.webp"><img src="32-windows-dash.webp" width="49%" alt="Two small windows: dash"></a>
+<a href="32-windows-disc.webp"><img src="32-windows-disc.webp" width="49%" alt="Two small windows: disc"></a>

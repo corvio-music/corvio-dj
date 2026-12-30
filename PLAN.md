@@ -202,6 +202,7 @@ Asked for on 26 December 2026 after using the deck.
 - [x] Turning the record is heard
 - [x] Player: a larger record and one board: pads, loop, filter, echo
 - [x] Front page as one scene; the wooden shelf went
+- [x] Two small windows to choose from: Disc and Dash
 
 ## Phase 7: Learn your part, play together ([docs/BAND.md](docs/BAND.md), design 8, R9)
 

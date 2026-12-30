@@ -35,6 +35,8 @@ pub struct Settings {
     pub library_look: String,
     pub names_look: String,
     pub player_look: String,
+    /// What the window shrinks to; see `app/widget.rs`.
+    pub widget: String,
     // Start
     pub crovious: bool,
     pub crovious_box: bool,
@@ -131,6 +133,7 @@ impl Default for Settings {
             library_look: "Wall".into(),
             names_look: "Titles".into(),
             player_look: "Record player".into(),
+            widget: "Dash".into(),
             crovious: true,
             crovious_box: true,
             crow_sings: true,
@@ -211,6 +214,7 @@ impl Settings {
             ("library_look", Text(&mut self.library_look)),
             ("names_look", Text(&mut self.names_look)),
             ("player_look", Text(&mut self.player_look)),
+            ("widget", Text(&mut self.widget)),
             ("note_names", Yes(&mut self.note_names)),
             ("crovious", Yes(&mut self.crovious)),
             ("crovious_box", Yes(&mut self.crovious_box)),

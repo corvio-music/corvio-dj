@@ -23,6 +23,7 @@ pub enum Icon {
     Gear,
     Small,
     Large,
+    Disc,
 }
 
 /// A push button. `on` makes it a switch that stays pressed and lights up.
@@ -367,6 +368,10 @@ pub fn symbol(ui: &Ui, icon: Icon, c: Pos2, size: f32, ink: Color32) {
                 p.hline(x + r..=c.x + h, y, line);
                 p.circle_stroke(Pos2::new(x, y), r, line);
             }
+        }
+        Icon::Disc => {
+            p.circle_stroke(c, h * 0.95, Stroke::new(1.5, ink));
+            p.circle_filled(c, h * 0.35, ink);
         }
         Icon::Small => {
             let at = |x: f32, y: f32| c + Vec2::new(x * h, y * h);

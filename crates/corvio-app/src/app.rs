@@ -62,6 +62,7 @@ mod vocabulary;
 mod voices;
 mod wall;
 mod warm;
+mod widget;
 use sing::{Singing, SongMap, Way};
 
 /// Formats offered in the Open dialog. Opus/WMA/WavPack/APE/AC3/DSD and the
@@ -268,6 +269,10 @@ pub struct App {
     trail: Vec<shell::Place>,
     /// The window is a small bar, and the size to go back to.
     mini: Option<(Vec2, bool)>,
+    /// The main window, for Windows. 0 in tests.
+    window: isize,
+    /// The dots of a point when the widget got its shape.
+    shaped: Option<f32>,
     /// Corvio was started again, perhaps with a song to open.
     pub called: Option<std::sync::mpsc::Receiver<Option<PathBuf>>>,
     /// The page of Words that is open.
@@ -646,6 +651,8 @@ impl App {
             here: None,
             trail: Vec::new(),
             mini: None,
+            window: 0,
+            shaped: None,
             called: None,
             last_learn: (Tab::Practice, Way::Learn),
             last_player: (Tab::Player, Way::Learn),
@@ -733,6 +740,7 @@ impl App {
         if let Ok(w) = raw_window_handle::HasWindowHandle::window_handle(cc) {
             if let raw_window_handle::RawWindowHandle::Win32(w) = w.as_raw() {
                 app.playing.listen_to_media_keys(w.hwnd.get() as *mut _);
+                app.window = w.hwnd.get();
             }
         }
         app.apply_look(&cc.egui_ctx);

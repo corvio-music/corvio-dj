@@ -41,7 +41,7 @@ PARTS = {
              "wait:.1;click:Line 2;wait:.5;shot:{t}_recall;click:Whole line;wait:.1;click:slowly;click:line;"
              "wait:.1;shot:{t}_recall2;click:by;wait:.05;click:line;wait:.3;shot:{t}_recall3;"
              "click:Player;wait:.1;click:Sync;wait:.3;shot:{t}_sync;click:Sync;wait:.1;click:About;wait:.2;shot:{t}_about;key:Escape;",
-    "mini": f"open:{demo};click:Player;wait:1;click:Small bar;size:430,44;wait:.3;shot:{{t}}_mini;tap:150,20;wait:.2;shot:{{t}}_mini_hand;key:M;size:1200,760;wait:.2;",
+    "mini": f"open:{demo};click:Player;wait:1;click:Small window;size:500,92;wait:.3;shot:{{t}}_dash;click:Disc;size:208,208;wait:.3;shot:{{t}}_disc;key:M;size:1200,760;wait:.2;",
     "rest": f"open:{demo};click:Library;wait:.1;click:Recordings;wait:.2;shot:{{t}}_recordings;click:Songs;wait:.3;shot:{{t}}_songs_playing;click:Settings;wait:.2;click:Look;wait:.3;shot:{{t}}_settings;click:Profile;wait:.2;click:Add profile;wait:.3;shot:{{t}}_profile;"
             "click:Sound;wait:.2;shot:{t}_settings_sound;click:Keys;wait:.2;shot:{t}_settings_keys;"
             "click:Library;wait:.1;click:Covers;wait:.3;shot:{t}_start_song;",

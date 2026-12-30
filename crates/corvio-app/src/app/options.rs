@@ -828,6 +828,7 @@ impl App {
             ("Library", &mut s.library_look, &looks::LIBRARY[..]),
             ("Names in the library", &mut s.names_look, &looks::NAMES),
             ("Player", &mut s.player_look, &looks::PLAYER),
+            ("Small window", &mut s.widget, &widget::KINDS),
         ] {
             row(ui, name, |ui| {
                 for x in all {
