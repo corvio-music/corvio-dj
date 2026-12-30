@@ -5,7 +5,7 @@ use super::*;
 use crate::hud;
 use egui::{pos2, vec2, Align2, Pos2, Rect, Sense, Stroke, ViewportCommand};
 
-pub(super) const KINDS: [&str; 2] = ["Disc", "Dash"];
+pub(super) const KINDS: [&str; 3] = ["Disc", "Dash", "Winamp"];
 const DISC: Vec2 = vec2(208.0, 208.0);
 const DASH: Vec2 = vec2(500.0, 92.0);
 /// How far the sides of the dash are below the top of its middle, and where
@@ -14,11 +14,17 @@ const STEP: f32 = 24.0;
 const MIDDLE: f32 = 122.0;
 
 fn size(kind: &str) -> Vec2 {
-    if kind == "Disc" {
-        DISC
-    } else {
-        DASH
+    match kind {
+        "Disc" => DISC,
+        "Winamp" => skin::SIZE,
+        _ => DASH,
     }
+}
+
+/// The corners of a plain window.
+pub(super) fn outside(size: Vec2) -> Vec<Pos2> {
+    let Vec2 { x, y } = size;
+    vec![pos2(0.0, 0.0), pos2(x, 0.0), pos2(x, y), pos2(0.0, y)]
 }
 
 /// The upper edge of the dash, from left to right, this far inside.
@@ -43,6 +49,9 @@ fn ridge(by: f32) -> Vec<Pos2> {
 }
 
 fn outline(kind: &str) -> Vec<Pos2> {
+    if kind == "Winamp" {
+        return skin::edge();
+    }
     if kind == "Disc" {
         let c = (DISC * 0.5).to_pos2();
         let turn = |k: usize| egui::Vec2::angled(k as f32 / 120.0 * std::f32::consts::TAU);
@@ -187,10 +196,10 @@ impl App {
             if back.double_clicked() {
                 to = Some("");
             }
-            to = to.or(if self.set.widget == "Disc" {
-                self.disc_widget(ui, all)
-            } else {
-                self.dash_widget(ui, all)
+            to = to.or(match self.set.widget.as_str() {
+                "Disc" => self.disc_widget(ui, all),
+                "Winamp" => self.skin_widget(ui, all),
+                _ => self.dash_widget(ui, all),
             });
         });
         match to {

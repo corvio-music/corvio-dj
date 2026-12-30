@@ -827,6 +827,12 @@ impl App {
             self.set.custom = t.to_text();
             self.set.theme = "Custom".into();
         }
+        if whole() {
+            ui.add_space(6.0);
+            ui.label(RichText::new("Winamp skins").size(15.0));
+            self.skins_part(ui);
+            ui.add_space(6.0);
+        }
         let s = &mut self.set;
         for (name, v, all) in [
             ("Library", &mut s.library_look, &looks::LIBRARY[..]),

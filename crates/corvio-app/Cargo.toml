@@ -18,7 +18,9 @@ anyhow = "1"
 eframe = { version = "0.31", default-features = false, features = ["accesskit", "default_fonts", "wayland", "wgpu", "x11"] }
 egui = "0.31"
 rfd = "0.15"
-image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+image = { version = "0.25", default-features = false, features = ["bmp", "jpeg", "png"] }
+# Unpacks Winamp skins; the picture and network parts use it anyway.
+miniz_oxide = "0.8"
 
 # Media keys, and the song in Windows' own controls.
 [target.'cfg(windows)'.dependencies]

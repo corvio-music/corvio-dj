@@ -237,7 +237,7 @@ Asked for on 30 December 2026 after trying the third look. Comes before Phase 7.
 - [ ] Tempo and key of the whole library in the background; correct a wrong beat by hand
 - [ ] Voice, drums, bass and rest from 6d.2; samples; MIDI controllers
 ### 6d.6 Themes and skins
-- [ ] Winamp skins: open `.wsz` files, in a section of their own with their pictures
+- [x] Winamp skins: open `.wsz` files, in a section of their own with their pictures
 - [ ] Every theme gone over; the weak ones redone or taken out
 
 ## Phase 7: Learn your part, play together ([docs/BAND.md](docs/BAND.md), design 8, R9)

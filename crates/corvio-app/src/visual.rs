@@ -77,17 +77,24 @@ impl Visual {
         r.clicked().then_some(Hand::Next)
     }
 
-    fn bars(&mut self, p: &egui::Painter, rect: Rect, s: &Show) {
+    /// How high each bar is now; they fall slower than they rise.
+    pub fn levels(&mut self, s: &Show, dt: f32) -> [f32; BARS] {
         let mut now = [0.0; BARS];
         if s.playing {
             let sp = self.spectrum.get_or_insert_with(Spectrum::default);
             sp.bands(s.sound, s.pos, &mut now);
         }
+        for (level, n) in self.level.iter_mut().zip(now) {
+            *level = n.max(*level - 2.2 * dt);
+        }
+        self.level
+    }
+
+    fn bars(&mut self, p: &egui::Painter, rect: Rect, s: &Show) {
         let dt = p.ctx().input(|i| i.stable_dt).min(0.1);
         let t = th();
         let step = rect.width() / BARS as f32;
-        for (k, n) in now.into_iter().enumerate() {
-            self.level[k] = n.max(self.level[k] - 2.2 * dt);
+        for (k, _) in self.levels(s, dt).into_iter().enumerate() {
             self.top[k] = self.level[k].max(self.top[k] - 0.5 * dt);
             let x = rect.left() + k as f32 * step;
             let y = |v: f32| rect.bottom() - 2.0 - v * (rect.height() - 6.0);

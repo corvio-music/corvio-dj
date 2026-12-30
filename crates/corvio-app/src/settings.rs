@@ -37,6 +37,8 @@ pub struct Settings {
     pub player_look: String,
     /// What the window shrinks to; see `app/widget.rs`.
     pub widget: String,
+    /// The Winamp skin it wears, without the end of the file's name.
+    pub skin: String,
     // Start
     pub crovious: bool,
     pub crovious_box: bool,
@@ -134,6 +136,7 @@ impl Default for Settings {
             names_look: "Titles".into(),
             player_look: "Record player".into(),
             widget: "Dash".into(),
+            skin: String::new(),
             crovious: true,
             crovious_box: true,
             crow_sings: true,
@@ -215,6 +218,7 @@ impl Settings {
             ("names_look", Text(&mut self.names_look)),
             ("player_look", Text(&mut self.player_look)),
             ("widget", Text(&mut self.widget)),
+            ("skin", Text(&mut self.skin)),
             ("note_names", Yes(&mut self.note_names)),
             ("crovious", Yes(&mut self.crovious)),
             ("crovious_box", Yes(&mut self.crovious_box)),

@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Winamp skins
+- **Why:** the owner asked for Winamp themes in a section.
+- **What:** Settings, Look, "Winamp skins": add `.wsz` files, see them as pictures, click one. The small window then is Winamp's main window, with every button working except balance, which Corvio does not have.
+- **How:** a skin is a zip of pictures. Where each part lies is known from [Webamp](https://github.com/captbaritone/webamp) (MIT). None come with Corvio: who made a skin keeps the rights to it. A button opens the [skin museum](https://skins.webamp.org).
+- **Checked:** a made-up skin in a test; the same file with every byte broken in turn, and cut off at every length, is refused or read, never a crash.
+
 ### DJ, a place of its own
 - **Why:** the owner wants "a full on DJ mode" with everything a DJ program has, laid out like the popular ones.
 - **What:** two decks with their waves above each other, the mixer between, two effects, the library below. *Simple* hides what a first try does not need. Tempo, key, cue, loops by beats, rolls, jumps, eight cue points (the same as in the Player), voice on and off, headphones, recording, and a list that goes on by itself.

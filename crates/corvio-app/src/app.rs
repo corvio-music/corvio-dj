@@ -57,6 +57,7 @@ mod round;
 mod screen;
 mod shell;
 mod sing;
+mod skin;
 mod sync;
 mod synth;
 mod together;
@@ -314,6 +315,8 @@ pub struct App {
     round: round::Round,
     movie: movie::Movie,
     dj: dj::Dj,
+    /// Winamp skins, once they were looked for.
+    skins: Option<Vec<skin::Skin>>,
     together: together::Together,
     warm: warm::Warm,
     synth: synth::Synth,
@@ -687,6 +690,7 @@ impl App {
             round: Default::default(),
             movie: Default::default(),
             dj: Default::default(),
+            skins: None,
             together: Default::default(),
             warm: Default::default(),
             synth: Default::default(),
