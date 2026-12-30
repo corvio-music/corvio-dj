@@ -264,6 +264,10 @@ impl App {
         if self.way != way {
             self.leave_here();
         }
+        // Learn waits on its line; a song that plays would run through them.
+        if way == Way::Learn && self.tab != Tab::Practice {
+            self.send(Command::Pause);
+        }
         self.tab = Tab::Practice;
         if self.way != way {
             self.stop_singing();
@@ -960,6 +964,11 @@ impl App {
         let more = self.line_beside(last, true);
         let fewer = self.line_beside(last, false).filter(|_| last > i);
         ui.spacing_mut().item_spacing.x = 4.0;
+        let before = self.line_beside(i, false).is_some();
+        let back = Key::icon(Icon::Left, "The line before").min_size(Vec2::new(32.0, 32.0));
+        if ui.add_enabled(before, back).clicked() {
+            self.step_line(false);
+        }
         let key = |name| Key::new(name).text(15.0).min_size(Vec2::new(32.0, 32.0));
         let less = ui.add_enabled(fewer.is_some(), key("-"));
         if less.on_hover_text("One line fewer").clicked() {
@@ -970,12 +979,16 @@ impl App {
         } else {
             format!("Line {}", i + 1)
         };
-        let size = Vec2::new(96.0, 32.0);
+        let size = Vec2::new(82.0, 32.0);
         let middle = egui::Layout::centered_and_justified(egui::Direction::LeftToRight);
         ui.allocate_ui_with_layout(size, middle, |ui| ui.label(name));
         let plus = ui.add_enabled(more.is_some(), key("+"));
         if plus.on_hover_text("The next line too").clicked() {
             self.join_to(more.unwrap());
+        }
+        let on = Key::icon(Icon::Right, "The next line").min_size(Vec2::new(32.0, 32.0));
+        if ui.add_enabled(more.is_some(), on).clicked() {
+            self.step_line(true);
         }
     }
 
@@ -1406,6 +1419,21 @@ mod tests {
         look.run(&format!("open:{};wait:0.1;click:Learn", demo.display()));
         look.run("wait:0.1;key:Right;key:Right;key:Left;wait:0.1");
         assert_eq!(look.app.state().app().selected, Some(1));
+        // Played, it ends with the line and stays there.
+        look.run("click:Play;wait:0.5");
+        assert!(look.app.state().app().is_playing());
+        for _ in 0..40 {
+            if look.app.state().app().is_playing() {
+                look.wait(0.25);
+            }
+        }
+        {
+            let app = look.app.state().app();
+            assert!(!app.is_playing());
+            let end = app.sung(1).unwrap().1;
+            assert_eq!(app.selected, Some(1));
+            assert!((app.position_secs() - end).abs() < 0.2);
+        }
         look.run("click:+;wait:0.1;click:+;click:-;click:Loop;wait:0.1");
         let mut app = look.app.state_mut().app();
         assert_eq!(app.section(), Some((1, 2)));

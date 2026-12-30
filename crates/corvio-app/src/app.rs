@@ -1008,6 +1008,9 @@ impl App {
             self.refresh_review();
         }
         self.selected = self.pending_select.take();
+        if self.tab == Tab::Practice && self.way == Way::Learn {
+            self.send(Command::Pause);
+        }
         self.joined = None;
         self.tap_sync = None;
         self.word_taps = None;
@@ -1338,6 +1341,17 @@ impl App {
                 Some(m) => m.end,
                 _ => self.song.as_ref().map_or(0.0, |s| s.duration),
             };
+            // In Learn the chosen line is played, and it stays there.
+            let learn = self.tab == Tab::Practice && self.way == Way::Learn;
+            let alone = learn && !self.set.recall && self.practice.is_none();
+            if alone && self.take_clock().is_none() {
+                let here = self.lyrics.line_at(self.position_secs()).unwrap_or(0);
+                let i = self.selected.unwrap_or(here);
+                if self.sung(i).is_some() {
+                    self.selected = Some(i);
+                    return self.play_line(i);
+                }
+            }
             // A single line or word may have been played; go on past it.
             self.apply_loop();
             if self.position_secs() > end - 0.2 {

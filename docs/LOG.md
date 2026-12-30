@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Learn stays on a line
+- **Why:** it went on to the next line by itself.
+- **What:** Play in Learn plays the chosen line, or the chosen lines, and stops at the end. An exercise stays on its line too, unless "Next line after every try" is on in the settings; it is off now, also for those who had it on. Two arrow keys stand beside the line, and left and right on the keyboard do the same.
+- **Also:** a song that was playing when Learn was opened ran on through all lines, and so did one that opened while Learn was there. It stops now.
+- **Result:** a test opens Learn while a song plays, plays a line to its end and looks where it stands.
+
 ### Notes that are right more often
 - **Why:** the notes were wrong. Until now nobody had measured how often.
 - **Measure:** 40 recordings of people singing alone, whose notes two musicians wrote down ([vocadito](https://zenodo.org/record/5578807), CC BY 4.0, not in this repository). `cargo run -p corvio-core --example note_check` lists what Corvio hears.
