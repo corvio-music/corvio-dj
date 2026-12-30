@@ -29,6 +29,15 @@ pub(super) fn key_text(k: i32) -> String {
     }
 }
 
+/// What the display shows below the song.
+#[derive(Clone, Copy, PartialEq, Default)]
+enum Here {
+    #[default]
+    Words,
+    Queue,
+    Eq,
+}
+
 impl App {
     pub(super) fn deck_screen(&mut self, ctx: &egui::Context) {
         if self.song.is_some() && self.set.player_look == "Cover and lyrics" {
@@ -307,8 +316,14 @@ impl App {
             Stroke::new(1.0, t.weak.gamma_multiply(0.35)),
         );
         // Without room for the queue at the side it shares this place.
-        let id = ui.id().with("queue here");
-        let mut queue = ui.data(|d| d.get_temp(id)).unwrap_or(false);
+        let id = ui.id().with("page here");
+        let was: Here = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+        let mut here = match was {
+            Here::Queue if wide => Here::Words,
+            Here::Eq if self.popped(Pane::Eq) => Here::Words,
+            x => x,
+        };
+        let parts = self.trainer.open;
         let mut keys = words;
         keys.max.y = keys.min.y + 26.0;
         let lyrics_out = self.popped(Pane::Lyrics);
@@ -320,24 +335,37 @@ impl App {
         );
         k.spacing_mut().item_spacing.x = 0.0;
         k.visuals_mut().button_frame = false;
-        if !queue && !lyrics_out {
+        if here == Here::Eq {
+            Self::pop_key(&mut k, &mut out, Pane::Eq);
+        }
+        if here == Here::Words && !lyrics_out {
             Self::pop_key(&mut k, &mut out, Pane::Lyrics);
             big = k.key("Full screen").clicked();
             self.sync_key(&mut k);
             self.about_key(&mut k);
         }
-        if !queue || wide {
-            self.parts_key(&mut k);
+        self.parts_key(&mut k);
+        if self.trainer.open && !parts {
+            here = Here::Words;
+        }
+        if !self.popped(Pane::Eq) {
+            k.pick(&mut here, Here::Eq, "Equaliser");
         }
         if !wide {
-            k.pick(&mut queue, true, "Queue");
-            k.pick(&mut queue, false, "Lyrics");
-            ui.data_mut(|d| d.insert_temp(id, queue));
+            k.pick(&mut here, Here::Queue, "Queue");
         }
+        let lyrics = k.pick(&mut here, Here::Words, "Lyrics").clicked();
+        if lyrics || (here != was && here != Here::Words) {
+            self.trainer.open = false;
+        }
+        ui.data_mut(|d| d.insert_temp(id, here));
         words.min.y = keys.bottom() + 4.0;
-        if queue && !wide {
-            let mut own = ui.new_child(egui::UiBuilder::new().max_rect(words));
+        let mut own = ui.new_child(egui::UiBuilder::new().max_rect(words));
+        if here == Here::Queue {
             self.queue_list(&mut own);
+        } else if here == Here::Eq {
+            // Higher than this, a fader is a long way for a hand.
+            self.eq_body(&mut own, words.height().min(420.0));
         } else if self.trainer.open {
             self.parts_view(ui, words);
         } else if !lyrics_out {
@@ -397,22 +425,17 @@ impl App {
         self.levels(ui, levels);
     }
 
-    /// What is under the hand: cue points, beats and the loop, or the
-    /// equaliser. With enough room, all of them.
+    /// What is under the hand: cue points, beats and the loop.
     fn board(&mut self, ui: &mut egui::Ui) {
         const HEAD: f32 = 22.0;
         const LOOP: f32 = 132.0;
         let all = ui.max_rect();
         let id = egui::Id::new("deck page");
         let mut page: usize = ui.data(|d| d.get_temp(id)).unwrap_or(0);
-        let eq = !self.popped(Pane::Eq);
         let roomy = all.width() > 560.0;
-        let both = all.width() > 980.0 && eq;
-        let names: &[(usize, &str)] = match (roomy, eq && !both) {
-            (true, true) => &[(0, "Pads"), (2, "Equaliser")],
-            (true, false) => &[(0, "Pads")],
-            (false, true) => &[(0, "Cues"), (1, "Beats"), (2, "Equaliser")],
-            (false, false) => &[(0, "Cues"), (1, "Beats")],
+        let names: &[(usize, &str)] = match roomy {
+            true => &[(0, "Pads")],
+            false => &[(0, "Cues"), (1, "Beats")],
         };
         if !names.iter().any(|n| n.0 == page) {
             page = 0;
@@ -431,43 +454,21 @@ impl App {
             }
         }
         let mut out = None;
-        if page == 2 || both {
-            Self::pop_key(&mut own, &mut out, Pane::Eq);
-        }
-        if page != 2 {
-            Self::pop_key(&mut own, &mut out, Pane::Song);
-        }
+        Self::pop_key(&mut own, &mut out, Pane::Song);
         ui.data_mut(|d| d.insert_temp(id, page));
         let mut rest = all.with_min_y(all.top() + HEAD + 2.0);
-        if both {
-            let own = rest.with_min_x(rest.right() - 400.0);
-            rest.max.x = own.left() - 20.0;
-            let tall = all.height();
-            let own = own.with_min_y(all.top());
-            self.eq_body(
-                &mut ui.new_child(egui::UiBuilder::new().max_rect(own)),
-                tall,
-            );
-        }
-        if page == 2 {
-            self.eq_body(
-                &mut ui.new_child(egui::UiBuilder::new().max_rect(rest)),
-                rest.height(),
-            );
+        let ends = rest.with_min_x(rest.right() - LOOP);
+        rest.max.x = ends.left() - 14.0;
+        if roomy {
+            let half = (rest.width() - 14.0) * 0.5;
+            self.cue_pads(ui, rest.with_max_x(rest.left() + half));
+            self.beat_pads(ui, rest.with_min_x(rest.right() - half));
+        } else if page == 0 {
+            self.cue_pads(ui, rest);
         } else {
-            let ends = rest.with_min_x(rest.right() - LOOP);
-            rest.max.x = ends.left() - 14.0;
-            if roomy {
-                let half = (rest.width() - 14.0) * 0.5;
-                self.cue_pads(ui, rest.with_max_x(rest.left() + half));
-                self.beat_pads(ui, rest.with_min_x(rest.right() - half));
-            } else if page == 0 {
-                self.cue_pads(ui, rest);
-            } else {
-                self.beat_pads(ui, rest);
-            }
-            self.loop_keys(&mut ui.new_child(egui::UiBuilder::new().max_rect(ends)));
+            self.beat_pads(ui, rest);
         }
+        self.loop_keys(&mut ui.new_child(egui::UiBuilder::new().max_rect(ends)));
         if let Some(o) = out {
             self.pop_out(o);
         }

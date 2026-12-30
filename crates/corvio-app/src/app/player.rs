@@ -568,7 +568,7 @@ impl App {
                     });
                 });
                 if !self.set.eq_on {
-                    ui.set_opacity(0.55);
+                    ui.set_opacity(0.8);
                 }
                 ui.spacing_mut().item_spacing.x = 0.0;
                 ui.add_space(6.0);
@@ -580,7 +580,7 @@ impl App {
                         format!("{}k", hz / 1000.0)
                     };
                     let shown = match *v {
-                        0.0 => String::new(),
+                        0.0 => "0".into(),
                         v => format!("{v:+.1}"),
                     };
                     let most = eq::MOST_DB as f64;
@@ -588,7 +588,7 @@ impl App {
                         name: &name,
                         shown: &shown,
                         range: (-most, most),
-                        step: 0.5,
+                        step: 0.1,
                         home: 0.0,
                         from: 0.0,
                     };
@@ -599,7 +599,7 @@ impl App {
         if db != before {
             // Moving a fader means wanting to hear it.
             self.set.eq_on = db != [0.0; 10] || self.set.eq_on;
-            self.set.eq = db.map(|v| v.to_string()).join(",");
+            self.set.eq = db.map(|v| format!("{v:.1}")).join(",");
         }
         if db != before || self.set.eq_on != was_on {
             self.send_sound();

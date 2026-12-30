@@ -429,8 +429,9 @@ pub fn fader(ui: &mut Ui, v: &mut f64, d: &Dial, size: Vec2) -> Response {
     let y = way.bottom() - part * way.height();
     if ui.is_enabled() {
         turn(ui, &mut r, v, d.range, d.step, d.home);
-        // It follows the hand exactly, unlike a knob.
-        if let Some(at) = r.interact_pointer_pos().filter(|_| r.dragged()) {
+        // It follows the hand exactly, unlike a knob. With Shift it moves less.
+        let fine = ui.input(|i| i.modifiers.shift);
+        if let Some(at) = r.interact_pointer_pos().filter(|_| r.dragged() && !fine) {
             let f = ((way.bottom() - at.y) / way.height()).clamp(0.0, 1.0) as f64;
             let to = d.range.0 + f * (d.range.1 - d.range.0);
             *v = ((to / d.step).round() * d.step).clamp(d.range.0, d.range.1);

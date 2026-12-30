@@ -20,7 +20,7 @@ const ALL: [(Pane, &str, [f32; 2], [f32; 2]); 5] = [
     (Pane::Song, "Player", [470.0, 166.0], [430.0, 166.0]),
     (Pane::Lyrics, "Lyrics", [470.0, 260.0], [200.0, 90.0]),
     (Pane::Queue, "Queue", [320.0, 446.0], [200.0, 90.0]),
-    (Pane::Eq, "Equaliser", [470.0, 156.0], [430.0, 156.0]),
+    (Pane::Eq, "Equaliser", [620.0, 360.0], [430.0, 200.0]),
     (Pane::Synth, "Synth", [560.0, 330.0], [520.0, 270.0]),
 ];
 
@@ -213,7 +213,7 @@ impl App {
                     Pane::Lyrics => self.words_view(&mut ui, inside, false),
                     Pane::Queue => self.queue_list(&mut ui),
                     Pane::Eq => {
-                        let tall = ui.available_height().clamp(90.0, 260.0);
+                        let tall = ui.available_height().clamp(90.0, 700.0);
                         self.eq_body(&mut ui, tall)
                     }
                 }
