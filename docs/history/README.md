@@ -371,3 +371,10 @@ Every control is on the keyboard, a drawn controller can be tried without having
 <a href="40-dj-hands-decks.webp"><img src="40-dj-hands-decks.webp" width="49%" alt="DJ: decks"></a>
 <a href="40-dj-hands-keys.webp"><img src="40-dj-hands-keys.webp" width="49%" alt="DJ: what the keyboard does"></a>
 <a href="40-dj-hands-controller.webp"><img src="40-dj-hands-controller.webp" width="49%" alt="DJ: the drawn controller"></a>
+
+## The small windows, 30 December
+
+A very small cross comes with the mouse, long lines get smaller, and the size goes from 50 to 200%.
+
+<a href="41-small-windows-dash.webp"><img src="41-small-windows-dash.webp" width="66%" alt="Dash"></a>
+<a href="41-small-windows-disc.webp"><img src="41-small-windows-disc.webp" width="30%" alt="Disc"></a>

@@ -836,6 +836,9 @@ impl App {
                 }
             });
         }
+        let mut size = s.widget_size * 100.0;
+        num(ui, "Small window size", &mut size, 50.0..=200.0, 5.0, "%");
+        s.widget_size = size / 100.0;
         row(ui, "Picture behind the window", |ui| {
             if ui.key("Choose").clicked() {
                 let ask = rfd::FileDialog::new().add_filter("Pictures", &["png", "jpg", "jpeg"]);

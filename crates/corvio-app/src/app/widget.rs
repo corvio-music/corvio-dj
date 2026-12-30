@@ -85,17 +85,17 @@ fn part(line: &[Pos2], f: f32) -> Vec<Pos2> {
     out
 }
 
-/// A small dark key on the widget.
-fn key(ui: &mut egui::Ui, c: Pos2, icon: Icon, name: &str) -> bool {
+/// A small dark key on the widget, this large across.
+fn key(ui: &mut egui::Ui, c: Pos2, across: f32, icon: Icon, name: &str) -> bool {
     let t = th();
-    let r = Rect::from_center_size(c, Vec2::splat(26.0));
+    let r = Rect::from_center_size(c, Vec2::splat(across + 2.0));
     let resp = ui.interact(r, ui.id().with(name), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name));
     let near = resp.hovered() || resp.has_focus();
     let p = ui.painter();
     p.circle_filled(
         c,
-        12.0,
+        across * 0.5,
         Color32::from_black_alpha(if near { 220 } else { 165 }),
     );
     let ink = if near {
@@ -103,8 +103,14 @@ fn key(ui: &mut egui::Ui, c: Pos2, icon: Icon, name: &str) -> bool {
     } else {
         Color32::from_gray(235)
     };
-    crate::controls::symbol(ui, icon, c, 10.0, ink);
+    crate::controls::symbol(ui, icon, c, across * 0.42, ink);
     resp.clicked()
+}
+
+/// The small cross that comes with the mouse and brings the window back.
+fn cross(ui: &mut egui::Ui, c: Pos2) -> bool {
+    let here = ui.input(|i| i.pointer.hover_pos().is_some());
+    here && key(ui, c, 12.0, Icon::Close, "Close")
 }
 
 impl App {
@@ -140,9 +146,10 @@ impl App {
             tell(ViewportCommand::Maximized(false));
             tell(ViewportCommand::Decorations(false));
         } else {
+            let more = self.zoom(1.0);
             tell(ViewportCommand::Decorations(true));
-            tell(ViewportCommand::MinInnerSize(vec2(860.0, 540.0)));
-            tell(ViewportCommand::InnerSize(large));
+            tell(ViewportCommand::MinInnerSize(vec2(860.0, 540.0) * more));
+            tell(ViewportCommand::InnerSize(large * more));
             tell(ViewportCommand::Maximized(full));
         }
         tell(ViewportCommand::WindowLevel(level));
@@ -151,8 +158,16 @@ impl App {
         }
     }
 
+    /// Draw everything this much larger from the next picture on. Sizes sent
+    /// to the window before that are still in the old measure: times this.
+    fn zoom(&self, to: f32) -> f32 {
+        let was = self.ctx.zoom_factor();
+        self.ctx.set_zoom_factor(to);
+        to / was
+    }
+
     fn size_mini(&mut self) {
-        let size = size(&self.set.widget);
+        let size = size(&self.set.widget) * self.zoom(self.set.widget_size as f32);
         let root = egui::ViewportId::ROOT;
         for c in [
             ViewportCommand::MinInnerSize(size),
@@ -239,10 +254,15 @@ impl App {
             cover: song.cover.as_ref().map(|c| c.id()),
             title: &song.title,
             artist: &song.artist,
-            free: self.practice.is_none(),
+            free: false,
         };
         let disc = Rect::from_center_size(c, Vec2::splat(grooves * 2.0));
-        let hand = self.visual.paint(ui, disc, &show);
+        self.visual.paint(ui, disc, &show);
+        // It is held to move the window, not to turn the song.
+        let hold = ui.interact(disc, ui.id().with("hold"), Sense::click_and_drag());
+        if hold.drag_started() {
+            ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
+        }
 
         // On top of the record, so that it gets the mouse first.
         let art = Rect::from_center_size(c, Vec2::splat(grooves * 0.72));
@@ -280,30 +300,23 @@ impl App {
             self.seek_secs(turn.rem_euclid(1.0) as f64 * duration);
         } else if middle.clicked() {
             self.toggle_play();
-        } else {
-            match hand {
-                // The end of a click on the ring comes here too.
-                Some(crate::visual::Hand::Next) => {}
-                Some(crate::visual::Hand::Turn(by)) => self.scrub_by(by),
-                None => {}
-            }
         }
 
         if !ui.input(|i| i.pointer.hover_pos().is_some()) {
-            return None;
+            return hold.double_clicked().then_some("");
         }
         let out = grooves * 0.70;
-        if key(ui, c - vec2(out, 0.0), Icon::Back, "Previous song") {
+        if key(ui, c - vec2(out, 0.0), 24.0, Icon::Back, "Previous song") {
             self.playing.press(Press::Previous);
         }
-        if key(ui, c + vec2(out, 0.0), Icon::Next, "Next song") {
+        if key(ui, c + vec2(out, 0.0), 24.0, Icon::Next, "Next song") {
             self.playing.press(Press::Next);
         }
-        let mut to = None;
-        if key(ui, c - vec2(0.0, out), Icon::Large, "Full window") {
+        let mut to = hold.double_clicked().then_some("");
+        if cross(ui, c - Vec2::splat(grooves * 0.62)) {
             to = Some("");
         }
-        if key(ui, c + vec2(0.0, out), Icon::Small, "Dash") {
+        if key(ui, c + vec2(0.0, out), 24.0, Icon::Small, "Dash") {
             to = Some("Dash");
         }
         to
@@ -362,8 +375,18 @@ impl App {
             Some(line) => (line, t.song),
             None => (&song.artist, t.weak),
         };
-        let at = inner.min + vec2(0.0, 20.0);
-        wall::one_line(&p, at, inner.width(), line, 12.0, ink);
+        // A long line gets smaller, and then a second row.
+        let lay = |size| {
+            let font = egui::FontId::proportional(size);
+            let mut job = egui::text::LayoutJob::simple(line.clone(), font, ink, inner.width());
+            job.wrap.max_rows = 2;
+            p.layout_job(job)
+        };
+        let mut words = lay(10.5);
+        if words.rows.len() > 1 {
+            words = lay(8.5);
+        }
+        p.galley(inner.min + vec2(0.0, 20.0), words, ink);
 
         // The song along the upper edge.
         let way: Vec<_> = ridge(8.0).into_iter().map(|q| q + zero).collect();
@@ -399,14 +422,14 @@ impl App {
         self.transport(&mut own, 36.0);
 
         let x = all.right() - 14.0;
-        let dial = Rect::from_center_size(pos2(x - 82.0, y), Vec2::splat(42.0));
+        let dial = Rect::from_center_size(pos2(x - 72.0, y), Vec2::splat(42.0));
         let mut own = ui.new_child(egui::UiBuilder::new().max_rect(dial).layout(row));
         self.volume_dial(&mut own, 42.0);
         let mut to = None;
-        if key(ui, pos2(x - 42.0, y), Icon::Disc, "Disc") {
+        if key(ui, pos2(x - 24.0, y), 24.0, Icon::Disc, "Disc") {
             to = Some("Disc");
         }
-        if key(ui, pos2(x - 13.0, y), Icon::Large, "Full window") {
+        if cross(ui, all.min + vec2(29.0, STEP + 16.0)) {
             to = Some("");
         }
         to
@@ -444,7 +467,11 @@ mod tests {
         }
         look.run("wait:0.2;tap:104,104;wait:0.2");
         assert!(!look.app.state().app().is_playing());
-        look.run("click:Full window;wait:0.1");
+        // Holding the record moves the window, not the song.
+        let before = at(&look);
+        look.run("drag:104,40,150,70;wait:0.1");
+        assert!((at(&look) - before).abs() < 0.01);
+        look.run("click:Close;wait:0.1");
         assert!(look.app.state().app().mini.is_none());
     }
 

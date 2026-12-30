@@ -4,6 +4,17 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Small windows in any size, songs pulled onto the decks, ways to help
+- **Asked for:** smaller words in the small window, a size of 50 to 200%, a record that is held to move the window, a very small cross at the top left in place of the arrow. For DJ: pulling songs onto the decks.
+- **Small window size** (Settings, Theme) draws everything larger or smaller, so words stay sharp. The size sent to Windows is still in the old measure on that picture, so it is corrected there.
+- **Dash:** a long line of the song gets smaller, then a second row.
+- **Disc:** holding the record moves the window. The line around it still goes to a moment.
+- **DJ:** a row of the list or a file from a folder falls on the deck, wave or sample pad under the mouse, which lights up. While a file hangs over a window, Windows does not tell the window where the mouse is, so it is asked.
+- **Eleven new issues** on GitHub: things to test, and the wide ones: DJ, player, memory, what is confusing. How to reach the owner is in the README.
+- **The DJ list in the plan** was compared with what VirtualDJ writes about itself.
+- **Checked:** tests hold the record and see that the song stays, pull a row onto deck B, and close with the cross. In real windows, on a desktop nobody sees, Disc and Dash had exactly the size asked for at 50 and 200%, and the full window came back.
+- **Not tested:** a file pulled over from Explorer with a real mouse.
+
 ### DJ: hands on the keyboard and on a controller
 - **Why:** people should be able to use it as they use the well-known programs, on a laptop alone and with a DJ controller. The owner has none, so it must be possible to try one without having it.
 - **Keyboard:** every key a deck needs, in the same shape for both hands; **Keys** shows them as they lie. Arrows choose and load songs and move the crossfader.
