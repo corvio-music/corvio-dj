@@ -4,6 +4,13 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### The tests pass on GitHub's computer
+- **Why:** the first runs there stopped in the middle or failed, for reasons of that computer.
+- **Crash after a dozen tests:** the list of sound devices lives as long as some thread uses COM. A window keeps it alive; between two tests nothing did. The tests now keep it.
+- **Failures:** windows snapped to the edge of a screen of 1024 points, so tests have no screen; a test looked for a title that is painted now; one looked for a shadow where none is.
+- **Pictures:** `real_windows.py` starts the real program and photographs both small windows. The made-up songs have a melody each: with one tone in all, Corvio took them for the same song, and rightly so.
+- **A copy to try** is built by the workflow `Copy`, started by hand. It publishes nothing.
+
 ### Dub together
 - **Why:** the owner: host a room, hear other people's dubs, and some fun in it.
 - **What:** one hosts and copies a code, the others join. Everyone hears the others' dubs, gives up to five stars, calls out over the film, and can hear one dub made of all voices, each part said by another person. What the host plays, everyone hears.

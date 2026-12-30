@@ -1,5 +1,6 @@
-# Builds Corvio, runs every test, and draws screens: each line of
-# tools/look.txt is one row of steps as in crates/corvio-app/src/look.rs.
+# Builds Corvio and runs every test, on a computer nobody is using. On the
+# branch `next` it also draws screens: each line of tools/look.txt is one row
+# of steps as in crates/corvio-app/src/look.rs.
 name: Check
 on:
   push:
@@ -10,41 +11,76 @@ permissions:
 concurrency:
   group: ${{ github.ref }}
   cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 0
+defaults:
+  run:
+    shell: bash
 jobs:
-  windows:
+  tests:
     runs-on: windows-latest
     timeout-minutes: 60
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: rustup toolchain install 1.96.1 --profile minimal && rustup default 1.96.1
       - uses: Swatinem/rust-cache@v2
         with:
+          shared-key: check
           cache-on-failure: true
       - name: Build
         run: cargo test --locked --no-run
-      - name: Pictures
-        if: hashFiles('tools/look.txt') != ''
+      # Before the next step, so that this shows that Corvio starts without it.
+      - name: Test the core
+        run: cargo test --locked -p corvio-core
+      - name: Two computers meet over the internet
+        run: cargo test --locked -p corvio-net -- --include-ignored
+      - name: Start without Media Foundation
+        run: cargo test --locked -p corvio-app settings
+      - name: Media Foundation, which servers come without
+        shell: powershell
+        run: Install-WindowsFeature Server-Media-Foundation | Out-String
+      - name: Test the app
+        # One at a time: they share a processor that also draws.
+        run: cargo test --locked -p corvio-app -- --test-threads=1
+  pictures:
+    if: github.ref == 'refs/heads/next'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.96.1 --profile minimal && rustup default 1.96.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: check
+          save-if: false
+      - name: Media Foundation
+        shell: powershell
+        run: Install-WindowsFeature Server-Media-Foundation | Out-Null
+      - name: Build
+        run: cargo build --locked && cargo test --locked --no-run -p corvio-app
+      - name: Screens
         env:
           CORVIO_SCALE: "1.5"
+          # What it says is the line itself, so that there is something to judge.
+          CORVIO_TEST_MIC: crates/corvio-app/assets/scenes/On the bridge.mp4
         run: |
           # Made-up albums for the pictures.
           git fetch -q --depth 1 origin pictures && git worktree add -q ../pictures FETCH_HEAD
           P=$(cd ../pictures && pwd -W)
+          export CORVIO_TEST_MIC="$PWD/$CORVIO_TEST_MIC"
           while IFS= read -r steps; do
+            steps=${steps%$'\r'}
             [ -z "$steps" ] && continue
-            CORVIO_STEPS="${steps//PICTURES/$P}" timeout 240 cargo test --locked -q -p corvio-app look::look -- --exact --ignored --nocapture 2>&1 | grep -E "MISSING|panicked|result" || true
+            CORVIO_STEPS="${steps//PICTURES/$P}" timeout 240 cargo test --locked -q -p corvio-app look::look -- --exact --ignored --nocapture 2>&1 | grep -A2 -E "MISSING|panicked|result" || true
           done < tools/look.txt
+      - name: The real small windows
+        run: |
+          pip install -q pillow
+          P=$(cd ../pictures && pwd -W)
+          python tools/real_windows.py target/debug/corvio.exe "$P/demo/Corvio Demo - Line by Line.flac"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: look
           path: target/look
           if-no-files-found: ignore
-      - name: Test the core
-        run: cargo test --locked -p corvio-core
-      - name: Test the app
-        if: always()
-        run: cargo test --locked -p corvio-app

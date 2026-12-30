@@ -54,7 +54,7 @@ def without_terminal(exe):
     return own
 args = sys.argv[2:]
 if os.path.exists(args[0]):
-    args[0] = without_terminal(args[0])
+    args[0] = without_terminal(os.path.abspath(args[0]))
 name = f"unseen-{os.getpid()}"
 desk = user.CreateDesktopW(name, None, None, 0, 0x10000000, None); assert desk
 real = user.OpenInputDesktop(0, False, 0x41)

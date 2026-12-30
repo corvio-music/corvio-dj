@@ -1,0 +1,26 @@
+# Builds a copy to try, as in CLAUDE.md. Started by hand; it publishes nothing.
+name: Copy
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.96.1 --profile minimal && rustup default 1.96.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: copy
+      - name: Build
+        run: |
+          export RUSTFLAGS="-C target-feature=+crt-static --remap-path-prefix=$(cygpath -w "$USERPROFILE/.cargo")=cargo --remap-path-prefix=$(cygpath -w "$PWD")=corvio"
+          cargo build --release --locked -p corvio-app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Corvio
+          path: target/release/corvio.exe

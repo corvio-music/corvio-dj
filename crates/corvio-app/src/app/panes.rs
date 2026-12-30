@@ -91,7 +91,8 @@ pub fn write(all: &[Win]) -> String {
 }
 
 /// The usable part of the screen that is nearest to `at`, in pixels.
-#[cfg(windows)]
+/// Tests have none: a small one would pull windows to its edges.
+#[cfg(all(windows, not(test)))]
 fn screen_near(at: Rect) -> Rect {
     #[repr(C)]
     #[derive(Default)]
@@ -121,7 +122,7 @@ fn screen_near(at: Rect) -> Rect {
     Rect::from_min_max(pos2(a, b), pos2(c, d))
 }
 
-#[cfg(not(windows))]
+#[cfg(any(not(windows), test))]
 fn screen_near(_: Rect) -> Rect {
     Rect::EVERYTHING
 }
