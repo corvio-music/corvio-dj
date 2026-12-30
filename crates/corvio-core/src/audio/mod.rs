@@ -1,6 +1,7 @@
 pub mod buffer;
 pub mod cover;
 pub mod decode;
+pub mod desk;
 pub mod devices;
 pub mod engine;
 pub mod external;

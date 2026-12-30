@@ -319,6 +319,14 @@ The room stands beside the film: who is in it, their dubs, stars, and calls over
 <a href="34-together-room.webp"><img src="34-together-room.webp" width="49%" alt="Dub together: room"></a>
 <a href="34-together-hosting.webp"><img src="34-together-hosting.webp" width="49%" alt="Dub together: hosting"></a>
 
+## DJ, 30 December
+
+Both waves on top, two decks, the mixer between, the songs below. Deck B is held to the beat of deck A.
+
+<a href="35-dj-two.webp"><img src="35-dj-two.webp" width="49%" alt="DJ: two"></a>
+<a href="35-dj-simple.webp"><img src="35-dj-simple.webp" width="49%" alt="DJ: simple"></a>
+<a href="35-dj-dusk.webp"><img src="35-dj-dusk.webp" width="49%" alt="DJ: dusk"></a>
+
 ## Four places, 30 December
 
 The pages of a place stand below the top bar, and the bar at the bottom says where it leads back to. In Learn, two lines as one section.

@@ -4,6 +4,7 @@ pub mod eq;
 pub mod fingerprint;
 pub mod karaoke;
 pub mod loudness;
+pub mod rack;
 pub mod spectrum;
 pub mod synth;
 pub mod tempo;

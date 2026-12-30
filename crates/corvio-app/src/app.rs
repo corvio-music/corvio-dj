@@ -43,6 +43,7 @@ use crate::widgets::{self, fmt_time};
 mod along;
 mod by_hand;
 mod deck;
+mod dj;
 mod dub;
 mod keep;
 mod library;
@@ -141,6 +142,7 @@ enum Tab {
     Words,
     Round,
     Library,
+    Dj,
     Settings,
 }
 
@@ -311,6 +313,7 @@ pub struct App {
     dub: dub::Dub,
     round: round::Round,
     movie: movie::Movie,
+    dj: dj::Dj,
     together: together::Together,
     warm: warm::Warm,
     synth: synth::Synth,
@@ -683,6 +686,7 @@ impl App {
             dub: Default::default(),
             round: Default::default(),
             movie: Default::default(),
+            dj: Default::default(),
             together: Default::default(),
             warm: Default::default(),
             synth: Default::default(),
@@ -1797,7 +1801,9 @@ impl App {
             }
             return;
         }
-        if self.song.is_some() && self.singing.is_none() && self.practice.is_none() {
+        if self.tab == Tab::Dj {
+            self.dj_press(ctx);
+        } else if self.song.is_some() && self.singing.is_none() && self.practice.is_none() {
             use egui::Key::*;
             let pads = [Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8];
             for (i, k) in pads.into_iter().enumerate() {
@@ -1812,6 +1818,14 @@ impl App {
             s.is_some_and(|s| matches!(s.key, egui::Key::Enter | egui::Key::Space))
         };
         for act in acts {
+            // At the decks, only the keys that lead somewhere else.
+            let there = matches!(
+                act,
+                Act::Settings | Act::ToListen | Act::ToKaraoke | Act::ToLearn
+            );
+            if self.tab == Tab::Dj && !there {
+                continue;
+            }
             if !(held && own(self.keys.1.get(act)) && act != Act::Play) {
                 self.go_by_key(act);
             }
@@ -2001,6 +2015,7 @@ impl App {
         self.tick_singing();
         self.tick_hum();
         self.tick_climb();
+        self.tick_dj();
         self.tick_dub();
         self.close_when_kept(ctx);
         self.closing_window(ctx);
@@ -2058,7 +2073,9 @@ impl App {
         self.paint_picture(ctx);
         self.top_bar(ctx);
         self.sync_strip(ctx);
-        if self.song.is_some() && !matches!(self.tab, Tab::Player | Tab::Practice | Tab::Round) {
+        if self.song.is_some()
+            && !matches!(self.tab, Tab::Player | Tab::Practice | Tab::Round | Tab::Dj)
+        {
             self.strip(ctx);
         }
         match self.tab {
@@ -2073,6 +2090,11 @@ impl App {
                 self.sing_screen(ctx);
             }
             Tab::Words => self.words_screen(ctx),
+            Tab::Dj => {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::new().fill(th().back()))
+                    .show(ctx, |ui| self.dj_view(ui));
+            }
             Tab::Settings => {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::new().fill(th().back()).inner_margin(6))

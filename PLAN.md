@@ -231,9 +231,9 @@ Asked for on 30 December 2026 after trying the third look. Comes before Phase 7.
 - [ ] Folder view, history, most played, ratings, lists that fill themselves
 - [ ] Remember the place in long files; skip silence; save the queue as a list
 ### 6d.5 DJ
-- [ ] Core: two decks and a mixer on one audio thread; beats and key of a song when it is loaded
-- [ ] Simple: waves, decks, mixer, songs below
-- [ ] Full: cues, loops, jumps, rolls, effects, recording, automatic DJ
+- [x] Core: two decks and a mixer on one audio thread; beats and key of a song when it is loaded
+- [x] Simple: waves, decks, mixer, songs below
+- [x] Full: cues, loops, jumps, rolls, effects, recording, automatic DJ
 - [ ] Tempo and key of the whole library in the background; correct a wrong beat by hand
 - [ ] Voice, drums, bass and rest from 6d.2; samples; MIDI controllers
 ### 6d.6 Themes and skins

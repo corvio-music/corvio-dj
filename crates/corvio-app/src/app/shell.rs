@@ -29,6 +29,7 @@ enum Home {
     Learn,
     Library,
     Player,
+    Dj,
 }
 
 /// A screen: the tab, and for `Tab::Practice` which of its two.
@@ -40,6 +41,7 @@ impl Home {
             Home::Learn => (Tab::Practice, Way::Learn),
             Home::Library => (Tab::Library, Way::Learn),
             Home::Player => (Tab::Player, Way::Learn),
+            Home::Dj => (Tab::Dj, Way::Learn),
         }
     }
 }
@@ -78,6 +80,7 @@ impl App {
             (Tab::Practice, Way::Along) | (Tab::Player, _) => Some(Home::Player),
             (Tab::Practice | Tab::Words | Tab::Warm, _) => Some(Home::Learn),
             (Tab::Library, _) => Some(Home::Library),
+            (Tab::Dj, _) => Some(Home::Dj),
             _ => None,
         }
     }
@@ -117,13 +120,14 @@ impl App {
                         (Home::Learn, "Learn", Some(learn_colour())),
                         (Home::Library, "Library", None),
                         (Home::Player, "Player", None),
+                        (Home::Dj, "DJ", None),
                     ] {
                         let k = tab(name, None, here == Some(place), color, size);
                         if hud::tab(ui, &k).clicked() {
                             // A place opens where it was left; from inside,
                             // its name leads to its first page.
                             to = Some(match place {
-                                Home::Library => (Tab::Library, Way::Learn),
+                                Home::Library | Home::Dj => place.first(),
                                 p if here == Some(p) => p.first(),
                                 Home::Learn => self.last_learn,
                                 Home::Player => self.last_player,
@@ -191,6 +195,7 @@ impl App {
                 ],
                 t.song,
             ),
+            Some(Home::Dj) => (&[], t.song),
             _ => return,
         };
         let here = self.page();
@@ -210,6 +215,9 @@ impl App {
                             to = Some(*page);
                         }
                     }
+                    if here.0 == Tab::Dj {
+                        self.dj_keys(ui);
+                    }
                 });
             });
         if let Some(leaf) = to {
@@ -227,6 +235,7 @@ impl App {
     /// where the key begins.
     pub(super) fn to_song_key(&mut self, ui: &mut egui::Ui) -> f32 {
         let name = match self.left_here() {
+            _ if self.dj_plays() => "Back to DJ".into(),
             Some(l) => {
                 let place = match l.way {
                     Way::Learn => "Learn",
@@ -244,7 +253,9 @@ impl App {
     }
 
     pub(super) fn to_song(&mut self) {
-        if self.left_here().is_some() {
+        if self.dj_plays() {
+            self.go_to(Tab::Dj);
+        } else if self.left_here().is_some() {
             self.go_back();
         } else {
             self.go_to(Tab::Player);
@@ -387,6 +398,9 @@ impl App {
         }
         if tab == Tab::Warm {
             self.send(Command::Pause);
+        }
+        if tab == Tab::Dj {
+            self.dj_open();
         }
         if tab == Tab::Settings {
             self.look_for_devices();

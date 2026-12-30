@@ -278,6 +278,20 @@ pub fn knob(ui: &mut Ui, v: &mut f64, d: &Dial, size: f32) -> Response {
     r
 }
 
+/// A knob where there is little room: its name below, its value as a tip.
+pub fn small_knob(ui: &mut Ui, v: &mut f64, d: &Dial, size: f32) -> Response {
+    let r = dial(ui, v, d, size, 13.0, Part::Knob);
+    let below = pos2(r.rect.center().x, r.rect.top() + size);
+    let font = FontId::proportional(10.5);
+    let p = ui.painter();
+    p.text(below, Align2::CENTER_TOP, d.name, font, th().weak);
+    let r = r.on_hover_text(d.shown);
+    if r.dragged() {
+        egui::show_tooltip_text(ui.ctx(), ui.layer_id(), r.id.with("now"), d.shown);
+    }
+    r
+}
+
 /// The volume: larger, of bright metal, so a hand finds it on every screen.
 pub fn volume(ui: &mut Ui, v: &mut f64, d: &Dial, size: f32) -> Response {
     dial(ui, v, d, size, 0.0, Part::Volume)

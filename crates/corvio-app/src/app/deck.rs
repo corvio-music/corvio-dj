@@ -943,7 +943,7 @@ impl App {
 }
 
 /// One of eight pads in two rows: rubber with a light under it.
-fn pad(
+pub(super) fn pad(
     ui: &mut egui::Ui,
     all: Rect,
     i: usize,

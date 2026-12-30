@@ -139,17 +139,17 @@ pub enum Command {
 
 /// Which part of the song is heard when. Written once per audio block.
 #[derive(Clone, Copy, Default)]
-struct Clock {
+pub(super) struct Clock {
     /// Song position, in source frames, of the block's first sample.
-    first: f64,
+    pub first: f64,
     /// Position just after its last sample.
-    last: f64,
+    pub last: f64,
     /// Where this stretch of playback began: a seek, a start or a loop.
-    from: f64,
+    pub from: f64,
     /// Source frames per second of real time.
-    rate: f64,
+    pub rate: f64,
     /// When the first sample reaches the ear, in seconds since `epoch`.
-    heard: f64,
+    pub heard: f64,
 }
 
 impl Clock {
@@ -199,7 +199,17 @@ impl Default for EngineStatus {
 }
 
 impl EngineStatus {
-    fn set_clock(&self, c: Clock) {
+    /// Seconds on the clock that `Clock::heard` is told in.
+    pub(super) fn now(&self) -> f64 {
+        self.epoch.elapsed().as_secs_f64()
+    }
+
+    /// The position being heard, in whatever the clock was told in.
+    pub(super) fn exactly(&self) -> f64 {
+        self.clock().at(self.now()).max(0.0)
+    }
+
+    pub(super) fn set_clock(&self, c: Clock) {
         let turn = self.turn.load(Ordering::Relaxed);
         self.turn.store(turn + 1, Ordering::Relaxed);
         fence(Ordering::Release);
@@ -234,7 +244,7 @@ impl EngineStatus {
 
     /// The song position being heard right now, in source frames.
     pub fn position(&self) -> usize {
-        self.clock().at(self.epoch.elapsed().as_secs_f64()).max(0.0) as usize
+        self.exactly() as usize
     }
     /// Seconds between handing sound to the device and hearing it, as far as
     /// the device knows. Wireless headphones add more.
@@ -338,7 +348,7 @@ pub struct Renderer {
 
 /// A record moved by hand.
 #[derive(Default)]
-struct Hand {
+pub(super) struct Hand {
     want: Option<f64>,
     /// The needle, in source frames, and how far it goes per sample.
     at: f64,
@@ -347,7 +357,12 @@ struct Hand {
 }
 
 impl Hand {
-    fn hold(&mut self, want: Option<f64>) {
+    /// Held, or not yet silent after it was let go.
+    pub(super) fn moves(&self) -> bool {
+        self.want.is_some() || self.gain > 0.0
+    }
+
+    pub(super) fn hold(&mut self, want: Option<f64>) {
         if let (Some(w), None, true) = (want, self.want, self.gain == 0.0) {
             (self.at, self.pace) = (w, 0.0);
         }
@@ -355,7 +370,7 @@ impl Hand {
     }
 
     /// The next sample. `rate`: source frames per sample of the device.
-    fn next(&mut self, sound: &AudioBuffer, rate: f64, device: f64) -> [f32; 2] {
+    pub(super) fn next(&mut self, sound: &AudioBuffer, rate: f64, device: f64) -> [f32; 2] {
         // The mouse tells where it is some 60 times a second. A weight on a
         // damped spring goes after it without steps, about 30 ms behind.
         const STIFF: f64 = 65.0;
@@ -614,7 +629,7 @@ impl Renderer {
         let Some(t) = &self.track else {
             return [0.0; 2];
         };
-        if self.hand.want.is_none() && self.hand.gain == 0.0 {
+        if !self.hand.moves() {
             return [0.0; 2];
         }
         let device = self.device_rate as f64;

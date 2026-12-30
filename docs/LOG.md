@@ -4,6 +4,14 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### DJ, a place of its own
+- **Why:** the owner wants "a full on DJ mode" with everything a DJ program has, laid out like the popular ones.
+- **What:** two decks with their waves above each other, the mixer between, two effects, the library below. *Simple* hides what a first try does not need. Tempo, key, cue, loops by beats, rolls, jumps, eight cue points (the same as in the Player), voice on and off, headphones, recording, and a list that goes on by itself.
+- **How:** both decks and the mixer run in one audio callback (core `audio/desk.rs`), so nothing can drift between them. Sync holds the second deck to the beats of the first by speeding it up or down by a hair, never by a jump. A song is looked at once when it is loaded: beats, key, how loud low, middle and high are.
+- **One sound at a time:** starting a deck stops the player, and the other way round.
+- **Checked:** core tests: Sync takes tempo and beat and stays; loops repeat exactly; a roll ends where the song would be; bands, faders and limiter; a recorded mix reads back as it sounded. An app test loads two songs, plays them together, and is not let to replace a playing one with one click.
+- **Not tested:** real headphones on a second device, real speakers, a real party. Beats that change tempo in a song (live drums) are not followed, and a wrong beat can't be corrected by hand yet. Automatic stops when the window is minimised, as it runs with the screen.
+
 ### Four places, and the way back
 - **Why:** the owner: "nothing is organised". How it was decided: [STRUCTURE.md](STRUCTURE.md).
 - **What:** Learn, Library, Player and DJ in the top bar. The pages of a place are in one row right below, so Karaoke is seen as soon as Player is open. The bar with the song at the bottom has a key that says where it leads: "Open player", "Back to Karaoke 1:24", "Back to DJ". What is on or off is a lever now; "Singer" is called "Vocals".

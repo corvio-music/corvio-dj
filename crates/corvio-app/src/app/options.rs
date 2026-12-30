@@ -736,11 +736,15 @@ impl App {
         self.devices_rx = Some(rx);
     }
 
-    fn sound_part(&mut self, ui: &mut egui::Ui) {
+    pub(super) fn devices_found(&mut self) {
         if let Some(Ok(found)) = self.devices_rx.as_ref().map(|rx| rx.try_recv()) {
             self.devices = found;
             self.devices_rx = None;
         }
+    }
+
+    fn sound_part(&mut self, ui: &mut egui::Ui) {
+        self.devices_found();
         let level = self.mic.as_ref().filter(|_| self.checking.is_some());
         let level = level.map(|m| m.level());
         let mut listen = level.is_some();
