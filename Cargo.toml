@@ -16,7 +16,7 @@ opt-level = 3
 
 # The interface has no heavy sums: tests are ready much sooner this way.
 [profile.dev.package.corvio-app]
-opt-level = 1
+opt-level = 0
 debug = "line-tables-only"
 
 [profile.release]

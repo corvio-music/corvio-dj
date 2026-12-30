@@ -4,6 +4,11 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Tests are built in under a minute
+- **Why:** after every change the interface was built for four to five minutes.
+- **What:** it is no longer optimised for tests. The libraries and the sound still are, so the tests run as fast as before: 48 seconds against 51.
+- **Result:** 43 seconds after a change in the core, 3 to 20 after one in the interface.
+
 ### New pictures in the README
 - **What:** the front page and Learn as they are now, and Dub. The two Karaoke pictures still show the older top bar; the README says so.
 
