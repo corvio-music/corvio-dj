@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 corvio-core = { path = "../corvio-core" }
+corvio-clean = { path = "../corvio-clean" }
 corvio-net = { path = "../corvio-net" }
 anyhow = "1"
 # Drawn with DirectX 12 on Windows: with OpenGL a graphics driver took a third
@@ -19,8 +20,6 @@ eframe = { version = "0.31", default-features = false, features = ["accesskit", 
 egui = "0.31"
 rfd = "0.15"
 image = { version = "0.25", default-features = false, features = ["bmp", "jpeg", "png"] }
-# Unpacks Winamp skins; the picture and network parts use it anyway.
-miniz_oxide = "0.8"
 
 # Media keys, and the song in Windows' own controls.
 [target.'cfg(windows)'.dependencies]
@@ -36,4 +35,5 @@ windows = { version = "0.62", features = ["Win32_Media_MediaFoundation", "Win32_
 winresource = "0.1"
 
 [dev-dependencies]
+miniz_oxide = "0.8"
 egui_kittest = { version = "0.31", features = ["eframe", "wgpu"] }

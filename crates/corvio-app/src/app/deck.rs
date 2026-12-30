@@ -608,7 +608,7 @@ impl App {
     /// Five knobs in a row, the singer above them.
     fn mixer(&mut self, ui: &mut egui::Ui) {
         const SIZE: f32 = 46.0;
-        let quiet_ok = self.song.as_ref().is_some_and(|s| s.karaoke_ok);
+        let quiet_ok = self.song.as_ref().is_some_and(|s| s.can_hush());
         let tip = self.singer_tip();
         let mut singer = self.vocal == VocalMode::Original;
         let fits = self.key_for_voice().filter(|b| *b != self.pitch);
@@ -776,16 +776,27 @@ impl App {
         }
     }
 
-    pub(super) fn singer_tip(&self) -> &'static str {
-        if self.song.as_ref().is_some_and(|s| s.centre > 0.9) {
+    pub(super) fn singer_tip(&self) -> String {
+        if let Some(at) = self.separating() {
+            return format!("Taking out the vocals, {:.0}%", at * 100.0);
+        }
+        if self
+            .song
+            .as_ref()
+            .is_some_and(|s| s.track.clean.get().is_some())
+        {
+            return "Clean vocals add-on".into();
+        }
+        let tip = if self.song.as_ref().is_some_and(|s| s.centre > 0.9) {
             "Turning the vocals off also removes some instruments in this song"
         } else {
             "Turning the vocals off leaves a faint echo"
-        }
+        };
+        tip.into()
     }
 
     pub(super) fn sound_block(&mut self, ui: &mut egui::Ui) {
-        let quiet_ok = self.song.as_ref().is_some_and(|s| s.karaoke_ok);
+        let quiet_ok = self.song.as_ref().is_some_and(|s| s.can_hush());
         let tip = self.singer_tip();
         let mut singer = self.vocal == VocalMode::Original;
         let fits = self.key_for_voice().filter(|b| *b != self.pitch);
@@ -835,7 +846,7 @@ impl App {
             && self.tab == Tab::Practice
             && self.way == Way::Along
             && self.vocal == VocalMode::Original
-            && self.song.as_ref().is_some_and(|s| s.karaoke_ok)
+            && self.song.as_ref().is_some_and(|s| s.can_hush())
             && self
                 .lyrics
                 .line_at(self.position_secs())
@@ -1104,7 +1115,7 @@ mod tests {
         };
         assert_eq!(pass(4.5, 4.1), 0.6, "moved by hand");
         // The engine begins on a thread of its own, late on a busy computer.
-        for _ in 0..200 {
+        for _ in 0..1500 {
             if look.app.state().app().is_playing() {
                 break;
             }

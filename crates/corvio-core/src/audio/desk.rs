@@ -328,10 +328,13 @@ impl Deck {
             if pos >= track.original.len() as f64 {
                 self.running = false;
             }
-            w.hop(&track.original);
+            // From the next step of the stretcher on, which blends them.
+            let clean = track.clean.get().filter(|_| !self.vocals);
+            w.hop(clean.unwrap_or(&track.original));
         }
         let mut f = w.pop();
-        let want = if self.vocals { 0.0 } else { 1.0 };
+        let cancel = !self.vocals && track.clean.get().is_none();
+        let want = if cancel { 1.0 } else { 0.0 };
         if want > 0.0 || self.quiet > 0.001 {
             self.quiet += (want - self.quiet) * slow;
             let without = self.cancel.run(f);

@@ -211,7 +211,7 @@ impl App {
         if let Some(s) = &mut self.singing {
             s.game = true;
         }
-        if self.song.as_ref().is_some_and(|s| s.karaoke_ok) {
+        if self.song.as_ref().is_some_and(|s| s.can_hush()) {
             self.send(Command::SetVocal(VocalMode::Karaoke));
         }
         let r = &mut self.round;
@@ -227,7 +227,7 @@ impl App {
         }
         self.send(Command::SetVocal(self.vocal));
         let Some(song) = &self.song else { return };
-        let (track, quiet) = (song.track.clone(), song.karaoke_ok);
+        let (track, quiet) = (song.track.clone(), song.can_hush());
         let (notes, tuning) = (self.map.notes.clone(), self.map.tuning);
         let lines = self.round.lines.iter();
         let spans: Vec<_> = lines
@@ -243,9 +243,8 @@ impl App {
                 score.or((s.1 > t.end + 0.3).then_some(0.0))
             };
             let tunes = spans.iter().enumerate().map(tune).collect();
-            let made = quiet.then(|| karaoke::make_karaoke(&track.original).0);
             let mix = Mix {
-                track: Arc::new(t.mix(made.as_ref().unwrap_or(&track.original))),
+                track: Arc::new(clean::with_quiet(&track, quiet, |s| t.mix(s))),
                 start: t.start,
                 end: t.end,
                 speed: t.speed,

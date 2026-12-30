@@ -952,8 +952,8 @@ mod tests {
             app.movie.said[1].as_ref().unwrap().marks
         };
         assert!(marks.total() > 70.0, "{marks:?}");
-        look.run("wait:0.2");
-        assert!(look.app.state().app().is_playing(), "yours is heard");
+        // Yours is heard, as soon as a busy computer gets to it.
+        until(&mut look, &|a| a.is_playing());
         look.run("click:Save film");
         until(&mut look, &|a| a.status.starts_with("Saved"));
         look.run("click:Song;wait:0.2");

@@ -1192,7 +1192,7 @@ impl App {
             },
         );
         r.add_space(6.0);
-        let can = self.song.as_ref().is_some_and(|s| s.karaoke_ok);
+        let can = self.song.as_ref().is_some_and(|s| s.can_hush());
         let tip = self.singer_tip();
         let mut singer = self.vocal == VocalMode::Original;
         r.add_enabled_ui(can && !going && !self.hearing_take, |ui| {

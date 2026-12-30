@@ -458,6 +458,13 @@ impl App {
         self.send_deck(i);
     }
 
+    /// A song on a deck whose vocals are off and still have to be taken out.
+    pub(super) fn dj_hushed(&self) -> Option<SharedTrack> {
+        let hushed = self.dj.decks.iter().filter(|s| !s.vocals);
+        let mut songs = hushed.filter_map(|s| s.disc.as_ref()).map(|d| &d.track);
+        songs.find(|t| t.clean.get().is_none()).cloned()
+    }
+
     /// Go on with the next song of the list by itself, on the beat.
     /// shortcut: this runs with the screen, so not while the window is
     /// minimised.

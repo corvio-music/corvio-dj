@@ -42,6 +42,7 @@ use crate::widgets::{self, fmt_time};
 
 mod along;
 mod by_hand;
+mod clean;
 mod course;
 mod deck;
 mod dj;
@@ -323,6 +324,7 @@ pub struct App {
     together: together::Together,
     warm: warm::Warm,
     course: course::Course,
+    clean: clean::Clean,
     synth: synth::Synth,
     /// The part to sing in Karaoke, and whether it is hummed along.
     part: corvio_core::practice::harmony::Part,
@@ -698,6 +700,7 @@ impl App {
             together: Default::default(),
             warm: Default::default(),
             course: Default::default(),
+            clean: Default::default(),
             synth: Default::default(),
             part: Default::default(),
             hum: false,
@@ -1947,7 +1950,7 @@ impl App {
             Act::KeyDown => self.change_key(self.pitch - 1),
             Act::KeyUp => self.change_key(self.pitch + 1),
             Act::Singer => {
-                let quiet_ok = self.song.as_ref().is_some_and(|s| s.karaoke_ok);
+                let quiet_ok = self.song.as_ref().is_some_and(|s| s.can_hush());
                 if quiet_ok {
                     self.vocal = match self.vocal {
                         VocalMode::Original => VocalMode::Karaoke,
@@ -2040,6 +2043,7 @@ impl App {
         self.tick_hum();
         self.tick_climb();
         self.tick_dj();
+        self.tick_clean();
         self.tick_dub();
         self.close_when_kept(ctx);
         self.closing_window(ctx);

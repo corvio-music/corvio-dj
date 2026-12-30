@@ -363,7 +363,7 @@ impl App {
     pub(super) fn sing_dub(&mut self, on: bool) {
         self.dub.sing = on;
         // Two texts at once is a mess, so the singer makes room.
-        let can = self.song.as_ref().is_some_and(|s| s.karaoke_ok);
+        let can = self.song.as_ref().is_some_and(|s| s.can_hush());
         if on && can {
             self.vocal = VocalMode::Karaoke;
             self.send(Command::SetVocal(self.vocal));

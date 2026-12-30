@@ -4,7 +4,7 @@
 //! 44.1 kHz is ~85 MB, which is fine on a desktop and makes random access
 //! (seeking, looping, time-stretching) trivial and allocation-free.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 /// Planar audio: `channels[c][i]` is sample `i` of channel `c`.
 #[derive(Debug, Clone)]
@@ -104,6 +104,9 @@ pub struct Track {
     /// The original mix.
     pub original: AudioBuffer,
     pub quiet: Quiet,
+    /// The song with its voice taken out by the add-on. It may arrive while
+    /// the song plays; the audio thread only looks whether it is there.
+    pub clean: OnceLock<AudioBuffer>,
     /// Multiply by this to hear it as loud as other songs.
     pub gain: f32,
 }
@@ -124,8 +127,22 @@ impl Track {
         Self {
             original,
             quiet,
+            clean: OnceLock::new(),
             gain: 1.0,
         }
+    }
+
+    /// The sound without the singer, if there is one of its own.
+    pub fn without_voice(&self) -> Option<&AudioBuffer> {
+        match &self.quiet {
+            Quiet::Other(b) => Some(b),
+            _ => self.clean.get(),
+        }
+    }
+
+    /// Whether the voice has to be worked out while playing.
+    pub fn must_cancel(&self) -> bool {
+        matches!(self.quiet, Quiet::Cancel) && self.clean.get().is_none()
     }
 }
 

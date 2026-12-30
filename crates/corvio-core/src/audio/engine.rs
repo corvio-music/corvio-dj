@@ -20,7 +20,7 @@ use anyhow::{anyhow, Result};
 use cpal::traits::{DeviceTrait, StreamTrait};
 use cpal::{FromSample, SizedSample};
 
-use super::buffer::{AudioBuffer, Quiet, SharedTrack, Track};
+use super::buffer::{AudioBuffer, SharedTrack, Track};
 use crate::dsp::effects::Effects;
 use crate::dsp::eq::Equaliser;
 use crate::dsp::karaoke::Cancel;
@@ -37,10 +37,7 @@ pub enum VocalMode {
 impl VocalMode {
     fn of(self, t: &Track) -> &AudioBuffer {
         match self {
-            VocalMode::Karaoke => match &t.quiet {
-                Quiet::Other(b) => b,
-                _ => &t.original,
-            },
+            VocalMode::Karaoke => t.without_voice().unwrap_or(&t.original),
             VocalMode::Original => &t.original,
         }
     }
@@ -635,7 +632,7 @@ impl Renderer {
         let device = self.device_rate as f64;
         let rate = t.original.sample_rate as f64 / device;
         let mut f = self.hand.next(self.vocal.of(t), rate, device);
-        let cancel = self.vocal == VocalMode::Karaoke && matches!(t.quiet, Quiet::Cancel);
+        let cancel = self.vocal == VocalMode::Karaoke && t.must_cancel();
         if cancel && self.gain == 0.0 {
             f = self.cancel.run(f);
         }
@@ -745,7 +742,7 @@ impl Renderer {
             w.hop(self.vocal.of(track));
         }
         let mut f = w.pop().map(|x| x * self.level.of(track));
-        let mut quiet = matches!(track.quiet, Quiet::Cancel);
+        let mut quiet = track.must_cancel();
         if let Some((track, w)) = &mut self.tail {
             if w.needs_hop() {
                 w.hop(self.vocal.of(track));
@@ -754,7 +751,7 @@ impl Renderer {
             self.tail_gain -= step;
             // Equal power: the sum stays as loud as either song.
             let turn = self.tail_gain.max(0.0) * std::f32::consts::FRAC_PI_2;
-            quiet |= matches!(track.quiet, Quiet::Cancel);
+            quiet |= track.must_cancel();
             let old = w.pop();
             for (x, o) in f.iter_mut().zip(old) {
                 *x = *x * turn.cos() + o * self.level.of(track) * turn.sin();
@@ -1021,6 +1018,7 @@ fn build<T: SizedSample + FromSample<f32>>(
 
 #[cfg(test)]
 mod tests {
+    use super::super::buffer::Quiet;
     use super::*;
 
     fn zero_crossing_hz(x: &[f32], rate: u32) -> f64 {
@@ -1151,6 +1149,29 @@ mod tests {
         };
         let best = (0..3).map(miss).fold(1f32, f32::min);
         assert!(best < 0.01, "{best}");
+    }
+
+    #[test]
+    fn a_clean_version_is_heard_as_soon_as_it_is_there() {
+        let sr = 48_000;
+        let tone = |x: f32| AudioBuffer::mono(sr, vec![x; 96_000]);
+        let (mut tx, rx) = rtrb::RingBuffer::new(16);
+        let (gtx, _keep) = rtrb::RingBuffer::new(4);
+        let mut r = Renderer::new(sr, rx, gtx, Default::default());
+        let track = Arc::new(Track::new(tone(0.5), Quiet::Same));
+        let _ = tx.push(Command::SetVocal(VocalMode::Karaoke));
+        let _ = tx.push(Command::Load(track.clone(), Box::new(Wsola::new(sr))));
+        let _ = tx.push(Command::Play);
+        let mut heard = || {
+            let mut out = vec![0f32; 24_000];
+            r.render(&mut out, 2, 0.0);
+            out[23_998]
+        };
+        assert!((heard() - 0.5).abs() < 0.01);
+        track.clean.set(tone(0.2)).unwrap();
+        assert!((heard() - 0.2).abs() < 0.01);
+        let _ = tx.push(Command::SetVocal(VocalMode::Original));
+        assert!((heard() - 0.5).abs() < 0.01);
     }
 
     /// Two songs of steady tones after each other, and what is heard.

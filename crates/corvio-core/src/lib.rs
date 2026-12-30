@@ -13,3 +13,4 @@ pub mod practice;
 pub mod queue;
 pub mod room;
 pub mod store;
+pub mod zip;

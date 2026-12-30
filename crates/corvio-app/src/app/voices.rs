@@ -242,20 +242,17 @@ impl App {
         let end = voices.iter().map(|t| t.0.end).fold(0.0, f64::max);
         let fits = |b: &&Bed| (b.start, b.end, b.speed, b.key) == (start, end, speed, key);
         let bed = v.bed.as_ref().filter(fits).cloned();
-        let (track, quiet) = (song.track.clone(), song.karaoke_ok);
+        let (track, quiet) = (song.track.clone(), song.can_hush());
         let (tx, rx) = channel();
         std::thread::spawn(move || {
-            let bed = bed.unwrap_or_else(|| {
-                // The quiet-singer version, where there is one.
-                let made = quiet.then(|| karaoke::make_karaoke(&track.original).0);
-                let song = made.as_ref().unwrap_or(&track.original);
-                Bed {
-                    start,
-                    end,
-                    speed,
-                    key,
-                    sound: Arc::new(take::backing(song, start, end, speed, key)),
-                }
+            let bed = bed.unwrap_or_else(|| Bed {
+                start,
+                end,
+                speed,
+                key,
+                sound: Arc::new(clean::with_quiet(&track, quiet, |song| {
+                    take::backing(song, start, end, speed, key)
+                })),
             });
             let mix = Mix {
                 track: Arc::new(take::sum(&bed.sound, start, &voices)),

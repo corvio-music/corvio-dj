@@ -761,6 +761,8 @@ impl App {
             ui.unfold(&mut listen, "Test");
             widgets::meter(ui, level.unwrap_or(0.0) * 3.0, Vec2::new(240.0, 12.0));
         });
+        row(ui, "Clean vocals", |ui| self.clean_keys(ui));
+        let s = &mut self.set;
         let mut ms = s.voice_delay * 1000.0;
         num(ui, "Voice delay", &mut ms, -500.0..=500.0, 5.0, " ms");
         s.voice_delay = ms / 1000.0;

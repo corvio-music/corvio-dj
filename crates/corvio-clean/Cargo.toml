@@ -1,0 +1,15 @@
+[package]
+name = "corvio-clean"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Optional add-on for Corvio: takes the voice cleanly out of a song."
+
+[dependencies]
+corvio-core = { path = "../corvio-core" }
+anyhow = "1"
+# Only the interface. The library itself comes with the add-on, not with Corvio.
+ort = { version = "=2.0.0-rc.12", default-features = false, features = ["api-24", "directml", "load-dynamic", "std"] }
+rustfft = "6"
+sha2 = "0.11"
+ureq = { version = "2", features = ["native-certs"] }

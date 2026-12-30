@@ -4,6 +4,14 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Vocals taken out cleanly, as an add-on
+- **Why:** Karaoke left an echo of the singer, did nothing for mono songs, and notes inside a song were mostly wrong. The owner pointed at Ultimate Vocal Remover.
+- **Measure:** 13 clips of songs whose voice exists alone (MUSDB18, not in this repository). The old way left the voice as loud as before in many. Separated with UVR's *Inst HQ 4*, the instruments are 14.3 dB cleaner than nothing (5.3 dB) and the voice reaches 9.2 dB. Of the notes 76% are right, against about 13% before (measured against the same finder on the true voice).
+- **What:** Settings, Sound, "Clean vocals" downloads 130 MB once, off by default. After that a song is separated in the background when it is opened in Karaoke or Learn, or its vocals are turned off, also on a DJ deck. It is heard as soon as it is ready, without a break; the notes follow. Separated songs are kept, up to 2 GB.
+- **How:** new crate `corvio-clean`, running on the graphics chip (DirectML) or without one. The files are checked by their SHA-256 before they are used.
+- **Checked:** a test separates the demo song inside the app in 16 seconds and gets its notes. While the graphics chip works, a picture of the window took 345 ms at worst, against 141 ms usually: the window can hitch for a moment.
+- **Not solved:** word times do not use it yet. Without a graphics chip it takes longer than the song lasts.
+
 ### A singing course, and videos
 - **Why:** the owner wants professional courses, better ways to learn, and videos, under Learn.
 - **What:** Learn has two new pages. *Course*: six levels, 24 lessons, 48 drills in your own range; Corvio plays, listens and says what it measured: notes hit, how steady, louder and softer, vibrato, even breath. "Start today" puts together the next lesson and up to four drills from before. *Videos*: 55 lessons by others, opened in the browser.

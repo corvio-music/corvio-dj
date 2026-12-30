@@ -36,4 +36,12 @@ Album covers in the README's pictures. The albums and bands are made up; the cov
 | [The Parrot Addresses Khujasta at the Beginning of the Twenty-second Night, from a Tuti-nama (Tales of a Parrot)](https://clevelandart.org/art/1962.279.154.a) | Mughal India, court of Akbar |
 | [A Puppet Made from a Bucket, A Lady of the Enpō Era (1673–1681), from the series Thirty-six Elegant Selections](https://clevelandart.org/art/2017.75) | Mizuno Toshikata |
 
+The add-on for clean vocals. Nothing of it comes with Corvio; it is downloaded from its makers when someone asks for it.
+
+| Part | By | Licence |
+|---|---|---|
+| UVR-MDX-NET Inst HQ 4, takes the voice out | [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) and its core developers Anjok07 and aufr33 | MIT |
+| [GAME](https://github.com/openvpi/GAME) 1.0.3 small, finds the notes | OpenVPI | MIT |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) with DirectML, runs both | Microsoft | MIT |
+
 Crovious and the Corvio logo were drawn by the project's owner.

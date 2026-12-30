@@ -59,6 +59,8 @@ pub struct Settings {
     pub mic: String,
     /// Shortcut keys that differ from the usual ones; see `keys.rs`.
     pub keys: String,
+    /// The add-on for clean vocals is used.
+    pub clean: bool,
     // Playback
     pub shuffle: bool,
     /// "Off", "All" or "One".
@@ -154,6 +156,7 @@ impl Default for Settings {
             output: String::new(),
             mic: String::new(),
             keys: String::new(),
+            clean: false,
             shuffle: false,
             repeat: "Off".into(),
             crossfade: 0.0,
@@ -238,6 +241,7 @@ impl Settings {
             ("output_device", Text(&mut self.output)),
             ("mic_device", Text(&mut self.mic)),
             ("keys", Text(&mut self.keys)),
+            ("clean", Yes(&mut self.clean)),
             ("shuffle", Yes(&mut self.shuffle)),
             ("repeat", Text(&mut self.repeat)),
             ("crossfade", Num(&mut self.crossfade, 0.0, 12.0)),
