@@ -675,6 +675,7 @@ impl App {
             "Playing" => {
                 num(ui, "Arrow keys move", &mut s.step, 1.0..=30.0, 1.0, " s");
                 yes(ui, "Lyrics follow the song", &mut s.follow);
+                yes(ui, "Screen stays on while playing", &mut s.awake);
                 let before = (s.crossfade, s.level);
                 let fade = "Fade into the next song";
                 num(ui, fade, &mut s.crossfade, 0.0..=12.0, 1.0, " s");

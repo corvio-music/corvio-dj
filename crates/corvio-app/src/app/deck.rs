@@ -358,7 +358,7 @@ impl App {
 
     /// One board: play, pads, loop, equaliser, knobs and levels.
     fn console(&mut self, ui: &mut egui::Ui, all: Rect) {
-        const PLAY: f32 = 158.0;
+        const PLAY: f32 = 200.0;
         const KNOBS: f32 = 5.0 * 56.0;
         let t = th();
         let p = ui.painter().clone();
@@ -383,6 +383,7 @@ impl App {
             ui.spacing_mut().item_spacing.x = 0.0;
             self.order_keys(ui, vec2(34.0, 24.0));
             self.build_up_key(ui, vec2(66.0, 24.0));
+            self.timer_key(ui);
         });
         x += PLAY + 14.0;
         split(x - 7.0);

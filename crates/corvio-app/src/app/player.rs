@@ -1,6 +1,8 @@
 //! The Player: cover, song, lyrics, queue and equaliser.
 
 use super::panes::Pane;
+use std::time::Instant;
+
 use super::*;
 use corvio_core::dsp::eq;
 
@@ -458,6 +460,7 @@ impl App {
             ui.add_space(4.0);
             ui.spacing_mut().item_spacing.x = 3.0;
             self.order_keys(ui, Vec2::new(32.0, 28.0));
+            self.timer_key(ui);
             ui.add_space(8.0);
             well(ui, |ui| {
                 ui.set_height(20.0);
@@ -485,6 +488,48 @@ impl App {
         if ui.add(repeat.min_size(side)).clicked() {
             self.turn_repeat();
         }
+    }
+
+    /// Stop after a while, or after this song.
+    pub(super) fn timer_key(&mut self, ui: &mut egui::Ui) {
+        let (last, sleep) = {
+            let s = self.playing.state();
+            (s.last, s.sleep)
+        };
+        let now = Instant::now();
+        let name = match sleep {
+            Some((at, _)) => {
+                let left = at.saturating_duration_since(now).as_secs().div_ceil(60);
+                format!("Timer {left} min")
+            }
+            None if last => "Timer: this song".into(),
+            None => "Timer".into(),
+        };
+        ui.menu_button(name, |ui| {
+            let set = |last, minutes: Option<u64>| {
+                let mut s = self.playing.state();
+                let volume = self.set.volume as f32;
+                s.last = last;
+                s.sleep = minutes.map(|m| (now + Duration::from_secs(m * 60), volume));
+            };
+            if ui
+                .selectable_label(!last && sleep.is_none(), "Off")
+                .clicked()
+            {
+                set(false, None);
+                ui.close_menu();
+            }
+            if ui.selectable_label(last, "After this song").clicked() {
+                set(true, None);
+                ui.close_menu();
+            }
+            for m in [15, 30, 45, 60, 90] {
+                if ui.button(format!("{m} minutes")).clicked() {
+                    set(false, Some(m));
+                    ui.close_menu();
+                }
+            }
+        });
     }
 
     pub(super) fn turn_shuffle(&mut self) {

@@ -225,7 +225,7 @@ Asked for on 30 December 2026 after trying the third look. Comes before Phase 7.
 - [ ] Measure the notes against singing with known notes, alone and inside music
 - [ ] A better note finder; the same measure afterwards
 ### 6d.4 A complete player
-- [ ] Sleep timer, stay awake, stop after this song
+- [x] Sleep timer, stay awake, stop after this song
 - [ ] Fade on pause
 - [ ] Equaliser presets, preamp, balance, mono
 - [ ] Folder view, history, most played, ratings, lists that fill themselves

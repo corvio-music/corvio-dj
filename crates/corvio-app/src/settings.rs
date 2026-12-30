@@ -73,6 +73,8 @@ pub struct Settings {
     pub volume: f64,
     pub step: f64,
     pub follow: bool,
+    /// The screen stays on while a song plays.
+    pub awake: bool,
     /// Seconds the sound takes to reach the ear after the device has it.
     pub sound_delay: f64,
     // Singing
@@ -161,6 +163,7 @@ impl Default for Settings {
             volume: 1.0,
             step: 5.0,
             follow: true,
+            awake: true,
             sound_delay: 0.0,
             run_up: 3.0,
             karaoke_notes: false,
@@ -244,6 +247,7 @@ impl Settings {
             ("volume", Num(&mut self.volume, 0.0, 1.5)),
             ("step", Num(&mut self.step, 1.0, 30.0)),
             ("follow", Yes(&mut self.follow)),
+            ("awake", Yes(&mut self.awake)),
             ("sound_delay", Num(&mut self.sound_delay, 0.0, 0.5)),
             ("karaoke_notes", Yes(&mut self.karaoke_notes)),
             ("run_up", Num(&mut self.run_up, 0.0, 10.0)),

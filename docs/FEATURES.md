@@ -11,6 +11,7 @@
 | Small windows | *Disc*, a round record with the song as a line around it, or *Dash*, a bar with a raised display. Both stay above other windows |
 | DJ | Two decks with a mixer on one audio thread. **Sync** takes the tempo of the other deck and holds the beats together; loops and jumps go by beats; a roll repeats while held and goes on where the song would have been. Three bands, filter, eight cue points, two of seven effects, headphones of their own, recording, and songs that change over by themselves. Tempo and key are worked out when a song is loaded, and the list marks what fits |
 | Winamp skins | Open a `.wsz` file and the small window wears it, at twice its size. None come with Corvio, as their makers keep their rights |
+| Timer | Stop after a while, getting quieter, or after this song. The screen stays on while something plays, if wanted |
 | Player board | Cue pads, pads that repeat a beat while held, loops, a filter and an echo. Turning the record is heard, forwards and backwards |
 | Practise one line | **Start line** takes it from slow to full speed; **Loop** repeats it at the chosen speed. Left and right go to the line before and after. **+** adds the next line: several lines are then looped and practised as one |
 | Settings | Every colour, fonts, sizes, corners, delays, scoring, frame rates. Six themes, three of them with a scene that moves as the song plays, or your own picture. A theme is a small text file you can share. The mascot can be removed |

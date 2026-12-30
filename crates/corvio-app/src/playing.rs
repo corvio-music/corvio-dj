@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use corvio_core::audio::{
     buffer::SharedTrack,
@@ -24,6 +24,15 @@ struct Ready {
 #[derive(Default)]
 pub struct State {
     pub queue: Queue,
+    /// Stop when the song that plays now ends.
+    pub last: bool,
+    /// Stop at this time, getting quieter shortly before, and the volume to
+    /// go back to.
+    pub sleep: Option<(Instant, f32)>,
+    /// The screen stays on while something plays.
+    pub awake: bool,
+    /// The decks of DJ play, which this thread cannot see.
+    pub decks: bool,
     /// The engine, once there is one.
     link: Option<Link>,
     /// The song may not change by itself: someone is singing or practising.
@@ -49,6 +58,32 @@ pub struct State {
     #[cfg(windows)]
     media: Option<souvlaki::MediaControls>,
     told: (PathBuf, bool),
+}
+
+/// Seconds over which the sleep timer turns the sound down.
+const FADE: f32 = 20.0;
+
+/// Ask Windows to leave the screen on, or not to any more. It holds for the
+/// thread that asks, so always the same one must.
+fn keep_awake(on: bool) {
+    #[cfg(windows)]
+    {
+        use std::cell::Cell;
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn SetThreadExecutionState(flags: u32) -> u32;
+        }
+        const UNTIL_TOLD: u32 = 0x8000_0000;
+        const COMPUTER_AND_SCREEN: u32 = 0x3;
+        thread_local!(static NOW: Cell<bool> = const { Cell::new(false) });
+        if NOW.replace(on) != on {
+            let what = if on { COMPUTER_AND_SCREEN } else { 0 };
+            // SAFETY: takes and returns plain numbers.
+            unsafe { SetThreadExecutionState(UNTIL_TOLD | what) };
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = on;
 }
 
 struct Shared {
@@ -282,6 +317,19 @@ impl Shared {
         let mut s = self.state.lock().unwrap();
         let Some(link) = s.link.clone() else { return };
         link.collect_garbage();
+        keep_awake(s.awake && (s.decks || link.status().is_playing()));
+        if let Some((at, volume)) = s.sleep {
+            let left = at.saturating_duration_since(Instant::now()).as_secs_f32();
+            if left == 0.0 && link.status().is_playing() {
+                link.send(Command::Pause);
+            } else if left == 0.0 {
+                s.sleep = None;
+                link.send(Command::SetVolume(volume));
+                self.ctx.request_repaint();
+            } else if left < FADE {
+                link.send(Command::SetVolume(volume * left / FADE));
+            }
+        }
 
         // The engine went on by itself.
         let followed = link.status().followed();
@@ -302,7 +350,7 @@ impl Shared {
         let ended = link.status().ended();
         if ended != s.ended {
             s.ended = ended;
-            s.waiting = !s.hold;
+            s.waiting = !s.hold && !std::mem::take(&mut s.last);
             // It came too late: a stopped engine does not go on.
             if s.waiting && std::mem::take(&mut s.sent) {
                 link.follow(None);
@@ -352,7 +400,8 @@ impl Shared {
         }
 
         // Get the next one ready while this one plays.
-        let want = s.now.is_some().then(|| s.queue.peek()).flatten();
+        let more = s.now.is_some() && !s.last;
+        let want = more.then(|| s.queue.peek()).flatten();
         let want = want.map(Path::to_path_buf);
         if s.ready.as_ref().map(|r| &r.path) != want.as_ref() {
             if std::mem::take(&mut s.sent) {

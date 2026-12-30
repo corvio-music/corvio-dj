@@ -370,6 +370,14 @@ impl App {
             self.dj_stop();
         }
         self.dj.player = player;
+        let decks = self.dj_plays();
+        {
+            let mut s = self.playing.state();
+            (s.awake, s.decks) = (self.set.awake, decks);
+            if let Some((_, volume)) = &mut s.sleep {
+                *volume = self.set.volume as f32;
+            }
+        }
         for i in 0..DECKS {
             let Some(rx) = &self.dj.decks[i].rx else {
                 continue;

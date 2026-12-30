@@ -4,6 +4,10 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Timer, and the screen stays on
+- **What:** Timer beside shuffle and repeat: 15 to 90 minutes, getting quieter in the last 20 seconds, or after this song. The screen stays on while something plays; it can be turned off in Settings, Playing.
+- **Not tested:** whether a real screen stays on overnight.
+
 ### Winamp skins
 - **Why:** the owner asked for Winamp themes in a section.
 - **What:** Settings, Look, "Winamp skins": add `.wsz` files, see them as pictures, click one. The small window then is Winamp's main window, with every button working except balance, which Corvio does not have.
