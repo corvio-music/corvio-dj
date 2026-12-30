@@ -40,7 +40,7 @@ impl Picture {
     pub fn veil(self) -> [Color32; 2] {
         match self {
             Self::EndCredits => [170, 120],
-            Self::TokyoNight => [170, 50],
+            Self::TokyoNight => [140, 42],
             Self::None => [255; 2],
         }
         .map(Color32::from_gray)
@@ -91,11 +91,11 @@ const fn c(hex: u32) -> Color32 {
 pub const MOST_ROUND: u8 = 16;
 
 pub const BLACK: Theme = Theme {
-    case: c(0x191919),
-    low: c(0x0D0D0E),
-    panel: c(0x1F1F20),
-    well: c(0x0B0B0C),
-    key: c(0x323234),
+    case: c(0x000000),
+    low: c(0x000000),
+    panel: c(0x111112),
+    well: c(0x050506),
+    key: c(0x303032),
     edge: c(0x000000),
     text: c(0xDEDEDE),
     weak: c(0x949494),
@@ -107,7 +107,7 @@ pub const BLACK: Theme = Theme {
     crow: c(0x3A4056),
     throat: c(0x872BE9),
     beak: c(0xFFAE36),
-    corner: 8,
+    corner: 10,
     bevel: true,
     simple: false,
     picture: Picture::None,
@@ -116,11 +116,11 @@ pub const BLACK: Theme = Theme {
 
 /// An old receiver: walnut, amber lamps and a green tuning eye.
 const WALNUT: Theme = Theme {
-    case: c(0x34231A),
-    low: c(0x160E0A),
-    panel: c(0x3A281D),
-    well: c(0x130D09),
-    key: c(0x553E2E),
+    case: c(0x21150E),
+    low: c(0x1D120C),
+    panel: c(0x2C1D14),
+    well: c(0x110A06),
+    key: c(0x4E392A),
     edge: c(0x0B0705),
     text: c(0xF6E9DA),
     weak: c(0xB8A28C),
@@ -132,7 +132,7 @@ const WALNUT: Theme = Theme {
     crow: c(0x66748F),
     throat: c(0xD9783C),
     beak: c(0xFFB23E),
-    corner: 8,
+    corner: 10,
     bevel: true,
     simple: false,
     picture: Picture::None,
@@ -141,8 +141,8 @@ const WALNUT: Theme = Theme {
 
 /// The brushed front of an amplifier, with ink blue.
 const SILVER: Theme = Theme {
-    case: c(0xEEF0F2),
-    low: c(0xCDD3D9),
+    case: c(0xE9ECEF),
+    low: c(0xE4E7EB),
     panel: c(0xF8F9FA),
     well: c(0xFFFFFF),
     key: c(0xDEE3E8),
@@ -157,20 +157,20 @@ const SILVER: Theme = Theme {
     crow: c(0x2B3245),
     throat: c(0x1E6FD0),
     beak: c(0xE8912A),
-    corner: 8,
+    corner: 10,
     bevel: true,
     simple: false,
     picture: Picture::None,
     glass: 0.0,
 };
 
-/// Simple: the sky after sunset, larger and fewer controls.
+/// The sky after sunset.
 const DUSK: Theme = Theme {
-    case: c(0x232445),
-    low: c(0x5B3A58),
-    panel: c(0x33315A),
-    well: c(0x1B1C38),
-    key: c(0x504B80),
+    case: c(0x1C1B33),
+    low: c(0x1A192F),
+    panel: c(0x28264A),
+    well: c(0x131226),
+    key: c(0x47427A),
     edge: c(0x14152C),
     text: c(0xFFF8F2),
     weak: c(0xC6BBD6),
@@ -179,12 +179,12 @@ const DUSK: Theme = Theme {
     song: c(0xFFBC7D),
     you: c(0x7FE0C2),
     miss: c(0xFF9A96),
-    crow: c(0x0F1024),
+    crow: c(0x5F5CA0),
     throat: c(0xFF7DA6),
     beak: c(0xFFB93B),
-    corner: 14,
+    corner: 10,
     bevel: true,
-    simple: true,
+    simple: false,
     picture: Picture::None,
     glass: 0.0,
 };
@@ -207,19 +207,19 @@ const END_CREDITS: Theme = Theme {
     crow: c(0x0D0B15),
     throat: c(0xE4706E),
     beak: c(0xFFB545),
-    corner: 12,
+    corner: 10,
     bevel: true,
-    simple: true,
+    simple: false,
     picture: Picture::EndCredits,
     glass: 0.0,
 };
 
 /// The city from above, and a violet sky.
 const TOKYO_NIGHT: Theme = Theme {
-    case: c(0x070814),
-    low: c(0x2B1B45),
-    panel: c(0x15162B),
-    well: c(0x090A15),
+    case: c(0x020308),
+    low: c(0x020308),
+    panel: c(0x0F1020),
+    well: c(0x05060D),
     key: c(0x2F3158),
     edge: c(0x05060C),
     text: c(0xECEDF8),
@@ -396,9 +396,11 @@ impl Theme {
             far(self.text.b(), self.weak.b()),
         );
         v.widgets.noninteractive.bg_stroke = edge;
+        // As dark as a hollow is: `hud::dent`.
+        let hollow = shade(self.key, if self.is_light() { -0.05 } else { -0.48 });
         for (w, face) in [
-            (&mut v.widgets.inactive, self.key),
-            (&mut v.widgets.hovered, shade(self.key, 0.08)),
+            (&mut v.widgets.inactive, hollow),
+            (&mut v.widgets.hovered, shade(hollow, 0.08)),
             (&mut v.widgets.active, shade(self.key, -0.2)),
             (&mut v.widgets.open, shade(self.key, -0.1)),
         ] {

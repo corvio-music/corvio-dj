@@ -4,6 +4,14 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### Pitch black, sharp covers and a large equaliser
+- **Why:** the owner's reply to the new look: covers should be sharp, Black really black, all themes with the same buttons, cleaner colours, and an equaliser one can set finely.
+- **What:** Black has a black window; Tokyo night is darker too. Colours are flat, without a gradient from top to bottom. Dusk and End credits lost their larger controls and have the same buttons as the rest; "Large, simple controls" is still a choice when editing a theme. Covers are square again, with an edge.
+- **Equaliser:** a page of the display in the Player, three times as high, in steps of 0.1 dB. Shift moves a fader five times finer, the wheel by one step, a double-click back to 0.
+- **Also:** the line below the page you are on is as thin as that in the top bar. "Own window" was written twice when the mouse rested on it.
+- **Failed first:** Crovious sank into the darker Dusk; a test measures that. He is violet there now.
+- **Checked:** pictures of all six themes; 160 tests of the core, 77 of the program (that one test again after the colour was changed), 6 of the add-on. Not tested: moving the faders with a real hand.
+
 ### Softer buttons, and new themes
 - **Why:** the owner found the interface edgy, wanted the purple buttons as elegant dents, and disliked the themes.
 - **Buttons:** every one is now a hollow with a soft shadow inside, drawn by one function (`hud::dent`) in all themes. What a button is for colours its words, not a block. One that cannot be used sinks back; it used to look brighter than the others.

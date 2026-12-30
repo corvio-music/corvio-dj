@@ -14,14 +14,14 @@ pub(super) fn cover(
     title: &str,
 ) {
     let t = th();
-    let round = t.corner;
+    p.rect_filled(at.expand(1.0), 0.0, t.edge);
     if let Some(c) = art {
         let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
-        let shape = egui::epaint::RectShape::filled(at, round, Color32::WHITE);
+        let shape = egui::epaint::RectShape::filled(at, 0.0, Color32::WHITE);
         p.add(shape.with_texture(c.id(), uv));
         return;
     }
-    p.rect_filled(at, round, theme::shade(t.key, -0.2));
+    p.rect_filled(at, 0.0, theme::shade(t.key, -0.2));
     let first = title.chars().next().unwrap_or(' ').to_uppercase();
     p.text(
         at.center(),
@@ -49,9 +49,8 @@ pub(super) fn tile(
     cover(ui.painter(), at, art, name);
     if r.hovered() || r.has_focus() {
         let line = egui::Stroke::new(2.0, t.song);
-        let round = t.corner;
         let inside = egui::StrokeKind::Inside;
-        ui.painter().rect_stroke(at, round, line, inside);
+        ui.painter().rect_stroke(at, 0.0, line, inside);
     }
     let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
     let body = egui::TextStyle::Body.resolve(ui.style());

@@ -510,11 +510,11 @@ impl App {
         let plain = shade(color, -0.62);
         let p = ui.painter();
         let low = r.translate(vec2(0.0, 3.0));
-        p.rect_filled(low, t.corner.min(14), t.edge.gamma_multiply(0.5));
+        p.rect_filled(low, 1.0, t.edge.gamma_multiply(0.7));
         let face = art.map(|a| (a, whole)).ok_or(plain);
-        let edge = hud::plate(p, r.shrink(lean.length() * 3.0), lean, face);
+        let corners = hud::plate(p, r.shrink(lean.length() * 3.0), lean, face);
         if near {
-            p.add(egui::Shape::closed_line(edge, Stroke::new(1.5, t.lit)));
+            hud::outline(p, corners, Stroke::new(1.5, t.lit));
         }
         if art.is_none() {
             let font = FontId::proportional((r.height() * 0.12).clamp(11.0, 18.0));

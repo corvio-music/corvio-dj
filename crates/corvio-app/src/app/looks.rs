@@ -147,7 +147,7 @@ impl App {
             if turn.abs() < 0.5 {
                 p.rect_filled(shadow, 3.0, Color32::from_black_alpha(90));
             }
-            let edge = hud::plate(p, r, lean, art.ok_or(shade(color, -0.5)));
+            let corners = hud::plate(p, r, lean, art.ok_or(shade(color, -0.5)));
             if art.is_none() {
                 let font = FontId::proportional((size * 0.09).clamp(11.0, 22.0));
                 let ink = shade(color, 0.45);
@@ -158,7 +158,7 @@ impl App {
                 }
             }
             if resp.hovered() || resp.has_focus() {
-                p.add(egui::Shape::closed_line(edge, Stroke::new(1.5, t.lit)));
+                hud::outline(p, corners, Stroke::new(1.5, t.lit));
             }
             if resp.clicked() {
                 if near(i) < 0.5 {

@@ -149,7 +149,7 @@ impl App {
     /// The button in a panel's title that gives it a window.
     pub(super) fn pop_key(ui: &mut egui::Ui, out: &mut Option<Pane>, pane: Pane) {
         let k = Key::icon(Icon::PopOut, "Own window").min_size(vec2(26.0, 18.0));
-        if ui.add(k).on_hover_text("Own window").clicked() {
+        if ui.add(k).clicked() {
             *out = Some(pane);
         }
     }

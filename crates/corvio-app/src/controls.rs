@@ -184,10 +184,10 @@ impl Widget for Key {
                 let wide = galley.as_ref().map_or(size.y * 0.5, |g| g.size().x);
                 let line = Rect::from_center_size(
                     Pos2::new(c.x, c.y + font_size * 0.5 + 5.0),
-                    Vec2::new(wide, 1.5),
+                    Vec2::new(wide, 1.0 / ui.ctx().pixels_per_point()),
                 );
                 let under = if lit { ink } else { t.weak.gamma_multiply(0.5) };
-                ui.painter().rect_filled(line, 1.0, under);
+                ui.painter().rect_filled(line, 0.0, under);
             }
             self.label(ui, c, galley, ink, size.y);
         } else if ui.is_rect_visible(rect) {

@@ -355,3 +355,11 @@ Buttons are hollows now, corners are round, and the themes are new: Black, Walnu
 <a href="38-dents-dusk.webp"><img src="38-dents-dusk.webp" width="49%" alt="Dents and new themes: dusk"></a>
 <a href="38-dents-sea.webp"><img src="38-dents-sea.webp" width="49%" alt="Dents and new themes: sea"></a>
 <a href="38-dents-tokyo.webp"><img src="38-dents-tokyo.webp" width="49%" alt="Dents and new themes: tokyo"></a>
+
+## Pitch black and sharp covers, 30 December
+
+Flat colours, square covers, the same buttons in every theme, and an equaliser that is a page of its own.
+
+<a href="39-sharp-library.webp"><img src="39-sharp-library.webp" width="49%" alt="Sharp covers: library"></a>
+<a href="39-sharp-equaliser.webp"><img src="39-sharp-equaliser.webp" width="49%" alt="Sharp covers: equaliser"></a>
+<a href="39-sharp-warmup.webp"><img src="39-sharp-warmup.webp" width="49%" alt="Sharp covers: warm-up"></a>
