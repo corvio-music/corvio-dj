@@ -4,6 +4,9 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 30 December 2026
 
+### New pictures in the README
+- **What:** the front page and Learn as they are now, and Dub. The two Karaoke pictures still show the older top bar; the README says so.
+
 ### The tests pass on GitHub's computer
 - **Why:** the first runs there stopped in the middle or failed, for reasons of that computer.
 - **Crash after a dozen tests:** the list of sound devices lives as long as some thread uses COM. A window keeps it alive; between two tests nothing did. The tests now keep it.

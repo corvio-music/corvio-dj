@@ -4,7 +4,7 @@
 
 Learn to sing the songs you already own. Play one, sing over it, watch your pitch against the tune, then practise the lines you missed.
 
-![The front page: albums on a shelf, with Crovious the crow](docs/front.webp)
+![The front page: the last song on a ledge with Crovious the crow, above a wall of covers](docs/front.webp)
 
 It's a Windows app for your own audio files. It works offline and needs no AI. **This is the first release**, and it's still early, so expect rough edges.
 
@@ -37,11 +37,15 @@ Learn: say or sing each word at its moment.
 
 ![Learning the first line of the demo song](docs/learn.webp)
 
+Dubbing a line of *Tears of Steel* ((CC) Blender Foundation, mango.blender.org):
+
+![A film scene with both voices drawn below it, judged S](docs/dub.webp)
+
 The same screen in Black, Dusk, End credits and Tokyo night:
 
 ![Black, Dusk, End credits and Tokyo night](docs/themes.jpg)
 
-The pictures show the newest code. The download is a few days older, so Dub, the small windows, the DJ board and the new front page come with the next release. It looked very different a week ago: [how it grew](docs/history/README.md).
+The pictures show the newest code, except the two of Karaoke, whose top bar has changed since. The download is a few days older, so Dub, the small windows, the DJ board and the new front page come with the next release. It looked very different a week ago: [how it grew](docs/history/README.md).
 
 ## Your music stays with you
 
