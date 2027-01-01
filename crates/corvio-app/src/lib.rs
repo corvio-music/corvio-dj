@@ -61,11 +61,7 @@ pub fn run(dj: bool) -> Result<(), Box<dyn std::error::Error>> {
     let Some(bell) = one::first(name(dj), &app::own_data_dir(), song.as_deref(), again) else {
         return Ok(());
     };
-    let icon: &[u8] = if dj {
-        include_bytes!("../../../apps/corvio-dj/icon.png")
-    } else {
-        include_bytes!("../../../apps/corvio/icon.png")
-    };
+    let icon = include_bytes!("../../../apps/corvio-dj/icon.png");
     let icon = eframe::icon_data::from_png_bytes(icon).expect("the icon is built in");
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()

@@ -19,10 +19,9 @@ jobs:
       - name: Build
         run: |
           export RUSTFLAGS="-C target-feature=+crt-static --remap-path-prefix=$(cygpath -w "$USERPROFILE/.cargo")=cargo --remap-path-prefix=$(cygpath -w "$PWD")=corvio"
-          cargo build --release --locked -p corvio -p corvio-dj
+          cargo build --release --locked -p corvio-dj
       - uses: actions/upload-artifact@v4
         with:
-          name: Corvio
+          name: CorvioDJ
           path: |
-            target/release/corvio.exe
             target/release/corvio-dj.exe

@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["apps/corvio", "apps/corvio-dj", "crates/corvio-clean", "crates/corvio-core", "crates/corvio-net", "crates/corvio-app"]
+members = ["apps/corvio-dj", "crates/corvio-clean", "crates/corvio-core", "crates/corvio-net", "crates/corvio-app"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 edition = "2021"
 license = "MIT"
 
