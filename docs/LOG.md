@@ -4,6 +4,10 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 1 January 2027
 
+### The readme says what this is
+- **Why:** the owner does not want to race Mixxx. This is a side project now, and what it offers is that nearly any feature a DJ asks for is tried and added.
+- **Readme:** names Mixxx first for whoever needs a complete program, and asks DJs for their ideas, with or without code.
+
 ### The screen can be arranged
 - **Why:** the owner asked for much better ways to change the layout, above all here.
 - **Looked at first:** [VirtualDJ](https://www.virtualdj.com/manuals/virtualdj/settings/interface.html) has ready skins, and another arrangement means writing a skin file; people [asked for a key for it](https://www.virtualdj.com/forums/250810/Wishes_and_new_features/Default_Layout_(Custom)_edit_option.html). [Mixxx](https://manual.mixxx.org/2.5/en/chapters/user_interface) shows and hides fixed parts. openDJ switches between ready layouts. foobar2000 can be arranged freely. Only ideas were taken, no code.

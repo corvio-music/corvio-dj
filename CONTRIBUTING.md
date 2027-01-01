@@ -42,7 +42,7 @@ Pick a task, say in its issue that you are on it, and ask there if anything is u
 | [Cues and beats from rekordbox](https://github.com/pranavshantagiri/corvio-dj/issues/18) | A week or more |
 | [Hear a song in the headphones before loading it](https://github.com/pranavshantagiri/corvio-dj/issues/19) | Several days |
 
-Every issue says why it matters, where to start and when it is done. All of them: [good first issues](https://github.com/pranavshantagiri/corvio-dj/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [help wanted](https://github.com/pranavshantagiri/corvio-dj/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). Want something else? [Say what is missing](https://github.com/pranavshantagiri/corvio-dj/issues/new?template=idea.yml) before you write much code.
+Every issue says why it matters, where to start and when it is done. All of them: [good first issues](https://github.com/pranavshantagiri/corvio-dj/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [help wanted](https://github.com/pranavshantagiri/corvio-dj/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). **Want something else?** If a DJ would use it, it will most likely be added. [Say what is missing](https://github.com/pranavshantagiri/corvio-dj/issues/new?template=idea.yml) before you write much code.
 
 ## Run it
 

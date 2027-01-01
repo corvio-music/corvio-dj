@@ -8,6 +8,14 @@
 
 [**Download CorvioDJ.exe**](https://github.com/pranavshantagiri/corvio-dj/releases/latest/download/CorvioDJ.exe) · [What it can do](#what-it-can-do) · [Help build it](CONTRIBUTING.md) · [Plan](PLAN.md)
 
+## A small side project, open to your ideas
+
+This is a mini project beside [Corvio](https://github.com/pranavshantagiri/corvio). If you need a complete DJ program today, use [Mixxx](https://mixxx.org): it is free, open source, and has years of work and many controllers behind it.
+
+What this one offers is room for your idea. **If you DJ and miss something, [ask for it](https://github.com/pranavshantagiri/corvio-dj/issues/new?template=idea.yml).** Nearly any feature a DJ really wants gets built, tested and added, however special it is. You don't have to write code: say what you want to do and how you would use it, and try it when it is there. If you do write code, [CONTRIBUTING.md](CONTRIBUTING.md) has tasks of every size.
+
+What can't be added: sound taken from Spotify, YouTube or other protected streams.
+
 ## What is different
 
 Most DJ programs look at beats and keys. Corvio DJ also finds **when each word is sung**, on your computer and without an AI model.
@@ -32,9 +40,9 @@ This is new, and in the code but not in the download yet: [build it](#build-it) 
 | **Hands** | The whole keyboard, MIDI controllers, and a controller drawn on the screen to try without owning one |
 | **Mixes** | Recording, and an automatic DJ |
 
-**An early alpha.** No real DJ controller has been tried yet. It has no four decks, no separate drums and bass, and no macOS or Linux version. [Mixxx](https://mixxx.org) is free and far more complete, if you need those today.
+**An early alpha.** No real DJ controller has been tried yet. It has no four decks, no separate drums and bass, and no macOS or Linux version.
 
-It plays files you own. Spotify, YouTube and other protected streams stay out.
+It plays files you own.
 
 ## Get it
 
