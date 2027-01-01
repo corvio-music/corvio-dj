@@ -4,6 +4,10 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 1 January 2027
 
+### The crow is called Corvino
+- **Why:** the owner changed his name. Until today it was written with an r and ended in -ious; it is changed everywhere, older entries and file names included.
+- **Kept:** his two settings are still stored under the old name, so that nobody loses what they chose and Corvio and Corvio DJ go on sharing them. Theme files never held his name.
+
 ### All Corvio repositories under corvio-music
 - **Why:** the owner wants the programs together as one project.
 - **Done:** moved to github.com/corvio-music, and every link here changed. Old links and downloads are forwarded by GitHub, as long as nobody makes a repository with an old name.
@@ -12,7 +16,7 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ### A matt look, and themes from elsewhere
 - **Why:** the owner does not like the coloured themes, wants one without gloss, and wants people to bring themes of other programs.
-- **Matt:** near black, thin lines, sharp corners, and the yellow and purple of Crovious for the decks. His purple is a little lighter here, or it could not be read on black. Instead of records there are rings with the tempo, the time left, how far the song is and a mark that turns. They are held and turned like records. Black stays the first. The others are still there, after it.
+- **Matt:** near black, thin lines, sharp corners, and the yellow and purple of Corvino for the decks. His purple is a little lighter here, or it could not be read on black. Instead of records there are rings with the tempo, the time left, how far the song is and a mark that turns. They are held and turned like records. Black stays the first. The others are still there, after it.
 - **All of it can be changed** in Settings, Look, Edit: every colour, corners, shine, records or rings.
 - **Gloss is one switch now.** `bevel` in a theme flattened the buttons only. Without it knobs, faders, displays, round keys, glowing numbers and records are flat too. In Settings it is called Shine and shadows.
 - **Open,** in Settings, Look: takes a `.theme`, the `skin.xml` of a Mixxx skin, or a base16 file, and makes a theme of ours from it, which can then be changed and shared. A skin with several colour schemes gives one theme for each.
@@ -147,7 +151,7 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 - **What:** Black has a black window; Tokyo night is darker too. Colours are flat, without a gradient from top to bottom. Dusk and End credits lost their larger controls and have the same buttons as the rest; "Large, simple controls" is still a choice when editing a theme. Covers are square again, with an edge.
 - **Equaliser:** a page of the display in the Player, three times as high, in steps of 0.1 dB. Shift moves a fader five times finer, the wheel by one step, a double-click back to 0.
 - **Also:** the line below the page you are on is as thin as that in the top bar. "Own window" was written twice when the mouse rested on it.
-- **Failed first:** Crovious sank into the darker Dusk; a test measures that. He is violet there now.
+- **Failed first:** Corvino sank into the darker Dusk; a test measures that. He is violet there now.
 - **Checked:** pictures of all six themes; 160 tests of the core, 77 of the program (that one test again after the colour was changed), 6 of the add-on. Not tested: moving the faders with a real hand.
 
 ### Softer buttons, and new themes
@@ -259,7 +263,7 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ### The front page as one scene
 - **Why:** the owner: the front screen still does not look good. It had a wooden plank, boxes in boxes, a framed speech bubble and a glass box at the bottom, each in a style of its own.
-- **What:** the last song stands large on a ledge of dark metal, with its title and the words Learn and Karaoke beside it. The colours of its cover fall on the wall. Crovious sits on the same ledge, the other songs small behind him. His words have no frame. The strip at the bottom is flat: play, small cover, title over artist, waveform, volume. The places in the top bar are words, lit from below.
+- **What:** the last song stands large on a ledge of dark metal, with its title and the words Learn and Karaoke beside it. The colours of its cover fall on the wall. Corvino sits on the same ledge, the other songs small behind him. His words have no frame. The strip at the bottom is flat: play, small cover, title over artist, waveform, volume. The places in the top bar are words, lit from below.
 - **How:** the light is the cover as 5 by 4 dots, kept with the cover, and drawn as one mesh that fades out. It costs nothing while still.
 - **Lost:** the wooden shelf and its picture (70 KB).
 - **Checked:** pictures in Black and Dusk, drawn on GitHub.
@@ -310,7 +314,7 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 - **Why:** the owner wanted it smaller in its words and with some character. Its volume knob was squeezed.
 - **What:** while a song plays, the record slides out of its sleeve and turns; paused, it slides back. Click it to pause, turn it to move in the song. The line being sung stands where the artist was. Words went from 14 to 12 and 11 points; the volume is a thin line.
 - **Its pictures** are made in their own small size, since a large one made small by the graphics card is ragged.
-- **Not chosen:** Crovious on top of it. He is in three places, and design 3 says he never appears uncalled.
+- **Not chosen:** Corvino on top of it. He is in three places, and design 3 says he never appears uncalled.
 - **Cost:** 9% of a core with 29 pictures a second. Before, 4 pictures a second took 2 to 9%, so it can cost more than it did.
 - **Checked:** a test for the volume, the record and the way back; pictures in Black.
 - **Not tested:** turning the small record with a real mouse.
@@ -368,7 +372,7 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 - **Player:** Record player, or Cover and lyrics: the background takes its colour from the cover, with the controls in one slim bar.
 - **Changed while building:** the arrow keys turned the carousel and moved the song at once. They belong to the song.
 - **Checked:** pictures in Black, Dusk and Cream, one in a narrow window, and a test.
-- **Left for after the owner has seen them:** the carousel has no shelf and no Crovious; Cover and lyrics has no queue or equaliser; filters are not tried with the carousel. The title font is Gill Sans, which not every Windows has; Segoe UI Light stands in.
+- **Left for after the owner has seen them:** the carousel has no shelf and no Corvino; Cover and lyrics has no queue or equaliser; filters are not tried with the carousel. The title font is Gill Sans, which not every Windows has; Segoe UI Light stands in.
 
 ### What was wrong after the owner's first long try
 - **Lines and words:** the word finder may start a line up to 0.2 s before its written time, but the big line took its words by time. So the first words of a line showed at the end of the line before. Lines now own their words, and the big line, Learn, loops and Sync all ask the same function which line is sung.
@@ -441,14 +445,14 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 - **Why:** planned in 6c.3: the nest holds what you missed and what went well.
 - **What:** a recording's score, the average of its lines, is now kept with it. The nest lists the best recording of five songs; a click opens the song in Karaoke, where the recording is.
 - **Older recordings** get a score the next time their song is opened in Karaoke; they were scored each time but the result was not kept.
-- **Crovious hidden:** the nest, Warm-up's plain tone and the synth work without him.
+- **Corvino hidden:** the nest, Warm-up's plain tone and the synth work without him.
 - **Checked:** one test of the list, with a voice taken away and one saved again before it is scored; one that clicks through the nest with him and without him.
 - **Not tested:** with real recordings.
 
-### A synth, and Crovious sings
+### A synth, and Corvino sings
 - **Why:** planned in 6c.3; the owner chose his smooth voice with a caw in between.
-- **What:** a synth of eight voices in the audio engine (`dsp/synth.rs`): keys, organ, strings and Crovious, with tone, attack, release and echo. It replaces the single struck note used until now. Its small window opens from the menu and from Warm-up. Hum up to 30 seconds and the tune is played back on the keys.
-- **Warm-up:** in Do re mi he sings the phrase, caws, and then it is your turn. "Crovious sings" off, or hiding him, gives the plain tone.
+- **What:** a synth of eight voices in the audio engine (`dsp/synth.rs`): keys, organ, strings and Corvino, with tone, attack, release and echo. It replaces the single struck note used until now. Its small window opens from the menu and from Warm-up. Hum up to 30 seconds and the tune is played back on the keys.
+- **Warm-up:** in Do re mi he sings the phrase, caws, and then it is your turn. "Corvino sings" off, or hiding him, gives the plain tone.
 - **Why his voice is made of filters:** the first sample added up to sixty waves for each note. A saw wave through three filters sounds alike for a fraction of the work, and it takes no memory while playing.
 - **Knobs do not change exercises:** guide notes and the clicks for the headphone delay always use plain settings.
 - **Checked:** every sound within 0.15 of a semitone at three heights, and silent again afterwards; more keys than voices; a tune sung by the synth is written down as its notes; mouse, computer keys, and losing the keyboard while holding a key. 130 core and 57 app tests.
@@ -472,7 +476,7 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 - **Checked:** 56 app tests, five of them new; pictures in Black, Dusk, Cream and Tokyo night. The program grew by about 2 MB.
 - **Not tested:** how it moves in a real window, high scaling, processor use with the new pictures.
 
-### Crovious's voice is chosen
+### Corvino's voice is chosen
 - **Decided by the owner:** he sings smoothly, with a caw in between. Also wanted: deleting a profile.
 - **Next:** the owner tries the new copy first; the rest of Phase 6c comes after that.
 
@@ -490,7 +494,7 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 - **Not tested:** switching while a recording is being saved.
 - **Found on the way:** the menu of a cover on the front page closed when the mouse moved into it, so nothing in it could be used. Fixed.
 
-### Three samples of Crovious's voice
+### Three samples of Corvino's voice
 - **Why:** he is to sing the notes in Warm-up, but only if a caw in tune sounds good. The owner judges that first.
 - **What:** `tools/caw.py` makes do to sol in two octave ranges, in three ways: soft, crow and rough. It is calculated; no recording of a bird is used.
 - **Checked:** a held note is 220.2 Hz where 220.0 was asked for. **Not done:** nobody has listened to them yet, and nothing in Corvio uses them.
@@ -518,9 +522,9 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 - **Checked:** a test that finds settings by name and by part; pictures of three parts and in Dusk.
 - **Not tested:** a screen reader; every control by hand.
 
-### A calmer front page, with a shelf for Crovious
-- **Why:** the owner liked the wall of covers but found it cluttered, and wanted Crovious to have a place that means something.
-- **What:** whole covers in straight rows that fill the width, with a narrow divider for each artist. Filters are behind a key. Above them a shelf: the last songs, Crovious, a song he picks from those not played lately, and his nest. Each egg is a line that was missed; click one to practise it.
+### A calmer front page, with a shelf for Corvino
+- **Why:** the owner liked the wall of covers but found it cluttered, and wanted Corvino to have a place that means something.
+- **What:** whole covers in straight rows that fill the width, with a narrow divider for each artist. Filters are behind a key. Above them a shelf: the last songs, Corvino, a song he picks from those not played lately, and his nest. Each egg is a line that was missed; click one to practise it.
 - **Checked:** two new tests; pictures in Black and Dusk, and at 820 wide.
 - **Not built yet:** best recordings in the nest. **Not tested:** a very large library.
 
@@ -537,7 +541,7 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 - **Checked:** 45 tests of the app and 125 of the core; pictures of every screen, the Sync window and the small bar.
 - **Not tested:** the small bar in a real window.
 
-### Crovious may leave the front page, and gets work to do
+### Corvino may leave the front page, and gets work to do
 - **Why:** he was only there to look at and to joke. The owner wants him to be of use.
 - **What:** a plan, no code. He becomes a bandmate: a nest with missed lines and best recordings, a voice that sings the note first in Warm-up, a small synth he plays, and phrases traded over a song. The rule that he appears on the front page only now allows Warm-up and the synth as well. He does not interrupt or give advice.
 - **Not done:** nothing is built. Whether a caw sounds good in tune is not known yet; a sample comes first.
@@ -577,7 +581,7 @@ A subagent looked at 40 pictures and named 12 faults. What changed:
 - **Karaoke:** the round key says "Record" and which voice it replaces. The notes have the whole height, since the line was shown three times.
 - **Recordings** in the Library lists the voices that were kept, by song. It said "Empty" although there were some.
 - **Warm-up:** the note is named in the octave it is drawn in. During the routine nothing else is on offer, and "Notes hit" is in the display.
-- **Crovious** has a place of his own among the covers, another one at each start, and no longer hides their names. He jumps when clicked instead of moving to another cover.
+- **Corvino** has a place of his own among the covers, another one at each start, and no longer hides their names. He jumps when clicked instead of moving to another cover.
 - **Knobs** always have a lamp lit, and Volume is lit from nothing up to where it stands.
 - **Dusk:** Learn is violet; it was as pink as Stop.
 - **Words:** "Sing it" and "Save subtitles" stand with the text, not among the pages. Review is there once and tells how many are due.
@@ -667,7 +671,7 @@ The buttons 1 to 8, A and B now say what they do. "Cue 1" keeps the present mome
 
 ### Library as the front page, one top bar, Back, a small bar
 
-**What:** Corvio opens on a wall of covers in different sizes. Each artist with several albums has a coloured block before them; the rest stand under "More". The wall can be grouped by artist, genre or decade, and a panel at the right filters by genre, decade and format. Covers lean towards the mouse. Crovious sits on their edges and hops when clicked or when his cover goes out of sight.
+**What:** Corvio opens on a wall of covers in different sizes. Each artist with several albums has a coloured block before them; the rest stand under "More". The wall can be grouped by artist, genre or decade, and a panel at the right filters by genre, decade and format. Covers lean towards the mouse. Corvino sits on their edges and hops when clicked or when his cover goes out of sight.
 
 The top bar is flat, with lines between the names. Learn is larger and has its own colour, Karaoke has a microphone. Start is gone, and so are the second set of Listen, Karaoke and Learn buttons below. Recordings are a view of the library, Review is a page of Words, and the File and Lyrics menus are behind one sign at the left.
 
@@ -1182,9 +1186,9 @@ New package: souvlaki (MIT), for the media keys.
 - **Checked:** a test with a wrong line, a second microphone at another rate and a different start: the line's score rises above 90, everything before it is unchanged and the joins do not click. In the app, line 2 was retaken and undone with the stand-in voice.
 - **Not tested:** by ear, and with a real voice. A singer who moves closer to the microphone will sound louder in the new line; levels are not matched.
 
-### Crovious talks to you
+### Corvino talks to you
 - **What:** he says hey, introduces himself, greets people who come back, and chats. Most of his lines are new or rewritten.
-- **Why:** the owner found "I'm Crovious." stiff. The old lines were one-liners about himself; now he speaks to the person in front of him.
+- **Why:** the owner found "I'm Corvino." stiff. The old lines were one-liners about himself; now he speaks to the person in front of him.
 - **Checked:** his tests, and a look at his box on the start screen.
 
 ### Two lamps per line
@@ -1225,7 +1229,7 @@ New package: souvlaki (MIT), for the media keys.
 - **Checked:** tests of the order of the scenes; screenshots of each stage, playing and paused, and of a personal picture. In the smallest window the sung words were cut off, and now scale to fit.
 - **Not tested:** 200% scaling, processor use while a scene plays.
 
-### Crovious has better jokes
+### Corvino has better jokes
 - **What:** 38 new lines. He has grudges, a rival pigeon and a seagull for an agent, and gets crosser each time he is poked.
 - **Why:** the owner asked for better dialogue.
 
@@ -1239,13 +1243,13 @@ New package: souvlaki (MIT), for the media keys.
 - **Checked:** adding, in a stand-in user folder. **Not tested:** removing, and opening the licences from the button.
 
 ### More for contributors, and a splitter planned
-- **What:** the contributing guide now lists skins to make, what each present skin lacks, Crovious, and the player. A splitter for voice and instruments is last in [PLAN.md](../PLAN.md).
+- **What:** the contributing guide now lists skins to make, what each present skin lacks, Corvino, and the player. A splitter for voice and instruments is last in [PLAN.md](../PLAN.md).
 - **Why:** the owner wants help with much of this, including improving what exists.
 
-### Dusk rebuilt, and Crovious dressed for every theme
-- **What:** Dusk is now the simple, playful theme: an evening sky, chunky buttons, rounder letters, a colour for each mode, and rarely used controls put away under More, Options, and Singer, key, speed. Crovious takes his feathers, throat and beak from the theme. All of it can be set in a theme file or in Settings > Theme.
+### Dusk rebuilt, and Corvino dressed for every theme
+- **What:** Dusk is now the simple, playful theme: an evening sky, chunky buttons, rounder letters, a colour for each mode, and rarely used controls put away under More, Options, and Singer, key, speed. Corvino takes his feathers, throat and beak from the theme. All of it can be set in a theme file or in Settings > Theme.
 - **Why:** the owner called the old theme poor, and wanted it kept as the simpler, more childish choice, with the mascot fitted to every theme.
-- **How:** his picture now comes with maps of which part each pixel belongs to, made by `tools/make_crovious.py` from the owner's `perch.svg`, so his edges stay smooth in any colour. The sky is drawn once and does not move.
+- **How:** his picture now comes with maps of which part each pixel belongs to, made by `tools/make_corvino.py` from the owner's `perch.svg`, so his edges stay smooth in any colour. The sky is drawn once and does not move.
 - **Changed along the way:** the first version was all one blue, its numerals sat unevenly in the clock, and two switches shared one state.
 - **Checked:** tests that he wears every built-in theme and stands out from what is behind him, that text stays readable, and that theme files survive saving; screenshots of all four themes.
 - **Not tested:** small windows, or 150% and 200% scaling.
@@ -1264,16 +1268,16 @@ New package: souvlaki (MIT), for the media keys.
 - **In the app:** the old guess shows for a second or two, then the found times replace it. Songs are also analysed in parallel while loading. The time this saves was not measured.
 - **Not tested:** by ear, with real headphones, or on the owner's own songs.
 
-### Crovious got his real body and something to say
+### Corvino got his real body and something to say
 - **What:** the owner's drawing replaces the one made in code. He grips the edge of the first panel, with his box at his beak. Clicking him gives another of 30 lines; he has a few for after midnight and complains when poked.
 - **Why:** the owner sent the finished parts and asked for cuter dialogue. He is the one exception to labels only.
-- **How:** one 46 KB picture, loaded only when the start screen is shown. All his shapes, joints and pose scripts are kept in `art/crovious` for moving him later. The scripts were read, not run.
+- **How:** one 46 KB picture, loaded only when the start screen is shown. All his shapes, joints and pose scripts are kept in `art/corvino` for moving him later. The scripts were read, not run.
 - **Checked:** a test that he introduces himself first and doesn't repeat himself; screenshots of five states.
 
 ### New look, settings, and a song header
 - **What:** black panels with title bars, raised buttons with a lamp on switches, and one set of sizes. A song header with cover art and file details. A settings screen with eight pages. Four themes: Black, Lavender, Dusk, Cream.
 - **Why:** the owner rejected the soft blue look and the wordy screens, then asked for a technical design with extensive control, themes, and a way to remove the mascot.
-- **Also:** Crovious appears only on the start screen, as a still face with a text box. All his movement was taken out; the owner put animation off. Words now fill from left to right for as long as they are held. Files can be dropped on the window.
+- **Also:** Corvino appears only on the start screen, as a still face with a text box. All his movement was taken out; the owner put animation off. Words now fill from left to right for as long as they are held. Files can be dropped on the window.
 - **How:** every colour is read from the theme, and every setting is one row in the database, so adding one takes two lines. Letters are centred from the font's own measurements, so any chosen font sits right.
 - **Went wrong:** Cream failed the readability test and was darkened. Song details were hard to read over a pale cover, so the cover is dimmed more.
 - **Went wrong:** two test copies ran without their own data folder and wrote three rows into the owner's real library: a demo song, the last song, and a theme. They were removed, and every table was compared with the state before. The test script now refuses to start without that folder.
@@ -1332,7 +1336,7 @@ New package: souvlaki (MIT), for the media keys.
 
 ### Researched the redesign and planned eight phases
 - **Why:** after using the alpha, the owner loved that it works but rejected its look, its wording and the crow being everywhere, and found the words out of time with the singing.
-- **Decided:** black, structured look by default; labels only; Crovious on the start screen only; Player, Learn and Band as separate windows; Timing and Tune as separate exercises; refactor last.
+- **Decided:** black, structured look by default; labels only; Corvino on the start screen only; Player, Learn and Band as separate windows; Timing and Tune as separate exercises; refactor last.
 - **Found:** the screen clock runs early because output delay is ignored. See [DESIGN.md](DESIGN.md).
 
 ### Published 0.1.0 alpha 1

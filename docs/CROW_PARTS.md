@@ -1,4 +1,4 @@
-# Crovious: image prompts
+# Corvino: image prompts
 
 Every moving part is its own picture, so the app can turn, open and swap parts to make any pose. No pose is drawn whole.
 
@@ -7,11 +7,11 @@ Every moving part is its own picture, so the app can turn, open and swap parts t
 1. Use one GPT chat for everything, so the style stays the same.
 2. Make the **master** first. Ask for changes until you love it, because every part copies it.
 3. Send one part prompt at a time. In a new chat, attach the master first.
-4. Name each picture as shown and send them to Claude, or put them in `assets/crow/`.
+4. Name each picture as shown and put them in `assets/crow/`.
 
 Send the **master and Set A** first. They are enough for his face on the start screen. Set B gives him a moving body.
 
-Claude does the rest: removes backgrounds, matches sizes, lines up the joints and turns the pictures into shapes. Parts don't need to line up when you send them.
+The rest comes after: backgrounds removed, sizes matched, joints lined up, pictures turned into shapes. Parts don't need to line up before that.
 
 **A good part has:** one part only, nothing cropped, flat colour, clean edges, and its hidden end drawn in full.
 
@@ -23,7 +23,7 @@ If the background isn't transparent, ask for a plain bright green `#00FF00` one 
 
 ## Master: `master.png`
 
-> Design a crow character called Crovious, the mascot of a music app. Side view facing right, standing upright, whole body visible, nothing cropped. Personality: sharp, dry and a little smug, like an old record shop owner. Not cute, not babyish. Bold shapes with a strong silhouette: large rounded head, long confident beak, sloped back, ragged throat feathers, wedge tail, thin legs with clear toes. His eye is a vinyl record: black disc, thin light rim, cream label, small black centre hole. The wing is folded at his side. The beak is closed.
+> Design a crow character called Corvino, the mascot of a music app. Side view facing right, standing upright, whole body visible, nothing cropped. Personality: sharp, dry and a little smug, like an old record shop owner. Not cute, not babyish. Bold shapes with a strong silhouette: large rounded head, long confident beak, sloped back, ragged throat feathers, wedge tail, thin legs with clear toes. His eye is a vinyl record: black disc, thin light rim, cream label, small black centre hole. The wing is folded at his side. The beak is closed.
 >
 > Flat vector style: solid colours only, hard clean edges, no outlines, no gradients, no shading, no texture, no shadow.
 >

@@ -33,13 +33,13 @@ Written 22 December 2026 after the first alpha was used on real songs. Tasks are
 
 **Buttons that feel pressed.** A light top edge and dark bottom edge at rest. On press the light flips, the face darkens and the label moves down 1 px, at once, with no fade. Switches that stay on stay pressed in and light up amber. Playback buttons use drawn symbols; words are kept for actions a symbol can't explain.
 
-**Themes.** Black (default), Walnut (an old receiver), Silver (light, an amplifier front), and Dusk: the simple one, with larger and fewer controls. Buttons are hollows in the surface; colour is in their words, never in a block around them. Windows get a little darker towards the bottom. Crovious is coloured by the theme. A theme is one small text file of colours, corner size and font. End credits and Tokyo night add a photograph behind the window, darkened so that words on it can be read (no drawn or computed skies), and a scene behind the notes. The user can replace the picture with their own, and use any scene with any theme. A scene is placed by the song's position alone, so it stops with the song and causes no extra repainting.
+**Themes.** Black (default), Walnut (an old receiver), Silver (light, an amplifier front), and Dusk: the simple one, with larger and fewer controls. Buttons are hollows in the surface; colour is in their words, never in a block around them. Windows get a little darker towards the bottom. Corvino is coloured by the theme. A theme is one small text file of colours, corner size and font. End credits and Tokyo night add a photograph behind the window, darkened so that words on it can be read (no drawn or computed skies), and a scene behind the notes. The user can replace the picture with their own, and use any scene with any theme. A scene is placed by the song's position alone, so it stops with the song and causes no extra repainting.
 
 **Words in the app.** Name the thing or the action. No descriptions under buttons, no encouragement, no jokes. Full sentences only for errors, and there they say what to do.
 
 ### Logo
 
-A black tile with a record in its lower left corner and a cream label, redrawn from the owner's reference sheet by `tools/make_icon.py`. The sheet's palette joins the theme: black `#0B0B0C`, cream `#ECE3DC`, grey `#9A9A9E`, lavender `#9A8FC4`. Controls that are on light up **cream**, so amber and teal keep one meaning each: the song and the singer. Crovious's eye is the same record.
+A black tile with a record in its lower left corner and a cream label, redrawn from the owner's reference sheet by `tools/make_icon.py`. The sheet's palette joins the theme: black `#0B0B0C`, cream `#ECE3DC`, grey `#9A9A9E`, lavender `#9A8FC4`. Controls that are on light up **cream**, so amber and teal keep one meaning each: the song and the singer. Corvino's eye is the same record.
 
 ### References
 
@@ -60,11 +60,11 @@ The owner's own players, from screenshots. Ideas are taken; code, images and ski
 | WACUP | Buttons with a small lamp showing which windows are open | Player, main window |
 | WACUP | A large clock window | Learn: a large count-in and line timer |
 
-## 3. Crovious
+## 3. Corvino
 
-The crow is called **Crovious**. He appears on the front page, with a text box beside him, in the manner of Clippy; and, once they are built, in Warm-up and on the synth. Nowhere else.
+The crow is called **Corvino**. He appears on the front page, with a text box beside him, in the manner of Clippy; and, once they are built, in Warm-up and on the synth. Nowhere else.
 
-- First start: `I'm Crovious. Open a song or drop one here.` and a close button.
+- First start: `I'm Corvino. Open a song or drop one here.` and a close button.
 - Closing the box closes it for good. Clicking his face opens it again.
 - He never interrupts and never pops up while music plays. His text box is on the front page only.
 - He is a paper puppet: every moving part is a separate picture. His face (Set A) comes first, then his body (Set B). See [CROW_PARTS.md](CROW_PARTS.md).
@@ -84,7 +84,7 @@ Three programs in one, each opening in its own window and sharing one library an
 START                                   PLAYER
 +--------------------------[face]-+     +--------------------------------+
 | Open file   Recent        "I'm  |     | cover | Title                  |
-|                        Crovious"|     |       | Artist, album          |
+|                        Corvino"|     |       | Artist, album          |
 | [ Player ] [ Learn ] [ Band ]   |     |       | [waveform............] |
 +---------------------------------+     | |< > || >|   0:42/3:49   vol  |
                                         +--------------------------------+
@@ -270,7 +270,7 @@ Leaving a screen loses nothing: one button goes back to the same second.
 
 **The small window** is one of two, chosen in Settings or on itself. *Disc*: the record alone, round, with the song as a line around it; click the cover in the middle to pause, turn the grooves to move, wheel for the volume. *Dash*: like the display in a car, a bar whose middle rises; the song stands there, controls at the sides, and the raised edge shows how far the song is. Windows cuts a window only by whole pixels, so a thin rim in a second window covers the ragged edge (`shape.rs`).
 
-**The front page** is one scene, not a list of parts: the last song large on a ledge of dark metal, its colours falling on the wall beside it, Crovious on the same ledge, the other songs small behind him, then the wall of covers. No wood, no frames.
+**The front page** is one scene, not a list of parts: the last song large on a ledge of dark metal, its colours falling on the wall beside it, Corvino on the same ledge, the other songs small behind him, then the wall of covers. No wood, no frames.
 
 Ideas came from the foobar2000 skin Eole and from Winamp; no files or pictures were taken from either.
 

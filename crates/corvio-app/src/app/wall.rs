@@ -1,4 +1,4 @@
-//! The front page: a shelf with the last songs, Crovious and his nest, and
+//! The front page: a shelf with the last songs, Corvino and his nest, and
 //! below it rows of whole covers, with a divider before each group as in a
 //! record shop.
 
@@ -125,7 +125,7 @@ pub(super) struct Wall {
     tall: f32,
     /// Goes up when the songs change.
     pub(super) edition: u64,
-    /// When Crovious last jumped.
+    /// When Corvino last jumped.
     jumped: Option<f64>,
 }
 
@@ -580,7 +580,7 @@ impl App {
     }
 
     /// The shelf at the top: the last songs at the left, at the right
-    /// Crovious, the record he picked and his nest.
+    /// Corvino, the record he picked and his nest.
     fn shelf_board(&mut self, ui: &mut egui::Ui, r: Rect) -> Option<Shelved> {
         let t = th();
         let top = r.top() + BOARD;
@@ -627,7 +627,7 @@ impl App {
             label(x, wide, "Nest", &what);
             x -= 14.0;
         }
-        if self.set.crovious {
+        if self.set.corvino {
             if let Some(i) = self.his_pick() {
                 let side = SMALL;
                 x -= side;
@@ -652,8 +652,8 @@ impl App {
             x -= size.x;
             let seat = Rect::from_min_size(pos2(x, top - size.y + 1.0), size);
             let left = (x - 300.0).max(r.left() + LAST + 230.0);
-            self.crovious(ui, seat, r.with_min_x(left));
-            if self.set.crovious_box && x - left > 110.0 {
+            self.corvino(ui, seat, r.with_min_x(left));
+            if self.set.corvino_box && x - left > 110.0 {
                 x = left;
             }
         }
@@ -885,18 +885,18 @@ impl App {
     }
 
     /// He jumps when clicked. `view` is what his box may take.
-    fn crovious(&mut self, ui: &mut egui::Ui, seat: Rect, view: Rect) {
+    fn corvino(&mut self, ui: &mut egui::Ui, seat: Rect, view: Rect) {
         let now = ui.input(|i| i.time);
-        let r = ui.interact(seat, ui.id().with("crovious"), egui::Sense::click());
-        r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Crovious"));
+        let r = ui.interact(seat, ui.id().with("corvino"), egui::Sense::click());
+        r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Corvino"));
         if r.clicked() {
             self.talk.poke();
             self.shelf.wall.jumped = Some(now);
-            self.set.crovious_box = true;
+            self.set.corvino_box = true;
         }
         let since = self.shelf.wall.jumped.map_or(9.0, |at| now - at);
         self.crow_sits(ui, seat, since, 16.0);
-        if self.set.crovious_box && seat.left() - view.left() > 110.0 {
+        if self.set.corvino_box && seat.left() - view.left() > 110.0 {
             self.bubble(ui, seat, view);
         }
     }
@@ -929,7 +929,7 @@ impl App {
         let mut own = ui.new_child(egui::UiBuilder::new().max_rect(x));
         own.visuals_mut().button_frame = false;
         if own.put(x, Key::icon(Icon::Close, "Close")).clicked() {
-            self.set.crovious_box = false;
+            self.set.corvino_box = false;
         }
     }
 
@@ -1175,9 +1175,9 @@ mod tests {
         assert_eq!(app.selected, Some(1));
         drop(app);
         // The setting that hides him leaves the nest.
-        state.app().set.crovious = false;
+        state.app().set.corvino = false;
         look.run("click:Library;wait:0.2");
-        assert!(!look.shows("Crovious"));
+        assert!(!look.shows("Corvino"));
         look.run("click:Nest;wait:0.2;click:Line by Line;wait:0.2");
         let state = look.app.state();
         let app = state.app();

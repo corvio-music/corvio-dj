@@ -1,4 +1,4 @@
-# Crovious • Phase 3
+# Corvino • Phase 3
 The two feathers in the master stay together as one hinged crest. Replace both Phase 2 head layers with the new a1 variants to avoid doubling the crest. Keep the full rig.json and this asset folder together.
 
 ## Motion

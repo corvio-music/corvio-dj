@@ -1,4 +1,4 @@
-//! A small synthesizer: eight voices, four sounds and Crovious's caw. All
+//! A small synthesizer: eight voices, four sounds and Corvino's caw. All
 //! memory is taken when it is made, so it can run on the audio thread.
 
 use std::f32::consts::{PI, TAU};
@@ -9,7 +9,7 @@ pub enum Sound {
     Keys,
     Organ,
     Strings,
-    /// Crovious, singing smoothly.
+    /// Corvino, singing smoothly.
     Crow,
     /// Not sung: one short, rough call.
     Caw,

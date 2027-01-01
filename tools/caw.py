@@ -1,4 +1,4 @@
-"""Crovious singing do re mi fa sol, in three ways, to choose from.
+"""Corvino singing do re mi fa sol, in three ways, to choose from.
 
     python tools/caw.py
 

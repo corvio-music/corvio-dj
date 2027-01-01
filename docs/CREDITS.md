@@ -45,4 +45,4 @@ The add-on for clean vocals. Nothing of it comes with Corvio; it is downloaded f
 | [GAME](https://github.com/openvpi/GAME) 1.0.3 small, finds the notes | OpenVPI | MIT |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) with DirectML, runs both | Microsoft | MIT |
 
-Crovious and the Corvio logo were drawn by the project's owner.
+Corvino and the Corvio logo were drawn by the project's owner.

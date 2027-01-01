@@ -1,5 +1,5 @@
-//! Crovious, the crow. He sits on the shelf of the front page, and
-//! holds still. His parts and joints for moving later are in `art/crovious`.
+//! Corvino, the crow. He sits on the shelf of the front page, and
+//! holds still. His parts and joints for moving later are in `art/corvino`.
 
 use egui::{Color32, Pos2, Rect, TextureHandle, Ui, Vec2};
 
@@ -23,9 +23,9 @@ const DRAWN: [[u8; 3]; 6] = [
     [0xCD, 0x84, 0x1B],
 ];
 
-/// Crovious in the colours of a theme. The file holds three pictures, one
+/// Corvino in the colours of a theme. The file holds three pictures, one
 /// above the other: him, and two maps of how much of each pixel is which
-/// part (red, green, blue). `tools/make_crovious.py` draws it.
+/// part (red, green, blue). `tools/make_corvino.py` draws it.
 fn dressed(sheet: &[u8], t: Theme) -> Vec<u8> {
     let new = [
         t.crow,
@@ -52,12 +52,12 @@ fn dressed(sheet: &[u8], t: Theme) -> Vec<u8> {
 }
 
 pub fn load(ctx: &egui::Context, t: Theme) -> Option<TextureHandle> {
-    let bytes = include_bytes!("../assets/crovious.png");
+    let bytes = include_bytes!("../assets/corvino.png");
     let sheet = image::load_from_memory(bytes).ok()?.to_rgba8();
     let size = [sheet.width() as usize, sheet.height() as usize / 3];
     let him = dressed(sheet.as_raw(), t);
     let pic = egui::ColorImage::from_rgba_unmultiplied(size, &him);
-    Some(ctx.load_texture("crovious", pic, egui::TextureOptions::LINEAR))
+    Some(ctx.load_texture("corvino", pic, egui::TextureOptions::LINEAR))
 }
 
 /// His size when `height` is what shows above the ledge.
@@ -78,7 +78,7 @@ pub fn sit(ui: &Ui, space: Rect, picture: &TextureHandle) {
 }
 
 /// What he says the first time.
-const HELLO: &str = "Hey, I'm Crovious! Got a song for me? Drop it right here.";
+const HELLO: &str = "Hey, I'm Corvino! Got a song for me? Drop it right here.";
 
 /// How he greets someone he knows.
 const BACK: &[&str] = &[
@@ -194,7 +194,7 @@ mod tests {
     #[test]
     fn he_wears_the_theme() {
         use crate::theme::BUILT_IN;
-        let bytes = include_bytes!("../assets/crovious.png");
+        let bytes = include_bytes!("../assets/corvino.png");
         let sheet = image::load_from_memory(bytes).unwrap().to_rgba8();
         for (name, t) in BUILT_IN {
             let him = dressed(sheet.as_raw(), t);
