@@ -10,7 +10,7 @@ use crate::theme::{on, shade, th};
 /// The choices, in the order a click goes through them.
 pub const KINDS: [&str; 3] = ["Bars", "Wave", "Record"];
 /// Seconds for one turn at 33 and a third.
-const TURN: f64 = 1.8;
+pub const TURN: f64 = 1.8;
 const BARS: usize = 24;
 
 #[derive(Default)]
@@ -54,9 +54,12 @@ impl Visual {
         match s.kind {
             "Bars" => self.bars(&p, rect, s),
             "Wave" => wave(&p, rect, s),
-            "Record" => {
+            // A ring is drawn by the deck it is on, and held like a record.
+            "Record" | "Ring" => {
                 let c = rect.center();
-                self.record(&p, c, rect.height() * 0.5, s);
+                if s.kind == "Record" {
+                    self.record(&p, c, rect.height() * 0.5, s);
+                }
                 if s.free {
                     if r.hovered() {
                         ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
@@ -282,6 +285,7 @@ impl Visual {
     fn record(&mut self, p: &egui::Painter, c: Pos2, radius: f32, s: &Show) {
         let t = th();
         let r = radius - 1.0;
+        let angle = (s.pos / TURN).fract() as f32 * std::f32::consts::TAU;
         let black = shade(if t.is_light() { t.text } else { t.well }, -0.5);
         let light = if t.is_light() { t.panel } else { t.text };
         // A large picture made this small by the graphics card would be ragged.
@@ -294,7 +298,14 @@ impl Visual {
             light,
             side,
         );
-        if self.disc.as_ref().is_none_or(|d| d.0 != key) {
+        if !t.bevel {
+            // No light on it: a mark shows that it turns.
+            p.circle_filled(c, r, black);
+            p.circle_stroke(c, r, Stroke::new(1.0, t.edge));
+            let way = Vec2::angled(angle) * r;
+            let mark = Stroke::new((r * 0.025).max(1.5), t.text);
+            p.line_segment([c + way * 0.80, c + way * 0.94], mark);
+        } else if self.disc.as_ref().is_none_or(|d| d.0 != key) {
             let pic = cut(s.sound, black, light, side);
             self.disc = Some((
                 key,
@@ -303,13 +314,12 @@ impl Visual {
             ));
         }
         let whole = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
-        if let Some((_, disc)) = &self.disc {
+        if let Some((_, disc)) = self.disc.as_ref().filter(|_| t.bevel) {
             let all = Rect::from_center_size(c, Vec2::splat(2.0 * r));
             p.image(disc.id(), all, whole, Color32::WHITE);
         }
         // The light stays; the marks on the vinyl and the label turn as one.
-        let angle = (s.pos / TURN).fract() as f32 * std::f32::consts::TAU;
-        if !tiny {
+        if !tiny && t.bevel {
             let wear = self.wear.get_or_insert_with(|| {
                 p.ctx()
                     .load_texture("wear", wear(), egui::TextureOptions::LINEAR)

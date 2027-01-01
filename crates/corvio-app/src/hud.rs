@@ -38,6 +38,10 @@ pub fn fade(p: &Painter, r: Rect, top: Color32, bottom: Color32) {
 
 /// A disc lit from the upper left.
 pub fn dome(p: &Painter, c: Pos2, r: f32, face: Color32) {
+    if !th().bevel {
+        p.circle_filled(c, r, face);
+        return;
+    }
     const N: u32 = 36;
     let mut m = Mesh::default();
     m.vertices
@@ -62,7 +66,7 @@ pub fn glow(p: &Painter, at: Pos2, align: Align2, text: &str, size: f32, color: 
 
 /// The light around text that shines.
 pub fn halo(p: &Painter, at: Pos2, g: &std::sync::Arc<egui::Galley>, color: Color32) {
-    if th().is_light() {
+    if th().is_light() || !th().bevel {
         return;
     }
     let soft = color.gamma_multiply(0.10);
@@ -146,6 +150,13 @@ fn rim(p: &Painter, r: Rect, round: u8, top: Color32, bottom: Color32) -> Shape 
     m.into()
 }
 
+/// The same without light or shadow: one colour and a thin line around it.
+fn plain(p: &Painter, r: Rect, round: u8, face: Color32) -> Shape {
+    let t = th();
+    let line = Stroke::new(1.0 / p.ctx().pixels_per_point(), t.edge);
+    RectShape::new(r, round, face, line, egui::StrokeKind::Inside).into()
+}
+
 /// Something of the same material as the panel it stands on: a soft shadow,
 /// light from above, one bright line. Pressed, it lies in the panel.
 pub fn block(p: &Painter, r: Rect, round: u8, face: Color32, down: bool) -> Shape {
@@ -153,6 +164,10 @@ pub fn block(p: &Painter, r: Rect, round: u8, face: Color32, down: bool) -> Shap
     let white = Color32::from_white_alpha;
     let black = Color32::from_black_alpha;
     let light = t.is_light();
+    if !t.bevel {
+        let face = if down { shade(face, -0.25) } else { face };
+        return plain(p, r, round, face);
+    }
     if down {
         return Shape::Vec(vec![
             solid(
@@ -193,7 +208,7 @@ pub fn dent(p: &Painter, r: Rect, round: u8, tint: Option<Color32>, near: bool, 
     }
     if !t.bevel {
         let face = if down { shade(face, -0.25) } else { face };
-        p.rect_filled(r, round, face);
+        p.add(plain(p, r, round, face));
         return;
     }
     let deep = match (light, down) {
@@ -249,6 +264,10 @@ pub fn picture(p: &Painter, id: TextureId, r: Rect, uv: Rect, [top, bottom]: [Co
 /// The glass of a display: dark, lying a little deeper than the panel.
 pub fn glass(p: &Painter, r: Rect) {
     let t = th();
+    if !t.bevel {
+        p.add(plain(p, r, t.corner, t.well));
+        return;
+    }
     let light = Color32::from_white_alpha(if t.is_light() { 130 } else { 10 });
     p.add(solid(
         p,
@@ -367,6 +386,16 @@ pub fn volume(ui: &mut Ui, v: &mut f64, d: &Dial, size: f32) -> Response {
 
 /// The knob itself, turned `far` from 0 to 1.
 pub fn body(p: &Painter, c: Pos2, side: f32, part: Part, far: f32, near: bool) {
+    let t = th();
+    if !t.bevel {
+        let r = side * 0.44;
+        let face = shade(t.key, if near { 0.16 } else { 0.06 });
+        p.circle(c, r, face, Stroke::new(1.0, shade(t.key, 0.22)));
+        let to = Vec2::angled((0.375 + 0.75 * far) * TAU);
+        let wide = (side * 0.055).max(1.5);
+        p.line_segment([c + to * r * 0.4, c + to * r * 0.9], (wide, t.text));
+        return;
+    }
     for k in 1..=3 {
         let c = c + vec2(0.0, side * (0.05 + 0.03 * k as f32));
         p.circle_filled(c, side * 0.42, Color32::from_black_alpha(50));
@@ -407,7 +436,9 @@ fn dial(ui: &mut Ui, v: &mut f64, d: &Dial, size: f32, below: f32, part: Part) -
         let at = c + vec2(at.x, at.y * 0.94 + size * 0.02);
         let dot = (size * 0.021).max(1.0);
         if lit {
-            p.circle_filled(at, dot * 2.4, t.song.gamma_multiply(0.16));
+            if t.bevel {
+                p.circle_filled(at, dot * 2.4, t.song.gamma_multiply(0.16));
+            }
             p.circle_filled(at, dot, t.song);
         } else {
             p.circle_filled(at, dot, t.weak.gamma_multiply(0.35));
@@ -460,12 +491,18 @@ pub fn fader(ui: &mut Ui, v: &mut f64, d: &Dial, size: Vec2) -> Response {
     p.rect_filled(lit, 0.0, t.song);
     let cap = Rect::from_center_size(pos2(x, y), vec2(rect.width().min(26.0) - 2.0, 15.0));
     let near = r.hovered() || r.dragged();
-    for k in 1..=3 {
-        let low = cap.translate(vec2(0.0, 1.5 * k as f32));
-        p.rect_filled(low, 3.0, Color32::from_black_alpha(60));
+    if t.bevel {
+        for k in 1..=3 {
+            let low = cap.translate(vec2(0.0, 1.5 * k as f32));
+            p.rect_filled(low, 3.0, Color32::from_black_alpha(60));
+        }
+        let light = Color32::from_gray(if near { 255 } else { 225 });
+        parts::draw(p, Part::Fader, cap.expand2(vec2(1.0, 0.8)), light);
+    } else {
+        p.rect_filled(cap, 2.0, shade(t.weak, if near { 0.35 } else { 0.1 }));
+        let line = Stroke::new(1.5, t.well);
+        p.hline(cap.shrink(3.0).x_range(), cap.center().y, line);
     }
-    let light = Color32::from_gray(if near { 255 } else { 225 });
-    parts::draw(p, Part::Fader, cap.expand2(vec2(1.0, 0.8)), light);
     let small = FontId::proportional(11.0);
     let c = Align2::CENTER_CENTER;
     p.text(pos2(x, rect.top() + 6.0), c, d.shown, small.clone(), t.text);
@@ -670,6 +707,11 @@ pub fn divider(ui: &mut Ui, tall: f32) {
 
 /// The body of a round key.
 pub fn cap(p: &Painter, c: Pos2, size: f32, fill: Color32, down: bool) {
+    if !th().bevel {
+        let fill = if down { shade(fill, -0.2) } else { fill };
+        p.circle_filled(c, size * 0.5 - 1.0, fill);
+        return;
+    }
     // It lies in a shallow ring, which is all that parts it from the bar.
     let ring = Rect::from_center_size(c, Vec2::splat(size));
     let round = |r: Rect| (r.width() * 0.5).round() as u8;

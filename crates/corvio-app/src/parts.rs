@@ -47,6 +47,18 @@ fn picture(p: &Painter, part: Part) -> TextureHandle {
 const ALL_OF_IT: Rect = Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0));
 
 pub fn draw(p: &Painter, part: Part, r: Rect, tint: Color32) {
+    let t = th();
+    match part {
+        Part::Platter if !t.bevel => {
+            p.circle_filled(r.center(), r.width() * 0.5, t.key);
+            return;
+        }
+        Part::Base if !t.bevel => {
+            p.rect_filled(r, t.corner, t.key);
+            return;
+        }
+        _ => {}
+    }
     p.image(picture(p, part).id(), r, ALL_OF_IT, tint);
 }
 
@@ -130,6 +142,10 @@ pub fn swung(
 
 /// The back of a box, standing. Its bands stay the same however tall it is.
 pub fn spine(p: &Painter, r: Rect, tint: Color32) {
+    if !th().bevel {
+        p.rect_filled(r, 1.0, tint.gamma_multiply(0.8).to_opaque());
+        return;
+    }
     let t = picture(p, Part::Spine);
     let (end, part) = (r.width() * 0.6, 0.12);
     let mut m = Mesh::with_texture(t.id());

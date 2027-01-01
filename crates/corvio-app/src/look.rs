@@ -4,7 +4,7 @@
 //!
 //! `CORVIO_STEPS="click:Player;click:Karaoke;wait:1;shot:sing" cargo test look -- --ignored --nocapture`
 //! writes `sing.png` into `target/look`. Steps, separated by `;`:
-//! `music:folder` (into the library), `open:file or folder`, `double:name`, `click:name`, `right:name`, `tap:x,y`, `drag:x,y,x,y`, `wheel:x,y,by`,
+//! `music:folder` (into the library), `open:file or folder`, `theme:file`, `double:name`, `click:name`, `right:name`, `tap:x,y`, `drag:x,y,x,y`, `wheel:x,y,by`,
 //! `key:name`, `hold:key,ms`, `type:text`, `wait:secs`, `size:w,h`,
 //! `text:part` (prints matching labels), `cost:secs`, `shot:file`.
 
@@ -249,6 +249,7 @@ impl Look<'_> {
                     self.app.state().app().add_music(arg.as_ref());
                     self.wait(1.0);
                 }
+                "theme" => self.app.state().app().open_theme(arg.as_ref()),
                 "double" => {
                     self.click(arg);
                     self.click(arg);

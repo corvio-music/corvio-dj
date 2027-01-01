@@ -145,7 +145,7 @@ fn theme_card(
     on: bool,
 ) -> bool {
     use egui::{pos2, vec2, Align2, FontId, Rect, Stroke};
-    let (r, resp) = ui.allocate_exact_size(vec2(214.0, 158.0), egui::Sense::click());
+    let (r, resp) = ui.allocate_exact_size(vec2(208.0, 158.0), egui::Sense::click());
     let kind = egui::WidgetType::Button;
     resp.widget_info(|| egui::WidgetInfo::selected(kind, true, on, name));
     let near = resp.hovered() || resp.has_focus();
@@ -969,23 +969,18 @@ impl App {
                 .desired_width(130.0),
         );
         let name: String = self.theme_name.trim().to_string();
-        let ok = !name.is_empty()
-            && !name.contains(['<', '>', ':', '"', '/', '\\', '|', '?', '*', '.'])
-            && name != "Custom"
-            && theme::BUILT_IN.iter().all(|b| b.0 != name);
-        if ui.add_enabled(ok, Key::new("Save")).clicked() {
-            let dir = themes_dir();
-            let file = dir.join(format!("{name}.theme"));
-            let res =
-                std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&file, t.to_text()));
-            match res {
-                Ok(()) => {
-                    self.themes = theme::saved(&dir);
-                    self.set.theme = name;
-                    self.theme_name.clear();
-                    self.status = format!("Saved {}", file.display());
-                }
-                Err(e) => self.status = format!("Could not save the theme: {e}"),
+        if ui.add_enabled(can_be(&name), Key::new("Save")).clicked() {
+            self.keep_theme(name, t);
+        }
+        let tip =
+            "A theme file, skin.xml of a Mixxx skin, or a base16 file. Only its colours are taken";
+        if ui.key("Open").on_hover_text(tip).clicked() {
+            let ask = rfd::FileDialog::new();
+            if let Some(f) = ask
+                .add_filter("Themes", &["theme", "xml", "yaml", "yml"])
+                .pick_file()
+            {
+                self.open_theme(&f);
             }
         }
         if ui.key("Reload files").clicked() {
@@ -995,6 +990,42 @@ impl App {
             let dir = themes_dir();
             let _ = std::fs::create_dir_all(&dir);
             let _ = std::process::Command::new("explorer").arg(dir).spawn();
+        }
+    }
+
+    fn keep_theme(&mut self, name: String, t: &Theme) {
+        let dir = themes_dir();
+        let file = dir.join(format!("{name}.theme"));
+        let res = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&file, t.to_text()));
+        match res {
+            Ok(()) => {
+                self.themes = theme::saved(&dir);
+                self.status = format!("{name} is kept");
+                self.set.theme = name;
+                self.theme_name.clear();
+            }
+            Err(e) => self.status = format!("Could not save the theme: {e}"),
+        }
+    }
+
+    /// Made into one of ours, kept with the others and put on.
+    pub fn open_theme(&mut self, file: &std::path::Path) {
+        let all = match crate::theme_from::open(file) {
+            Ok(x) => x,
+            Err(e) => {
+                self.status = format!("Could not open the theme: {e}");
+                return;
+            }
+        };
+        // The first is put on, so it comes last.
+        for (name, t) in all.into_iter().rev() {
+            // One that is there already is never written over.
+            let free = |n: &String| can_be(n) && self.themes.iter().all(|x| x.0 != *n);
+            let more = (2..100).map(|k| format!("{name} {k}"));
+            let name = std::iter::once(name.clone()).chain(more).find(free);
+            if let Some(name) = name {
+                self.keep_theme(name, &t);
+            }
         }
     }
 
@@ -1022,7 +1053,8 @@ impl App {
         let most = theme::MOST_ROUND as f64;
         num(ui, "Corners", &mut corner, 0.0..=most, 1.0, " px");
         t.corner = corner as u8;
-        yes(ui, "Sunken buttons", &mut t.bevel);
+        yes(ui, "Shine and shadows", &mut t.bevel);
+        yes(ui, "Records on the decks", &mut t.record);
         yes(ui, "Large, simple controls", &mut t.simple);
     }
 
@@ -1128,12 +1160,59 @@ impl App {
     }
 }
 
+/// Whether a theme can have this name, which is also that of its file.
+fn can_be(name: &str) -> bool {
+    !name.is_empty()
+        && !name.contains(['<', '>', ':', '"', '/', '\\', '|', '?', '*', '.'])
+        && name != "Custom"
+        && theme::BUILT_IN.iter().all(|b| b.0 != name)
+}
+
 pub(super) fn themes_dir() -> PathBuf {
     data_dir().join("Themes")
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_skin_is_opened_kept_and_put_on() {
+        let dir = std::env::temp_dir().join(format!("corvio-skin-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("skin.xml");
+        let scheme = |n: &str, c: &str| {
+            let var = r#"<SetVariable name="SignalColor_12">"#;
+            format!("<Scheme><Name>{n}</Name>{var}{c}</SetVariable></Scheme>")
+        };
+        let all = scheme("One", "#ff9000") + &scheme("T/wo", "#00b0ff");
+        let style = "<Style>#Mixxx { background-color: #202020 }</Style>";
+        std::fs::write(&file, format!("<skin>{all}{style}</skin>")).unwrap();
+        let look = crate::look::Look::new();
+        let state = look.app.state();
+        let mut app = state.app();
+        app.open_theme(&file);
+        let base = dir.file_name().unwrap().to_string_lossy().into_owned();
+        assert_eq!(app.set.theme, format!("{base} One"));
+        assert_eq!(
+            app.chosen_theme().song,
+            egui::Color32::from_rgb(255, 144, 0)
+        );
+        app.open_theme(&file);
+        assert_eq!(
+            app.set.theme,
+            format!("{base} One 2"),
+            "nothing is written over"
+        );
+        let names: Vec<_> = app.themes.iter().map(|t| t.0.clone()).collect();
+        assert!(names.contains(&format!("{base} Two")), "{names:?}");
+        std::fs::write(&file, "nothing").unwrap();
+        app.open_theme(&file);
+        assert!(app.status.starts_with("Could not open"), "{}", app.status);
+        for n in names.iter().filter(|n| n.starts_with(&base)) {
+            std::fs::remove_file(super::themes_dir().join(format!("{n}.theme"))).unwrap();
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn settings_are_found_by_name_and_by_part() {
         let mut look = crate::look::Look::new();

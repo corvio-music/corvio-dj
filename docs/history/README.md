@@ -412,3 +412,11 @@ Two keys beside In, Out and Slip, and on the drawn controller two keys, a knob t
 
 <a href="46-dj-jump-full.webp"><img src="46-dj-jump-full.webp" width="49%" alt="The decks, with - 4 and + 4"></a>
 <a href="46-dj-jump-controller.webp"><img src="46-dj-jump-controller.webp" width="49%" alt="The drawn controller"></a>
+
+### Matt, 1 January 2027
+
+A look without gloss, with rings in place of records, and one made from the colours of a Mixxx skin.
+
+<a href="47-matt-full.webp"><img src="47-matt-full.webp" width="49%" alt="The decks in Matt"></a>
+<a href="47-matt-deere.webp"><img src="47-matt-deere.webp" width="49%" alt="The decks in the colours of Deere"></a>
+<a href="47-matt-edit.webp"><img src="47-matt-edit.webp" width="49%" alt="Changing a theme"></a>

@@ -12,6 +12,7 @@ Pick a task, say in its issue that you are on it, and ask there if anything is u
 | [Add your controller](https://github.com/pranavshantagiri/corvio-dj/issues/2) | A day, with the device |
 | [Same words: small words in your language](https://github.com/pranavshantagiri/corvio-dj/issues/5) | An hour, no Rust needed |
 | [Cues: names and colours](https://github.com/pranavshantagiri/corvio-dj/issues/6) | A day |
+| [Share a theme](https://github.com/pranavshantagiri/corvio-dj/issues/new?template=theme.yml) | Minutes, no code |
 | [Songs: small covers in the list](https://github.com/pranavshantagiri/corvio-dj/issues/7) | A day |
 | [Songs: say why one fits](https://github.com/pranavshantagiri/corvio-dj/issues/8) | A day or two |
 | [Songs: stars, colours and comments](https://github.com/pranavshantagiri/corvio-dj/issues/20) | Two days |

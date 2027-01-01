@@ -20,6 +20,8 @@ From [docs/WISHES.md](docs/WISHES.md), by how often it is asked against how much
 - [ ] [Stars, colours and comments](https://github.com/pranavshantagiri/corvio-dj/issues/20) on songs
 - [ ] [Sort by two columns](https://github.com/pranavshantagiri/corvio-dj/issues/21)
 - [ ] [Say why a song fits](https://github.com/pranavshantagiri/corvio-dj/issues/8), and remember two that go together
+- [x] A matt look, and themes from Mixxx skins and base16 files
+- [ ] More of the DDJ family from the [makers' lists](docs/CONTROLLERS.md): FLX2, REV1, SB3, FLX6, GRV6, 800
 - [ ] [Controller maps as files](https://github.com/pranavshantagiri/corvio-dj/issues/9), so that one person's work helps everyone with the same one
 - [ ] [Cues and beats from rekordbox](https://github.com/pranavshantagiri/corvio-dj/issues/18), then writing sticks for Pioneer players
 - [ ] [Stem files](https://github.com/pranavshantagiri/corvio-dj/issues/22)

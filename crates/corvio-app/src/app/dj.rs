@@ -1690,24 +1690,25 @@ impl App {
         let side = r.width().min(r.height());
         let c = r.center();
         let p = ui.painter().clone();
-        for k in 1..=3 {
+        for k in 1..=if t.bevel { 3 } else { 0 } {
             p.circle_filled(
                 c + vec2(0.5, 1.5) * k as f32,
                 side * 0.5,
                 Color32::from_black_alpha(40),
             );
         }
-        p.circle_filled(c, side * 0.5, shade(t.panel, 0.12));
-        p.circle_stroke(
-            c,
-            side * 0.5 - 1.0,
-            Stroke::new(2.0, colour(i).gamma_multiply(0.8)),
-        );
+        let (face, line) = match t.record {
+            true => (shade(t.panel, 0.12), colour(i).gamma_multiply(0.8)),
+            false => (t.well, t.edge),
+        };
+        p.circle_filled(c, side * 0.5, face);
+        p.circle_stroke(c, side * 0.5 - 1.0, Stroke::new(2.0, line));
         let disc = Rect::from_center_size(c, Vec2::splat(side - 8.0));
         let plays = self.deck_plays(i);
         let at = self.dj.decks[i]
             .hand
             .map_or_else(|| self.deck_at(i), |h| h.0);
+        let tempo = self.desk().map_or(1.0, |d| d.status.decks[i].tempo());
         let s = &mut self.dj.decks[i];
         let Some(d) = &s.disc else {
             p.circle_filled(c, side * 0.5 - 4.0, t.well);
@@ -1722,7 +1723,7 @@ impl App {
             return;
         };
         let show = crate::visual::Show {
-            kind: "Record",
+            kind: if t.record { "Record" } else { "Ring" },
             sound: &d.track.original,
             pos: at,
             playing: plays,
@@ -1731,6 +1732,31 @@ impl App {
             artist: &d.artist,
             free: true,
         };
+        if !t.record {
+            // How far the song is, a mark that turns, and the numbers.
+            let far = side * 0.5 - 7.0;
+            let done = (at / d.duration.max(0.1)).clamp(0.0, 1.0) as f32;
+            let on = |f: f32| c + egui::Vec2::angled((f - 0.25) * std::f32::consts::TAU) * far;
+            let n = (done * 90.0).ceil() as usize;
+            let arc = (0..=n).map(|k| on(done * k as f32 / n.max(1) as f32));
+            let ink = Stroke::new(4.0, colour(i));
+            p.add(egui::Shape::line(arc.collect(), ink));
+            let way = (on((at / crate::visual::TURN).fract() as f32) - c) / far;
+            let ends = [c + way * (far - 12.0), c + way * (far + 2.0)];
+            p.line_segment(ends, Stroke::new(3.0, t.lit));
+            let bpm = d.grid.map(|g| format!("{:.1}", g.bpm() * tempo));
+            let mid = Align2::CENTER_CENTER;
+            let big = (side * 0.17).min(34.0);
+            text(&p, c, mid, bpm.as_deref().unwrap_or(NAMES[i]), big, t.lit);
+            if side > 90.0 {
+                let small = (side * 0.08).clamp(10.0, 14.0);
+                let by = vec2(0.0, big * 0.5 + small * 0.8);
+                let pace = format!("{:+.1}%", (tempo - 1.0) * 100.0);
+                text(&p, c - by, mid, &pace, small, t.weak);
+                let clock = format!("-{}", widgets::fmt_clock((d.duration - at).max(0.0)));
+                text(&p, c + by, mid, &clock, small, t.weak);
+            }
+        }
         let mut own = ui.new_child(egui::UiBuilder::new().max_rect(disc).id_salt(("disc", i)));
         match s.disc_view.paint(&mut own, disc, &show) {
             Some(crate::visual::Hand::Turn(by)) => self.dj_scrub(i, by),
@@ -2259,7 +2285,7 @@ impl App {
         }
         let x = way.left() + (self.dj.cross as f32 + 1.0) * 0.5 * way.width();
         let cap = Rect::from_center_size(pos2(x, r.center().y), vec2(17.0, 26.0));
-        for k in 1..=3 {
+        for k in 1..=if t.bevel { 3 } else { 0 } {
             let low = cap.translate(vec2(0.0, 1.5 * k as f32));
             p.rect_filled(low, 3.0, Color32::from_black_alpha(60));
         }

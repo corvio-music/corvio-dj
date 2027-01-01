@@ -25,6 +25,7 @@ mod shape;
 mod shared;
 mod snap;
 mod theme;
+mod theme_from;
 mod visual;
 mod widgets;
 

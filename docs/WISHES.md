@@ -15,6 +15,7 @@ Read on 1 January 2027, to decide what comes next. Missing yours? [Ask for it](h
 | Stop like a record | Mixxx [11](https://github.com/mixxxdj/mixxx/issues/15071), openDJ [1](https://github.com/openwave-studio/opendj/issues/1962). Here it is a key of its own, Brake |
 | Words of the song | djay [11](https://community.algoriddim.com/t/19216) |
 | See where the voice is | VirtualDJ [1](https://virtualdj.com/forums/270942/Wishes_and_new_features/My_Top_3_requests.html). Here it needs lyrics with times |
+| Another look, and one's own colours | Mixxx [3 issues](https://github.com/mixxxdj/mixxx/issues/17667), openDJ [2](https://github.com/openwave-studio/opendj/issues/1234). Also opens the colours of a Mixxx skin |
 | Jump by beats with a knob or two buttons, not only pads | Reddit 1, openDJ [1](https://github.com/openwave-studio/opendj/issues/1522). Added after reading this |
 
 ## Planned, most wanted first

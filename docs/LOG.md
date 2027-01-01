@@ -4,6 +4,19 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 1 January 2027
 
+### A matt look, and themes from elsewhere
+- **Why:** the owner does not like the coloured themes, wants one without gloss, and wants people to bring themes of other programs.
+- **Matt:** near black, thin lines, sharp corners, and the yellow and purple of Crovious for the decks. His purple is a little lighter here, or it could not be read on black. Instead of records there are rings with the tempo, the time left, how far the song is and a mark that turns. They are held and turned like records. Black stays the first. The others are still there, after it.
+- **All of it can be changed** in Settings, Look, Edit: every colour, corners, shine, records or rings.
+- **Gloss is one switch now.** `bevel` in a theme flattened the buttons only. Without it knobs, faders, displays, round keys, glowing numbers and records are flat too. In Settings it is called Shine and shadows.
+- **Open,** in Settings, Look: takes a `.theme`, the `skin.xml` of a Mixxx skin, or a base16 file, and makes a theme of ours from it, which can then be changed and shared. A skin with several colour schemes gives one theme for each.
+- **Only colours are taken.** The pictures and the layout of a skin are not: Mixxx's layout is a language of its own. Nothing of Mixxx is shipped, its skins have other licences.
+- **How:** `theme_from.rs` looks at the names most skins share, and else at how often a colour is used. Then everything is made readable, whatever the colours were.
+- **Went wrong:** the first Matt had soft colours and grooves drawn as plain circles; the owner disliked both. Counting alone gave black panels and white text for LateNight. Blue names on the blue row of Deere could not be read.
+- **Checked:** Mixxx's own four skins, all seven schemes, against their files; one base16 file; tests with made-up ones. CHECKED
+- **Not tested:** skins made by others. Shade is only near, since its look is in its pictures.
+- **Research:** [CONTROLLERS.md](CONTROLLERS.md) lists where the makers publish the numbers of their controllers, and what goes wrong in openDJ.
+
 ### What DJs ask for, and the first wish of it
 - **Why:** the owner saw how much feedback openDJ got, and wanted the same read and used here.
 - **Read:** openDJ's issues from people outside its core team, Mixxx's most wanted, and the forums of djay, Engine DJ, Traktor and VirtualDJ. Counted in [WISHES.md](WISHES.md), with what is here, planned or not planned. Five real gaps became issues.

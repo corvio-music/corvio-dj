@@ -73,8 +73,11 @@ pub struct Theme {
     pub throat: Color32,
     pub beak: Color32,
     pub corner: u8,
-    /// Buttons are hollows with a shadow, not flat.
+    /// Light, shadow and shine on buttons, knobs and displays. Without it all
+    /// is flat, with thin lines.
     pub bevel: bool,
+    /// Records on the decks, or rings with the tempo in them.
+    pub record: bool,
     /// Larger controls, and those few people need are put away.
     pub simple: bool,
     pub picture: Picture,
@@ -109,6 +112,33 @@ pub const BLACK: Theme = Theme {
     beak: c(0xFFAE36),
     corner: 10,
     bevel: true,
+    record: true,
+    simple: false,
+    picture: Picture::None,
+    glass: 0.0,
+};
+
+/// Plain greys and thin lines, nothing shines.
+pub const MATT: Theme = Theme {
+    case: c(0x0A0A0B),
+    low: c(0x0A0A0B),
+    panel: c(0x151517),
+    well: c(0x050506),
+    key: c(0x232326),
+    edge: c(0x3A3A3E),
+    text: c(0xFFFFFF),
+    weak: c(0xA2A2A8),
+    lit: c(0xFFFFFF),
+    select: c(0x2E2E33),
+    song: c(0xFFAE36),
+    you: c(0xA562FF),
+    miss: c(0xFF4B3E),
+    crow: c(0x4A4F5C),
+    throat: c(0x872BE9),
+    beak: c(0xFFAE36),
+    corner: 2,
+    bevel: false,
+    record: false,
     simple: false,
     picture: Picture::None,
     glass: 0.0,
@@ -134,6 +164,7 @@ const WALNUT: Theme = Theme {
     beak: c(0xFFB23E),
     corner: 10,
     bevel: true,
+    record: true,
     simple: false,
     picture: Picture::None,
     glass: 0.0,
@@ -159,6 +190,7 @@ const SILVER: Theme = Theme {
     beak: c(0xE8912A),
     corner: 10,
     bevel: true,
+    record: true,
     simple: false,
     picture: Picture::None,
     glass: 0.0,
@@ -184,6 +216,7 @@ const DUSK: Theme = Theme {
     beak: c(0xFFB93B),
     corner: 10,
     bevel: true,
+    record: true,
     simple: false,
     picture: Picture::None,
     glass: 0.0,
@@ -209,6 +242,7 @@ const END_CREDITS: Theme = Theme {
     beak: c(0xFFB545),
     corner: 10,
     bevel: true,
+    record: true,
     simple: false,
     picture: Picture::EndCredits,
     glass: 0.0,
@@ -234,15 +268,17 @@ const TOKYO_NIGHT: Theme = Theme {
     beak: c(0xFFB347),
     corner: 10,
     bevel: true,
+    record: true,
     simple: false,
     picture: Picture::TokyoNight,
     glass: 0.0,
 };
 
-pub const BUILT_IN: [(&str, Theme); 6] = [
+pub const BUILT_IN: [(&str, Theme); 7] = [
     ("Black", BLACK),
-    ("Walnut", WALNUT),
+    ("Matt", MATT),
     ("Silver", SILVER),
+    ("Walnut", WALNUT),
     ("Dusk", DUSK),
     ("End credits", END_CREDITS),
     ("Tokyo night", TOKYO_NIGHT),
@@ -295,6 +331,7 @@ impl Theme {
             match k {
                 "corner" => t.corner = v.parse().unwrap_or(t.corner).min(MOST_ROUND),
                 "bevel" => t.bevel = v == "yes",
+                "record" => t.record = v == "yes",
                 "simple" => t.simple = v == "yes",
                 "picture" => {
                     let known = Picture::NAMES.iter().find(|x| x.0 == v);
@@ -325,10 +362,11 @@ impl Theme {
         }
         let word = |on: bool| if on { "yes" } else { "no" };
         let (bevel, simple) = (word(self.bevel), word(self.simple));
+        let record = word(self.record);
         let picture = Picture::NAMES.iter().find(|x| x.1 == self.picture);
         let picture = picture.map_or("none", |x| x.0);
         out + &format!(
-            "corner = {}\nbevel = {bevel}\nsimple = {simple}\npicture = {picture}\n",
+            "corner = {}\nbevel = {bevel}\nrecord = {record}\nsimple = {simple}\npicture = {picture}\n",
             self.corner
         )
     }
@@ -448,8 +486,18 @@ pub fn shade(c: Color32, by: f32) -> Color32 {
 }
 
 /// How bright a colour looks, 0 to 1.
-fn brightness(c: Color32) -> f32 {
+pub fn brightness(c: Color32) -> f32 {
     (0.3 * c.r() as f32 + 0.59 * c.g() as f32 + 0.11 * c.b() as f32) / 255.0
+}
+
+/// How well one can be read on the other: 1 not at all, 21 best.
+pub fn contrast(a: Color32, b: Color32) -> f32 {
+    let lum = |c: Color32| {
+        let r = egui::Rgba::from(c);
+        0.2126 * r.r() + 0.7152 * r.g() + 0.0722 * r.b()
+    };
+    let (a, b) = (lum(a), lum(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
 /// Black or white, whichever reads better on `c`.
@@ -519,10 +567,6 @@ mod tests {
     /// Text must stay readable on every surface it is drawn on.
     #[test]
     fn built_in_themes_are_readable() {
-        let lum = |c: Color32| {
-            let r = egui::Rgba::from(c);
-            0.2126 * r.r() + 0.7152 * r.g() + 0.0722 * r.b()
-        };
         for (name, t) in BUILT_IN {
             for (what, front) in [
                 ("text", t.text),
@@ -532,8 +576,7 @@ mod tests {
                 ("miss", t.miss),
             ] {
                 for back in [t.case, t.low, t.panel, t.well] {
-                    let (a, b) = (lum(front), lum(back));
-                    let ratio = (a.max(b) + 0.05) / (a.min(b) + 0.05);
+                    let ratio = contrast(front, back);
                     let need = if what == "text" { 7.0 } else { 3.0 };
                     assert!(ratio >= need, "{name}: {what} on {back:?} is {ratio:.1}");
                 }
