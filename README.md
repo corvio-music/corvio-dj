@@ -1,34 +1,58 @@
-# Corvio DJ
-
 <img src="apps/corvio-dj/icon.png" width="72" alt="">
 
-Two decks for the songs you own. Mix with the laptop's keyboard, the mouse or a DJ controller.
+# Corvio DJ
 
-![Two decks with their waves, the mixer between them and the songs below](docs/history/42-corvio-dj-decks.webp)
+**DJ software that knows the words.** Two decks for the music you own, free and open source, for Windows.
 
-**An early alpha, and it waits.** It works, but for now the work goes into [Corvio](https://github.com/pranavshantagiri/corvio), the program for learning songs. No real DJ controller has been tried yet: **Controller** draws one on the screen that sends the same signals.
+![Two decks with the words of both songs under their waves, and a list of songs that sing the same words](docs/history/44-dj-words-same.webp)
+
+[**Download CorvioDJ.exe**](https://github.com/pranavshantagiri/corvio-dj/releases/latest/download/CorvioDJ.exe) · [What it can do](#what-it-can-do) · [Help build it](CONTRIBUTING.md) · [Plan](PLAN.md)
+
+## What is different
+
+Most DJ programs look at beats and keys. Corvio DJ also finds **when each word is sung**, on your computer and without an AI model.
+
+- **Same words:** one song sings "hold on to the morning". The list shows your other songs that sing it too. Load one, and it waits on those words.
+- **Cue on a word:** click a word under the wave, and the deck starts there.
+- **Clashing voices:** where both songs would sing at once, the bar above the words turns red.
+
+This is new, and in the code but not in the download yet: [build it](#build-it) to try it. It needs lyrics with times, from the file, from an `.lrc` beside it, or from [LRCLIB](https://lrclib.net), which receives title and artist. That can be turned off in Settings.
+
+## What it can do
+
+| | |
+|---|---|
+| **Decks** | Two, with running waves, platters, key lock, key change, slip, reverse, brake, Sync that keeps your push |
+| **Pads** | Cues, rolls, jumps, samples, and correcting the beat by hand |
+| **Mixer** | Three bands, filter, gain, crossfader, limiter, headphones |
+| **Effects** | Two at a time out of echo, reverb, flanger, phaser, repeat, gate and crush |
+| **Voice** | On or off |
+| **Songs** | Folders, playlists, a list of what comes next, songs that fit in tempo and key |
+| **Hands** | The whole keyboard, MIDI controllers, and a controller drawn on the screen to try without owning one |
+| **Mixes** | Recording, and an automatic DJ |
+
+**An early alpha.** No real DJ controller has been tried yet. It has no four decks, no separate drums and bass, and no macOS or Linux version. [Mixxx](https://mixxx.org) is free and far more complete, if you need those today.
+
+It plays files you own. Spotify, YouTube and other protected streams stay out.
 
 ## Get it
 
-[Download CorvioDJ.exe](https://github.com/pranavshantagiri/corvio-dj/releases/latest/download/CorvioDJ.exe) (Windows) and open it. Windows will probably say the publisher is unknown, because I haven't paid for a certificate: **More info**, then **Run anyway**.
+Open [CorvioDJ.exe](https://github.com/pranavshantagiri/corvio-dj/releases/latest/download/CorvioDJ.exe). There is nothing to install. Windows will probably say the publisher is unknown, because I haven't paid for a certificate: **More info**, then **Run anyway**.
 
-It shares its library and settings with Corvio, if you have both.
+It never changes your music files. It shares its library and settings with [Corvio](https://github.com/pranavshantagiri/corvio), the program for learning songs, if you have both.
 
 ## Build it
+
+With [Rust](https://rustup.rs) on Windows:
 
 ```powershell
 cargo run --release -p corvio-dj
 ```
 
-| To change | Look in |
-|---|---|
-| Decks, mixer | `crates/corvio-app/src/app/dj.rs` |
-| Folders, song list, Next | `crates/corvio-app/src/app/songs.rs` |
-| Keyboard, controllers | `crates/corvio-app/src/app/hands.rs` |
-| The sound of the decks | `crates/corvio-core/src/audio/desk.rs` |
-| Effects | `crates/corvio-core/src/dsp/rack.rs` |
-| Tempo and beats | `crates/corvio-core/src/dsp/tempo.rs` |
+The first build takes ten minutes or more.
 
-The code began as a copy of Corvio, with its history up to 30 December 2026, so it still holds Corvio's screens for learning and karaoke, which cannot be reached here. Repairs made in Corvio since then have to be brought over by hand.
+## Help
 
-[What it has and needs](docs/STRUCTURE.md) · [Plan](PLAN.md) · [MIT](LICENSE) · [Picture credits](docs/CREDITS.md)
+Own a DJ controller? Know a language other than English? Write Rust? [CONTRIBUTING.md](CONTRIBUTING.md) has a task for each, with where to start and when it is done.
+
+[What it has and needs](docs/STRUCTURE.md) · [What other open source DJ programs do](docs/OPEN_SOURCE.md) · [Log](docs/LOG.md) · [MIT licence](LICENSE) · [Picture credits](docs/CREDITS.md)
