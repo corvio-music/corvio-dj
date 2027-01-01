@@ -374,6 +374,8 @@ pub(super) struct Hands {
     /// How long the last message waited.
     waited: f64,
     pub show_keys: bool,
+    #[cfg(test)]
+    pub test: Vec<String>,
 }
 
 /// The name under which the drawn controller sends.
@@ -386,6 +388,17 @@ impl Hands {
     /// Nothing is held by a key or a control.
     pub fn free(&self) -> bool {
         self.down.is_empty()
+    }
+
+    /// The controllers that are connected.
+    pub fn names(&self) -> Vec<String> {
+        #[cfg(test)]
+        return self.test.clone();
+        #[cfg(not(test))]
+        match &self.ports {
+            Some(p) => p.names.lock().unwrap().clone(),
+            None => Vec::new(),
+        }
     }
 }
 
@@ -432,7 +445,7 @@ impl App {
                         self.send_cross();
                     }
                 }
-                _ if repeat => {}
+                _ if repeat || self.layout_key(key) => {}
                 _ => {
                     let deck = |(ks, a, _): &([K; DECKS], Act, &str)| {
                         Some((ks.iter().position(|k| *k == key)?, *a))
@@ -847,10 +860,7 @@ impl App {
         let mut bar = super::dj::boxed(ui, top.with_max_y(top.top() + 28.0), "ports", true);
         bar.spacing_mut().item_spacing.x = 10.0;
         bar.spacing_mut().button_padding.x = 10.0;
-        let names = match &self.dj.hands.ports {
-            Some(p) => p.names.lock().unwrap().clone(),
-            None => Vec::new(),
-        };
+        let names = self.dj.hands.names();
         let shown = match names.is_empty() {
             true => "No controller connected".into(),
             false => names.join(", "),

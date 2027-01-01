@@ -2,6 +2,7 @@
 //! programs with the same library and the same sound; see `src/bin`.
 
 mod app;
+mod arrange;
 mod controls;
 mod film;
 mod fonts;

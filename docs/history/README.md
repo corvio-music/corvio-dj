@@ -398,3 +398,10 @@ Folders and playlists at the left, what comes next at the right, and a page wher
 The words run under the waves. Deck B was loaded from the list and waits on the words both songs sing.
 
 <a href="44-dj-words-same.webp"><img src="44-dj-words-same.webp" width="66%" alt="Words under the waves, and the list Same words"></a>
+
+### The screen can be arranged, 1 January 2027
+
+Pull a block elsewhere, pull a gap, take one away, add one.
+
+<a href="45-arrange-moving.webp"><img src="45-arrange-moving.webp" width="49%" alt="Arranging the decks"></a>
+<a href="45-arrange-pads.webp"><img src="45-arrange-pads.webp" width="49%" alt="With pads added beside the songs"></a>

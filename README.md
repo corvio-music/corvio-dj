@@ -28,6 +28,7 @@ This is new, and in the code but not in the download yet: [build it](#build-it) 
 | **Effects** | Two at a time out of echo, reverb, flanger, phaser, repeat, gate and crush |
 | **Voice** | On or off |
 | **Songs** | Folders, playlists, a list of what comes next, songs that fit in tempo and key |
+| **Screen** | Move, size and leave out every block; keep and share layouts; one can open when your controller is plugged in (not in the download yet) |
 | **Hands** | The whole keyboard, MIDI controllers, and a controller drawn on the screen to try without owning one |
 | **Mixes** | Recording, and an automatic DJ |
 

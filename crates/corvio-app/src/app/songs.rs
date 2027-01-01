@@ -353,7 +353,8 @@ impl App {
         self.dj.songs.list = list;
     }
 
-    pub(super) fn dj_songs(&mut self, ui: &mut egui::Ui, r: Rect) {
+    /// `with_next`: the songs that wait stand at the right.
+    pub(super) fn dj_songs(&mut self, ui: &mut egui::Ui, r: Rect, with_next: bool) {
         const GAP: f32 = 6.0;
         let (left, right) = match r.width() > 1000.0 {
             true => (180.0, 250.0),
@@ -362,10 +363,11 @@ impl App {
         let t = th();
         let from = r.with_max_x(r.left() + left);
         let next = r.with_min_x(r.right() - right);
-        let mid = r
-            .with_min_x(from.right() + GAP)
-            .with_max_x(next.left() - GAP);
-        for r in [from, mid, next] {
+        let mut mid = r.with_min_x(from.right() + GAP);
+        if with_next {
+            mid.max.x = next.left() - GAP;
+        }
+        for r in [from, mid, next].into_iter().take(2 + with_next as usize) {
             ui.painter()
                 .rect_filled(r, t.corner.min(6), t.over(t.panel));
         }
@@ -377,7 +379,9 @@ impl App {
         self.make_list(lead.as_ref());
         let mut own = boxed(ui, mid.shrink2(vec2(8.0, 4.0)), "songs", false);
         self.songs_list(&mut own, lead);
-        self.songs_next(ui, next);
+        if with_next {
+            self.songs_next(ui, next);
+        }
     }
 
     /// All songs, playlists and folders.
@@ -700,7 +704,7 @@ impl App {
     }
 
     /// What is played next, in the order it was pulled there.
-    fn songs_next(&mut self, ui: &mut egui::Ui, r: Rect) {
+    pub(super) fn songs_next(&mut self, ui: &mut egui::Ui, r: Rect) {
         const HEAD: f32 = 28.0;
         self.next_read();
         let t = th();

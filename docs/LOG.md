@@ -4,6 +4,23 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 1 January 2027
 
+### The screen can be arranged
+- **Why:** the owner asked for much better ways to change the layout, above all here.
+- **Looked at first:** [VirtualDJ](https://www.virtualdj.com/manuals/virtualdj/settings/interface.html) has ready skins, and another arrangement means writing a skin file; people [asked for a key for it](https://www.virtualdj.com/forums/250810/Wishes_and_new_features/Default_Layout_(Custom)_edit_option.html). [Mixxx](https://manual.mixxx.org/2.5/en/chapters/user_interface) shows and hides fixed parts. openDJ switches between ready layouts. foobar2000 can be arranged freely. Only ideas were taken, no code.
+- **Simple, Full, Songs and Controller** are now layouts that can be changed, no longer fixed pages.
+- **Arrange:** the blocks go dim and show their names. Pull one beside or onto another, take it away with the cross, bring it back with Add, which finds the place with the most room. Undo, Reset, New for a layout of one's own with its own name.
+- **Gaps** between the blocks can be pulled at any time, without Arrange.
+- **Share** copies a layout as a line of text and takes one from the clipboard. Text that is not a layout is refused.
+- **Too little room:** the least needed blocks go first, then the rest get smaller. They come back with a larger window; what was chosen is kept.
+- **A deck made low** becomes the flat one, with a wave as tall as there is room for.
+- **Opens by itself:** a layout can open when one deck plays, when both do, or when a certain controller is plugged in, and it goes back when that is unplugged. Never while a mouse button is down.
+- **Peek:** while the key left of 1 is held, the songs are large. F1 to F12 open the layouts.
+- **Blocks:** Waves with the words, Deck A, Deck B, Mixer, Songs, Next, Effects, Controller, Pads A, Pads B.
+- **How:** `arrange.rs`, a tree of rows and columns, the same file as in Corvio; what belongs to the decks is in `app/layouts.rs`.
+- **Went wrong:** in a window of 860 by 560 the songs had gone, because the decks kept their full height. Now effects go first and the decks get lower before the songs go.
+- **Checked:** all 95 tests of the screens pass; the core did not change. Pictures in Black and Dusk, at 100 and 150%, in windows from 860 by 560 to 1700 by 1000.
+- **Not tested:** a real mouse and a real controller (the tests use made-up ones), and blocks cannot be moved with the keyboard yet.
+
 ### Songs that sing the same words
 - **Why:** the owner asked for Corvio DJ to be better than openDJ, the nearest rival. That one has four decks, stems and over 200 controllers, which cannot be caught up with soon. Mixing on shared words was found in no program.
 - **Words under the wave:** a bar for each word and the word itself. A click puts Cue on it; a deck that stands still goes there. Found as in Corvio, without an AI model, in the background after loading.

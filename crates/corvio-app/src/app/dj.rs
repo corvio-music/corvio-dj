@@ -14,6 +14,8 @@ use std::time::Instant;
 
 use egui::{pos2, vec2, Align2, FontId, Mesh, Rect, Sense, Stroke};
 
+#[path = "layouts.rs"]
+mod layouts;
 #[path = "same.rs"]
 mod same;
 #[path = "songs.rs"]
@@ -212,11 +214,13 @@ pub(super) struct Dj {
     pub cross: f64,
     curve: bool,
     pub volume: f64,
+    /// The decks show all their keys, in the open layout.
     full: bool,
-    /// The page Controller instead of the decks.
-    control: bool,
-    /// The page Songs: flat decks, a long list.
-    browse: bool,
+    layouts: crate::arrange::Arrange,
+    /// The layouts kept last time were read; new ones wait to be kept.
+    read: bool,
+    wait: bool,
+    moment: layouts::Moment,
     pub songs: songs::Songs,
     same: same::Same,
     pub phones_mix: f64,
@@ -260,8 +264,14 @@ impl Default for Dj {
             curve: false,
             volume: 100.0,
             full: true,
-            control: false,
-            browse: false,
+            layouts: {
+                let mut all = crate::arrange::Arrange::new(&layouts::KINDS, &layouts::BASE);
+                all.now = 1;
+                all
+            },
+            read: false,
+            wait: false,
+            moment: Default::default(),
             songs: Default::default(),
             same: Default::default(),
             phones_mix: 0.0,
@@ -549,6 +559,7 @@ impl App {
         self.tick_same();
         if self.dj.desk.is_some() {
             self.tick_hands();
+            self.tick_moment();
             self.tick_samples();
             self.tick_finding();
         }
@@ -1215,7 +1226,6 @@ impl App {
     // ---- the screen --------------------------------------------------------------
 
     pub(super) fn dj_view(&mut self, ui: &mut egui::Ui) {
-        const GAP: f32 = 6.0;
         if !ui.input(|i| i.pointer.any_down()) && self.dj.hands.free() {
             for i in 0..DECKS {
                 self.let_go_keys(i);
@@ -1223,67 +1233,74 @@ impl App {
             }
         }
         let all = ui.max_rect().shrink2(vec2(8.0, 4.0));
-        let wide = all.width() > 1000.0;
-        let short = all.height() < 720.0;
-        let low = all.height() < 500.0;
-        let wave = match (low, short) {
-            (true, _) => 44.0,
-            (_, true) => 54.0,
-            _ if all.height() < 800.0 => 62.0,
-            _ => 78.0,
-        };
-        let mut top = all.top();
-        let mut waves = [Rect::NOTHING; DECKS];
-        for i in 0..DECKS {
-            let r = Rect::from_min_size(pos2(all.left(), top), vec2(all.width(), wave));
-            waves[i] = r;
-            let lane = r.with_min_y(r.bottom() - same::LANE);
-            self.running_wave(ui, r.with_max_y(lane.top() - 1.0), i);
-            self.words_lane(ui, lane, i);
-            top += wave + 2.0;
+        let places = self.places(all);
+        for &(k, r) in &places {
+            let mut own = boxed(ui, r, ("block", k), false);
+            self.dj.layouts.still(&mut own);
+            self.block(&mut own, r, k, &places);
         }
-        top += GAP - 2.0;
-        let tall = match (low, short) {
-            _ if self.dj.browse => 96.0,
-            (true, _) => 266.0,
-            (_, true) => 292.0,
-            _ => 324.0,
+        self.dj.layouts.handles(ui);
+    }
+
+    fn block(&mut self, ui: &mut egui::Ui, r: Rect, k: usize, all: &[(usize, Rect)]) {
+        use layouts::*;
+        let halves = |r: Rect| {
+            let x = r.center().x;
+            [r.with_max_x(x), r.with_min_x(x)]
         };
-        let mix = if wide { 236.0 } else { 196.0 };
-        let deck = (all.width() - mix - 2.0 * GAP) * 0.5;
-        let row = |x: f32, w: f32| Rect::from_min_size(pos2(x, top), vec2(w, tall));
-        if self.dj.control {
-            self.controller(ui, row(all.left(), all.width()));
-        } else if self.dj.browse {
-            let half = (all.width() - GAP) * 0.5;
-            self.deck_flat(ui, row(all.left(), half), 0);
-            self.deck_flat(ui, row(all.right() - half, half), 1);
-        } else {
-            self.deck_panel(ui, row(all.left(), deck), 0);
-            self.mixer_panel(ui, row(all.left() + deck + GAP, mix));
-            self.deck_panel(ui, row(all.right() - deck, deck), 1);
+        // Where a song can be let go, for each deck.
+        let mut falls = [Rect::NOTHING; DECKS];
+        match k {
+            WAVES => {
+                let tall = (r.height() - 2.0) * 0.5;
+                for i in 0..DECKS {
+                    let top = r.top() + i as f32 * (tall + 2.0);
+                    let one = Rect::from_min_size(pos2(r.left(), top), vec2(r.width(), tall));
+                    let lane = one.with_min_y(one.bottom() - same::LANE);
+                    self.running_wave(ui, one.with_max_y(lane.top() - 1.0), i);
+                    self.words_lane(ui, lane, i);
+                    falls[i] = one;
+                }
+            }
+            DECK_A | DECK_B => {
+                let i = k - DECK_A;
+                match r.height() < DECK - 0.5 {
+                    true => self.deck_flat(ui, r, i),
+                    false => self.deck_panel(ui, r, i),
+                }
+                falls[i] = r;
+            }
+            MIXER => {
+                self.mixer_panel(ui, r);
+                falls = halves(r);
+            }
+            CONTROLLER => {
+                self.controller(ui, r);
+                falls = halves(r);
+            }
+            EFFECTS => self.units_row(ui, r),
+            PADS_A | PADS_B => {
+                let p = ui.painter().clone();
+                p.add(hud::slab(&p, r, th().corner));
+                self.deck_pads(ui, r.shrink(8.0), k - PADS_A);
+            }
+            SONGS if self.dj.hands.show_keys => self.keys_board(ui, r),
+            SONGS => {
+                let next = !all.iter().any(|b| b.0 == NEXT);
+                self.dj_songs(ui, r, next);
+            }
+            NEXT => {
+                let t = th();
+                let p = ui.painter();
+                p.rect_filled(r, t.corner.min(6), t.over(t.panel));
+                self.songs_next(ui, r);
+            }
+            _ => {}
         }
-        for (i, wave) in waves.into_iter().enumerate() {
-            let half = (all.width() - GAP) * 0.5;
-            let panel = row(all.left() + i as f32 * (half + GAP), half);
-            let side = self.caught(ui, panel, colour(i));
-            if let Some(path) = side.or_else(|| self.caught(ui, wave, colour(i))) {
+        for (i, r) in falls.into_iter().enumerate() {
+            if let Some(path) = self.caught(ui, r, colour(i)) {
                 self.dj_load(i, path);
             }
-        }
-        top += tall + GAP;
-        // In a low window the songs are needed more than the effects.
-        let units = self.dj.full && !self.dj.control && !self.dj.browse;
-        if units && all.bottom() - top > 130.0 {
-            let r = Rect::from_min_size(pos2(all.left(), top), vec2(all.width(), 40.0));
-            self.units_row(ui, r);
-            top += 40.0 + GAP;
-        }
-        let rest = Rect::from_min_max(pos2(all.left(), top), all.max);
-        if self.dj.hands.show_keys {
-            self.keys_board(ui, rest);
-        } else if rest.height() > 60.0 {
-            self.dj_songs(ui, rest);
         }
     }
 
@@ -1506,7 +1523,7 @@ impl App {
         let key = inner.with_max_x(inner.left() + 56.0);
         let rest = inner.with_min_x(key.right() + 10.0);
         self.deck_head(ui, rest.with_max_y(rest.top() + 44.0), i);
-        self.overview(ui, rest.with_min_y(rest.bottom() - 26.0), i);
+        self.overview(ui, rest.with_min_y(rest.top() + 50.0), i);
         let loaded = self.dj.decks[i].disc.is_some();
         let (icon, name) = match self.deck_plays(i) {
             true => (Icon::Pause, "Pause"),
@@ -2312,27 +2329,11 @@ impl App {
     /// The keys above the decks.
     pub(super) fn dj_keys(&mut self, ui: &mut egui::Ui) {
         self.devices_found();
-        let now = match (self.dj.control, self.dj.browse) {
-            (true, _) => 3,
-            (_, true) => 2,
-            _ => self.dj.full as usize,
-        };
-        for (n, name) in ["Simple", "Full", "Songs", "Controller"]
-            .into_iter()
-            .enumerate()
-        {
-            let k = Key::new(name).on(now == n).text(14.0);
-            if ui.add(k.min_size(vec2(0.0, 28.0))).clicked() {
-                self.dj.control = n == 3;
-                self.dj.browse = n == 2;
-                if n < 2 {
-                    self.dj.full = n == 1;
-                }
-                for s in self.dj.decks.iter_mut().filter(|_| n == 0) {
-                    s.pads = Pads::Cues;
-                }
-            }
+        if self.dj.layouts.open {
+            let whens = self.whens();
+            return self.dj.layouts.keys(ui, &whens, "All deck keys");
         }
+        self.dj.layouts.names(ui, 560.0, |n| format!("F{}", n + 1));
         ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
             ui.visuals_mut().button_frame = true;
             ui.spacing_mut().item_spacing.x = 8.0;
@@ -2340,6 +2341,10 @@ impl App {
             if ui.key("Mixes").on_hover_text("Recorded mixes").clicked() {
                 let _ = std::fs::create_dir_all(mixes());
                 let _ = std::process::Command::new("explorer").arg(mixes()).spawn();
+            }
+            let r = ui.key("Arrange");
+            if r.on_hover_text("Move, resize, add and take away").clicked() {
+                self.dj.layouts.open = true;
             }
             let k = Key::new("Keys").on(self.dj.hands.show_keys);
             if ui.add(k).on_hover_text("What the keyboard does").clicked() {

@@ -11,6 +11,7 @@ Small steps beside [Corvio](https://github.com/pranavshantagiri/corvio) (1 Janua
 - [x] The whole keyboard; MIDI controllers, a drawn one to try, teaching an unknown one
 - [x] Pull songs onto a deck or a sample pad, from the list or from a folder
 - [x] Corvio DJ is a program of its own, with the same library
+- [x] The screen can be arranged: blocks moved, sized, left out; own layouts kept, shared, and opening by themselves; a look at the songs while a key is held
 
 All that VirtualDJ, Serato and rekordbox have and Corvio does not, most used first (30 December 2026):
 - [x] **Songs:** folders and playlists beside the list, a list Next, what was played with a list to save, songs that fit on their own, sorting by column, a page with a long list

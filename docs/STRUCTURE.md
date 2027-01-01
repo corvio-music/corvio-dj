@@ -17,4 +17,6 @@ The layout is the one all the popular programs share (rekordbox, Serato, Virtual
 | **Songs** | Library with BPM and key, search, Load A, Load B, pull onto a deck | What fits in key and tempo, played already, listen in the headphones, up next | |
 | **All** | Output and headphones | Record the mix, automatic DJ, shortcuts, MIDI controllers | Record decks with timecode, Ableton Link |
 
+**Changing it:** every block can be moved, sized or left out with Arrange, and each arrangement has a name and a key from F1. One can open by itself when both decks play or a controller is plugged in.
+
 **What confuses beginners elsewhere, and what is done here:** Cue has two meanings, so the headphone one shows headphones. The pitch slider changes speed, so it is called Tempo. Gain and volume look alike, so gain is a knob at the top and volume a fader. Effects and loops stay on unnoticed, so both light the whole deck edge. A deck gets replaced while it plays, so that needs a second click. No sound for an unknown reason: the display names the fader that is down.
