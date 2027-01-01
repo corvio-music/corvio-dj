@@ -7,7 +7,7 @@ use crate::scene::{self, Scene};
 use crate::theme::{self, Theme};
 use crate::{fonts, hud, settings::Settings};
 
-const SOURCE: &str = "https://github.com/pranavshantagiri/corvio";
+const SOURCE: &str = "https://github.com/corvio-music/corvio-dj";
 
 pub(super) const PARTS: [&str; 11] = [
     "Profile", "Look", "Text", "Sound", "Playing", "Singing", "Lyrics", "Library", "Keys",

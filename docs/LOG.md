@@ -4,6 +4,12 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 1 January 2027
 
+### All Corvio repositories under corvio-music
+- **Why:** the owner wants the programs together as one project.
+- **Done:** moved to github.com/corvio-music, and every link here changed. Old links and downloads are forwarded by GitHub, as long as nobody makes a repository with an old name.
+- **Went wrong before:** Report a problem in Corvio DJ led to Corvio's page. Now it leads to its own.
+- **Raspberry Pi:** the main direction for DJ now, in a repository of its own, [corvio-pi](https://github.com/corvio-music/corvio-pi).
+
 ### A matt look, and themes from elsewhere
 - **Why:** the owner does not like the coloured themes, wants one without gloss, and wants people to bring themes of other programs.
 - **Matt:** near black, thin lines, sharp corners, and the yellow and purple of Crovious for the decks. His purple is a little lighter here, or it could not be read on black. Instead of records there are rings with the tempo, the time left, how far the song is and a mark that turns. They are held and turned like records. Black stays the first. The others are still there, after it.

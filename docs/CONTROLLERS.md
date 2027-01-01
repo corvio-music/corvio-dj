@@ -1,6 +1,6 @@
 # Controllers
 
-Read on 1 January 2027. **Nobody has tried any real controller with Corvio DJ yet.** [Be the first](https://github.com/pranavshantagiri/corvio-dj/issues/1), or [add yours](https://github.com/pranavshantagiri/corvio-dj/issues/2).
+Read on 1 January 2027. **Nobody has tried any real controller with Corvio DJ yet.** [Be the first](https://github.com/corvio-music/corvio-dj/issues/1), or [add yours](https://github.com/corvio-music/corvio-dj/issues/2).
 
 ## Here now
 

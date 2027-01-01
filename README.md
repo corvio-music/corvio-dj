@@ -8,11 +8,11 @@
 
 ![Two decks with the words of both songs under their waves, and a list of songs that sing the same words](docs/history/44-dj-words-same.webp)
 
-[**Download CorvioDJ.exe**](https://github.com/pranavshantagiri/corvio-dj/releases/latest/download/CorvioDJ.exe) · [What it can do](#what-it-can-do) · [Help build it](CONTRIBUTING.md) · [Plan](PLAN.md)
+[**Download CorvioDJ.exe**](https://github.com/corvio-music/corvio-dj/releases/latest/download/CorvioDJ.exe) · [What it can do](#what-it-can-do) · [Help build it](CONTRIBUTING.md) · [Plan](PLAN.md)
 
 ## A small side project, open to your ideas
 
-This is a mini project beside [Corvio](https://github.com/pranavshantagiri/corvio). **If you DJ and want something added, tell me:** message **sumbass3** on Discord, or [write it here](https://github.com/pranavshantagiri/corvio-dj/issues/new?template=idea.yml). Nearly any feature a DJ really wants gets built, tested and added, however special it is. You don't have to write code: say how you would use it, and try it when it is there. If you do write code, [CONTRIBUTING.md](CONTRIBUTING.md) has tasks of every size.
+This is a mini project beside [Corvio](https://github.com/corvio-music/corvio). **If you DJ and want something added, tell me:** message **sumbass3** on Discord, or [write it here](https://github.com/corvio-music/corvio-dj/issues/new?template=idea.yml). Nearly any feature a DJ really wants gets built, tested and added, however special it is. You don't have to write code: say how you would use it, and try it when it is there. If you do write code, [CONTRIBUTING.md](CONTRIBUTING.md) has tasks of every size.
 
 [What DJs ask for](docs/WISHES.md) shows what is here, what is planned, and what can't be added, such as sound from Spotify or YouTube.
 
@@ -51,13 +51,13 @@ This is new, and in the code but not in the download yet: [build it](#build-it) 
 | **Hands** | The whole keyboard, MIDI controllers, and a controller drawn on the screen to try without owning one |
 | **Mixes** | Recording, and an automatic DJ |
 
-**Missing:** four decks, separate drums and bass, macOS and Linux. It plays files you own.
+**Missing:** four decks, separate drums and bass, macOS. Linux is started with the Raspberry Pi: [corvio-pi](https://github.com/corvio-music/corvio-pi). It plays files you own.
 
 ## Get it
 
-Open [CorvioDJ.exe](https://github.com/pranavshantagiri/corvio-dj/releases/latest/download/CorvioDJ.exe). There is nothing to install. Windows will probably say the publisher is unknown, because I haven't paid for a certificate: **More info**, then **Run anyway**.
+Open [CorvioDJ.exe](https://github.com/corvio-music/corvio-dj/releases/latest/download/CorvioDJ.exe). There is nothing to install. Windows will probably say the publisher is unknown, because I haven't paid for a certificate: **More info**, then **Run anyway**.
 
-It never changes your music files. It shares its library and settings with [Corvio](https://github.com/pranavshantagiri/corvio), the program for learning songs, if you have both.
+It never changes your music files. It shares its library and settings with [Corvio](https://github.com/corvio-music/corvio), the program for learning songs, if you have both.
 
 ## Build it
 

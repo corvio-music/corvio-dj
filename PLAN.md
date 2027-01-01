@@ -1,6 +1,6 @@
 # Corvio DJ plan
 
-Small steps beside [Corvio](https://github.com/pranavshantagiri/corvio) (1 January 2027). Tasks for anyone: [CONTRIBUTING.md](CONTRIBUTING.md).
+Small steps beside [Corvio](https://github.com/corvio-music/corvio) (1 January 2027). Tasks for anyone: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Done
 - [x] Core: two decks and a mixer on one audio thread; beats and key of a song when it is loaded
@@ -15,18 +15,20 @@ Small steps beside [Corvio](https://github.com/pranavshantagiri/corvio) (1 Janua
 
 ## Next: what DJs ask for
 
+- [ ] **First: run well on a Raspberry Pi.** Setup, builds and tasks are in [corvio-pi](https://github.com/corvio-music/corvio-pi)
+
 From [docs/WISHES.md](docs/WISHES.md), by how often it is asked against how much work it is (1 January 2027). Small and wanted first:
 - [x] Jumps by beats as a control of their own: two keys, or a knob, on a controller
-- [ ] [Stars, colours and comments](https://github.com/pranavshantagiri/corvio-dj/issues/20) on songs
-- [ ] [Sort by two columns](https://github.com/pranavshantagiri/corvio-dj/issues/21)
-- [ ] [Say why a song fits](https://github.com/pranavshantagiri/corvio-dj/issues/8), and remember two that go together
+- [ ] [Stars, colours and comments](https://github.com/corvio-music/corvio-dj/issues/20) on songs
+- [ ] [Sort by two columns](https://github.com/corvio-music/corvio-dj/issues/21)
+- [ ] [Say why a song fits](https://github.com/corvio-music/corvio-dj/issues/8), and remember two that go together
 - [x] A matt look, and themes from Mixxx skins and base16 files
 - [ ] More of the DDJ family from the [makers' lists](docs/CONTROLLERS.md): FLX2, REV1, SB3, FLX6, GRV6, 800
-- [ ] [Controller maps as files](https://github.com/pranavshantagiri/corvio-dj/issues/9), so that one person's work helps everyone with the same one
-- [ ] [Cues and beats from rekordbox](https://github.com/pranavshantagiri/corvio-dj/issues/18), then writing sticks for Pioneer players
-- [ ] [Stem files](https://github.com/pranavshantagiri/corvio-dj/issues/22)
-- [ ] [Beats that follow a band](https://github.com/pranavshantagiri/corvio-dj/issues/23)
-- [ ] [A second window](https://github.com/pranavshantagiri/corvio-dj/issues/24)
+- [ ] [Controller maps as files](https://github.com/corvio-music/corvio-dj/issues/9), so that one person's work helps everyone with the same one
+- [ ] [Cues and beats from rekordbox](https://github.com/corvio-music/corvio-dj/issues/18), then writing sticks for Pioneer players
+- [ ] [Stem files](https://github.com/corvio-music/corvio-dj/issues/22)
+- [ ] [Beats that follow a band](https://github.com/corvio-music/corvio-dj/issues/23)
+- [ ] [A second window](https://github.com/corvio-music/corvio-dj/issues/24)
 
 ## Everything else
 

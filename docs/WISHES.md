@@ -1,6 +1,6 @@
 # What DJs ask for
 
-Read on 1 January 2027, to decide what comes next. Missing yours? [Ask for it](https://github.com/pranavshantagiri/corvio-dj/issues/new?template=idea.yml), or write to **sumbass3** on Discord.
+Read on 1 January 2027, to decide what comes next. Missing yours? [Ask for it](https://github.com/corvio-music/corvio-dj/issues/new?template=idea.yml), or write to **sumbass3** on Discord.
 
 **How often:** votes in the [djay](https://community.algoriddim.com/c/suggestions/16/l/top?period=all) and [Engine DJ](https://community.enginedj.com/t/what-features-must-be-included-in-engine-in-2026/67974) forums, thumbs up in [Mixxx's issues](https://github.com/mixxxdj/mixxx/issues?q=is%3Aissue+is%3Aopen+sort%3Areactions-%2B1-desc), and mentions in [openDJ's issues](https://github.com/openwave-studio/opendj/issues) and a Reddit thread about openDJ. A djay vote and a Mixxx thumb don't weigh the same: compare numbers of one source only.
 
@@ -22,16 +22,16 @@ Read on 1 January 2027, to decide what comes next. Missing yours? [Ask for it](h
 
 | Wish | How often | Work | Task |
 |---|---|---|---|
-| Stars, colours and comments on songs | Engine [302, 246, 80](https://community.enginedj.com/t/what-features-must-be-included-in-engine-in-2026/67974); djay [74](https://community.algoriddim.com/t/11458), [44](https://community.algoriddim.com/t/27816); Mixxx [4](https://github.com/mixxxdj/mixxx/issues/9477) | Small | [#20](https://github.com/pranavshantagiri/corvio-dj/issues/20) |
-| My controller | The steadiest wish: Reddit 3, openDJ 5 | A day each, with the device | [#2](https://github.com/pranavshantagiri/corvio-dj/issues/2), [#9](https://github.com/pranavshantagiri/corvio-dj/issues/9) |
-| Sort by two columns, such as tempo and then key | djay [38](https://community.algoriddim.com/t/13359), [32](https://community.algoriddim.com/t/31491) | Small | [#21](https://github.com/pranavshantagiri/corvio-dj/issues/21) |
-| Take along cues and beats from rekordbox, Serato, Traktor | Reddit 1, openDJ [1](https://github.com/openwave-studio/opendj/issues/1947), Mixxx [2](https://github.com/mixxxdj/mixxx/issues/15090) | Large | [#18](https://github.com/pranavshantagiri/corvio-dj/issues/18) |
+| Stars, colours and comments on songs | Engine [302, 246, 80](https://community.enginedj.com/t/what-features-must-be-included-in-engine-in-2026/67974); djay [74](https://community.algoriddim.com/t/11458), [44](https://community.algoriddim.com/t/27816); Mixxx [4](https://github.com/mixxxdj/mixxx/issues/9477) | Small | [#20](https://github.com/corvio-music/corvio-dj/issues/20) |
+| My controller | The steadiest wish: Reddit 3, openDJ 5 | A day each, with the device | [#2](https://github.com/corvio-music/corvio-dj/issues/2), [#9](https://github.com/corvio-music/corvio-dj/issues/9) |
+| Sort by two columns, such as tempo and then key | djay [38](https://community.algoriddim.com/t/13359), [32](https://community.algoriddim.com/t/31491) | Small | [#21](https://github.com/corvio-music/corvio-dj/issues/21) |
+| Take along cues and beats from rekordbox, Serato, Traktor | Reddit 1, openDJ [1](https://github.com/openwave-studio/opendj/issues/1947), Mixxx [2](https://github.com/mixxxdj/mixxx/issues/15090) | Large | [#18](https://github.com/corvio-music/corvio-dj/issues/18) |
 | Sticks for Pioneer players | djay [33](https://community.algoriddim.com/t/41505), [25](https://community.algoriddim.com/t/39482); Mixxx [22](https://github.com/mixxxdj/mixxx/issues/9463), [14](https://github.com/mixxxdj/mixxx/issues/15556); Reddit 1 | Large | After #18 |
-| Drums, bass and voice apart | Mixxx [13](https://github.com/mixxxdj/mixxx/issues/11391), [9](https://github.com/mixxxdj/mixxx/issues/15495); Engine, VirtualDJ, openDJ, Reddit | Ready-made stem files first, then separating | [#22](https://github.com/pranavshantagiri/corvio-dj/issues/22) |
-| Beats that follow a band, and the first beat of a bar | Mixxx [11](https://github.com/mixxxdj/mixxx/issues/10164); Engine, VirtualDJ, openDJ | Large | [#23](https://github.com/pranavshantagiri/corvio-dj/issues/23) |
-| Two screens | djay [45](https://community.algoriddim.com/t/35568), Mixxx [3](https://github.com/mixxxdj/mixxx/issues/8033), [2](https://github.com/mixxxdj/mixxx/issues/6940) | Middle | [#24](https://github.com/pranavshantagiri/corvio-dj/issues/24) |
-| Records with timecode | Reddit 1, djay [7](https://community.algoriddim.com/t/31878) | Large, needs the gear | [#3](https://github.com/pranavshantagiri/corvio-dj/issues/3) |
-| Two songs marked as going together | Mixxx [7](https://github.com/mixxxdj/mixxx/issues/14277) | Small | With [#8](https://github.com/pranavshantagiri/corvio-dj/issues/8) |
+| Drums, bass and voice apart | Mixxx [13](https://github.com/mixxxdj/mixxx/issues/11391), [9](https://github.com/mixxxdj/mixxx/issues/15495); Engine, VirtualDJ, openDJ, Reddit | Ready-made stem files first, then separating | [#22](https://github.com/corvio-music/corvio-dj/issues/22) |
+| Beats that follow a band, and the first beat of a bar | Mixxx [11](https://github.com/mixxxdj/mixxx/issues/10164); Engine, VirtualDJ, openDJ | Large | [#23](https://github.com/corvio-music/corvio-dj/issues/23) |
+| Two screens | djay [45](https://community.algoriddim.com/t/35568), Mixxx [3](https://github.com/mixxxdj/mixxx/issues/8033), [2](https://github.com/mixxxdj/mixxx/issues/6940) | Middle | [#24](https://github.com/corvio-music/corvio-dj/issues/24) |
+| Records with timecode | Reddit 1, djay [7](https://community.algoriddim.com/t/31878) | Large, needs the gear | [#3](https://github.com/corvio-music/corvio-dj/issues/3) |
+| Two songs marked as going together | Mixxx [7](https://github.com/mixxxdj/mixxx/issues/14277) | Small | With [#8](https://github.com/corvio-music/corvio-dj/issues/8) |
 
 ## Not planned
 
