@@ -131,6 +131,8 @@ pub(super) struct Side {
     pub around: Option<(f64, f64)>,
     /// Beats of a loop.
     pub beats: f64,
+    /// Beats of a jump.
+    pub hop: f64,
     roll: Option<usize>,
     pub pads: Pads,
     pub gain: f64,
@@ -168,6 +170,7 @@ impl Side {
             hand: None,
             around: None,
             beats: 4.0,
+            hop: 4.0,
             roll: None,
             pads: Pads::Cues,
             gain: 0.0,
@@ -188,7 +191,7 @@ impl Side {
         }
     }
 
-    fn beat(&self) -> f64 {
+    pub(super) fn beat(&self) -> f64 {
         let grid = self.disc.as_ref().and_then(|d| d.grid);
         grid.map_or(0.5, |g| g.beat)
     }
@@ -936,8 +939,7 @@ impl App {
                 self.deck_do(i, Do::Roll(Some(long)));
             }
             Pads::Jumps => {
-                let to = self.deck_at(i) + JUMPS[k] * s.beat();
-                self.deck_do(i, Do::Seek(to.max(0.0)));
+                self.deck_do(i, Do::Jump(JUMPS[k] * s.beat()));
             }
             Pads::Samples => match &self.dj.samples[k] {
                 Some(x) => {
@@ -1181,6 +1183,14 @@ impl App {
         self.deck_do(i, Do::Loop(around));
         if was.is_some() && around.is_none() {
             self.slip_back(i);
+        }
+    }
+
+    /// So many jumps on, or back.
+    pub(super) fn dj_jump(&mut self, i: usize, times: f64) {
+        let s = &self.dj.decks[i];
+        if s.disc.is_some() {
+            self.deck_do(i, Do::Jump(times * s.hop * s.beat()));
         }
     }
 
@@ -1780,11 +1790,11 @@ impl App {
         let fits = |ui: &egui::Ui| ui.cursor().top() + 26.0 <= r.bottom() + 1.0;
         let beats = self.dj.decks[i].beats;
         let on = self.dj.decks[i].around.is_some();
-        let named = if beats < 1.0 {
-            format!("1/{:.0}", 1.0 / beats)
-        } else {
-            format!("{beats:.0}")
+        let name = |beats: f64| match beats < 1.0 {
+            true => format!("1/{:.0}", 1.0 / beats),
+            false => format!("{beats:.0}"),
         };
+        let named = name(beats);
         ui.horizontal(|ui| {
             if ui.add(key("Half").min_size(third)).clicked() {
                 self.loop_beats(i, beats * 0.5);
@@ -1799,24 +1809,39 @@ impl App {
         });
         if self.dj.full {
             ui.horizontal(|ui| {
+                ui.spacing_mut().button_padding.x = 1.0;
+                let five = vec2((wide - 16.0) / 5.0, 26.0);
                 if ui
-                    .add(key("In").min_size(third))
+                    .add(key("In").min_size(five))
                     .on_hover_text("The loop begins here")
                     .clicked()
                 {
                     self.dj_loop_in(i);
                 }
                 if ui
-                    .add(key("Out").min_size(third))
+                    .add(key("Out").min_size(five))
                     .on_hover_text("The loop ends here")
                     .clicked()
                 {
                     self.dj_loop_out(i);
                 }
-                let k = key("Slip").on(self.dj.decks[i].slip).min_size(third);
+                let k = key("Slip").on(self.dj.decks[i].slip).min_size(five);
                 let tip = "After a loop, a scratch or Reverse, go on where the song would be";
                 if ui.add(k).on_hover_text(tip).clicked() {
                     self.dj.decks[i].slip ^= true;
+                }
+                let hop = self.dj.decks[i].hop;
+                let long = name(hop);
+                for (sign, way, times, by) in [("-", "back", -1.0, 0.5), ("+", "on", 1.0, 2.0)] {
+                    let other = if by < 1.0 { "fewer" } else { "more" };
+                    let tip = format!("Jump {long} beats {way}; right-click for {other}");
+                    let k = key(&format!("{sign} {long}")).min_size(five);
+                    let r = ui.add(k).on_hover_text(tip);
+                    if r.clicked() {
+                        self.dj_jump(i, times);
+                    } else if r.secondary_clicked() {
+                        self.dj.decks[i].hop = (hop * by).clamp(0.5, 64.0);
+                    }
                 }
             });
             ui.horizontal(|ui| {

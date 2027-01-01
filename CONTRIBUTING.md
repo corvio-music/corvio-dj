@@ -1,6 +1,6 @@
 # Help build Corvio DJ
 
-Pick a task, say in its issue that you are on it, and ask there if anything is unclear. Questions without an issue go to [Discussions](https://github.com/pranavshantagiri/corvio-dj/discussions).
+Pick a task, say in its issue that you are on it, and ask there if anything is unclear. Questions without an issue go to [Discussions](https://github.com/pranavshantagiri/corvio-dj/discussions), or to **sumbass3** on Discord. What DJs ask for most: [WISHES.md](docs/WISHES.md).
 
 ## Pick a task
 
@@ -14,6 +14,8 @@ Pick a task, say in its issue that you are on it, and ask there if anything is u
 | [Cues: names and colours](https://github.com/pranavshantagiri/corvio-dj/issues/6) | A day |
 | [Songs: small covers in the list](https://github.com/pranavshantagiri/corvio-dj/issues/7) | A day |
 | [Songs: say why one fits](https://github.com/pranavshantagiri/corvio-dj/issues/8) | A day or two |
+| [Songs: stars, colours and comments](https://github.com/pranavshantagiri/corvio-dj/issues/20) | Two days |
+| [Songs: sort by two columns](https://github.com/pranavshantagiri/corvio-dj/issues/21) | An evening or two |
 | [Controller maps as files to share](https://github.com/pranavshantagiri/corvio-dj/issues/9) | A day or two |
 
 ### Words: what makes it different
@@ -33,6 +35,9 @@ Pick a task, say in its issue that you are on it, and ask there if anything is u
 | [Intro and outro: where the music begins and ends](https://github.com/pranavshantagiri/corvio-dj/issues/15) | Several days |
 | [Automatic goes on while the window is minimised](https://github.com/pranavshantagiri/corvio-dj/issues/16) | A day or two |
 | [Undo a load](https://github.com/pranavshantagiri/corvio-dj/issues/17) | A day or two |
+| [Play stem files: drums, bass, voice and rest](https://github.com/pranavshantagiri/corvio-dj/issues/22) | A week or more |
+| [Beats that follow a band](https://github.com/pranavshantagiri/corvio-dj/issues/23) | A week or more |
+| [A second window for another screen](https://github.com/pranavshantagiri/corvio-dj/issues/24) | Several days |
 | [A shorter delay between key and sound](https://github.com/pranavshantagiri/corvio-dj/issues/4) | A week or more |
 
 ### Your songs

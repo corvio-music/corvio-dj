@@ -13,6 +13,21 @@ Small steps beside [Corvio](https://github.com/pranavshantagiri/corvio) (1 Janua
 - [x] Corvio DJ is a program of its own, with the same library
 - [x] The screen can be arranged: blocks moved, sized, left out; own layouts kept, shared, and opening by themselves; a look at the songs while a key is held
 
+## Next: what DJs ask for
+
+From [docs/WISHES.md](docs/WISHES.md), by how often it is asked against how much work it is (1 January 2027). Small and wanted first:
+- [x] Jumps by beats as a control of their own: two keys, or a knob, on a controller
+- [ ] [Stars, colours and comments](https://github.com/pranavshantagiri/corvio-dj/issues/20) on songs
+- [ ] [Sort by two columns](https://github.com/pranavshantagiri/corvio-dj/issues/21)
+- [ ] [Say why a song fits](https://github.com/pranavshantagiri/corvio-dj/issues/8), and remember two that go together
+- [ ] [Controller maps as files](https://github.com/pranavshantagiri/corvio-dj/issues/9), so that one person's work helps everyone with the same one
+- [ ] [Cues and beats from rekordbox](https://github.com/pranavshantagiri/corvio-dj/issues/18), then writing sticks for Pioneer players
+- [ ] [Stem files](https://github.com/pranavshantagiri/corvio-dj/issues/22)
+- [ ] [Beats that follow a band](https://github.com/pranavshantagiri/corvio-dj/issues/23)
+- [ ] [A second window](https://github.com/pranavshantagiri/corvio-dj/issues/24)
+
+## Everything else
+
 All that VirtualDJ, Serato and rekordbox have and Corvio does not, most used first (30 December 2026):
 - [x] **Songs:** folders and playlists beside the list, a list Next, what was played with a list to save, songs that fit on their own, sorting by column, a page with a long list
 - [ ] **Songs:** preview in the headphones; cues and beats from rekordbox and Serato
@@ -55,5 +70,4 @@ The best of [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md), most useful first:
 - [x] **Sync keeps your push:** a deck nudged by hand stays where it was put
 - [x] **Words on the wave:** a bar for what is sung, words only near the needle. Cue on a word, Safe moments and Word mixing need it.
 - [ ] **Intro and outro:** first and last sound found, and Automatic DJ changes there
-- [ ] **Beats that follow a band,** and a mark on the first beat of each bar
 - [ ] **Automatic DJ goes on while the window is minimised**

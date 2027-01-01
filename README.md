@@ -4,17 +4,27 @@
 
 **DJ software that knows the words.** Two decks for the music you own, free and open source, for Windows.
 
+> **Alpha.** Parts are missing, things change, and no real DJ controller has been tried with it yet. Don't rely on it for a night that matters.
+
 ![Two decks with the words of both songs under their waves, and a list of songs that sing the same words](docs/history/44-dj-words-same.webp)
 
 [**Download CorvioDJ.exe**](https://github.com/pranavshantagiri/corvio-dj/releases/latest/download/CorvioDJ.exe) · [What it can do](#what-it-can-do) · [Help build it](CONTRIBUTING.md) · [Plan](PLAN.md)
 
 ## A small side project, open to your ideas
 
-This is a mini project beside [Corvio](https://github.com/pranavshantagiri/corvio). If you need a complete DJ program today, use [Mixxx](https://mixxx.org): it is free, open source, and has years of work and many controllers behind it.
+This is a mini project beside [Corvio](https://github.com/pranavshantagiri/corvio). **If you DJ and want something added, tell me:** message **sumbass3** on Discord, or [write it here](https://github.com/pranavshantagiri/corvio-dj/issues/new?template=idea.yml). Nearly any feature a DJ really wants gets built, tested and added, however special it is. You don't have to write code: say how you would use it, and try it when it is there. If you do write code, [CONTRIBUTING.md](CONTRIBUTING.md) has tasks of every size.
 
-What this one offers is room for your idea. **If you DJ and miss something, [ask for it](https://github.com/pranavshantagiri/corvio-dj/issues/new?template=idea.yml).** Nearly any feature a DJ really wants gets built, tested and added, however special it is. You don't have to write code: say what you want to do and how you would use it, and try it when it is there. If you do write code, [CONTRIBUTING.md](CONTRIBUTING.md) has tasks of every size.
+[What DJs ask for](docs/WISHES.md) shows what is here, what is planned, and what can't be added, such as sound from Spotify or YouTube.
 
-What can't be added: sound taken from Spotify, YouTube or other protected streams.
+## Why this instead of Mixxx?
+
+For most people today: don't, take [Mixxx](https://mixxx.org). It is free and open source too, with four decks, stems, macOS and Linux, over a hundred controllers and years of use.
+
+Try this one if you want
+
+- to mix by **words**, which Mixxx doesn't show at all
+- a screen where **every block can be moved**, without writing a skin
+- to **ask for a feature** and have a say in how it works
 
 ## What is different
 
@@ -31,7 +41,7 @@ This is new, and in the code but not in the download yet: [build it](#build-it) 
 | | |
 |---|---|
 | **Decks** | Two, with running waves, platters, key lock, key change, slip, reverse, brake, Sync that keeps your push |
-| **Pads** | Cues, rolls, jumps, samples, and correcting the beat by hand |
+| **Pads** | Cues, rolls, jumps, samples, and correcting the beat by hand. Jumps also have keys of their own, and a knob on a controller (not in the download yet) |
 | **Mixer** | Three bands, filter, gain, crossfader, limiter, headphones |
 | **Effects** | Two at a time out of echo, reverb, flanger, phaser, repeat, gate and crush |
 | **Voice** | On or off |
@@ -40,9 +50,7 @@ This is new, and in the code but not in the download yet: [build it](#build-it) 
 | **Hands** | The whole keyboard, MIDI controllers, and a controller drawn on the screen to try without owning one |
 | **Mixes** | Recording, and an automatic DJ |
 
-**An early alpha.** No real DJ controller has been tried yet. It has no four decks, no separate drums and bass, and no macOS or Linux version.
-
-It plays files you own.
+**Missing:** four decks, separate drums and bass, macOS and Linux. It plays files you own.
 
 ## Get it
 

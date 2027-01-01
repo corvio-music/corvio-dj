@@ -4,6 +4,16 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 1 January 2027
 
+### What DJs ask for, and the first wish of it
+- **Why:** the owner saw how much feedback openDJ got, and wanted the same read and used here.
+- **Read:** openDJ's issues from people outside its core team, Mixxx's most wanted, and the forums of djay, Engine DJ, Traktor and VirtualDJ. Counted in [WISHES.md](WISHES.md), with what is here, planned or not planned. Five real gaps became issues.
+- **Not read:** Reddit refuses automated reading. Only comments the owner copied from one thread are counted.
+- **Jumps by beats** were pads only. Now the deck in Full has two keys beside In, Out and Slip, and a right-click makes the jump longer or shorter (a row of its own did not fit in a usual window); a controller can be taught two keys or a knob for the jump, and a knob for its size, 1/2 to 64 beats. The drawn controller has all four.
+- **Found on the way:** two quick jumps could both start from the same place, so one was lost. They are now counted where the sound is made (`Do::Jump`), for the pads too.
+- **Readme:** Alpha at the top, "Why this instead of Mixxx?", and Discord as a place to ask.
+- **Checked:** all 166 core tests and 94 of 96 screen tests in one run on a busy computer. The two that failed measure time in the song player, which did not change, and passed when run alone. New tests: three quick jumps add up; a knob and keys of an unknown controller are taught and used. Pictures in Black and Dusk.
+- **Not tested:** a real controller, and by ear. The jump has no key on the keyboard, where none is free.
+
 ### The readme says what this is
 - **Why:** the owner does not want to race Mixxx. This is a side project now, and what it offers is that nearly any feature a DJ asks for is tried and added.
 - **Readme:** names Mixxx first for whoever needs a complete program, and asks DJs for their ideas, with or without code.

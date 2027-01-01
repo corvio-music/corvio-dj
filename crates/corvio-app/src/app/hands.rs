@@ -33,6 +33,8 @@ pub(super) enum Act {
     Vocals,
     Listen,
     Load,
+    JumpBack,
+    JumpOn,
     /// The hand on the platter.
     Touch,
     Pad(Pads, u8),
@@ -43,6 +45,8 @@ pub(super) enum Act {
     // Turned step by step.
     Turn,
     Browse,
+    Jump,
+    JumpSize,
     // From 0 to 1.
     Tempo,
     Level,
@@ -78,7 +82,7 @@ impl Act {
     }
 
     fn turns(self) -> bool {
-        matches!(self, Turn | Browse)
+        matches!(self, Turn | Browse | Jump | JumpSize)
     }
 
     /// As it is called in a kept map.
@@ -89,6 +93,7 @@ impl Act {
     fn parse(s: &str) -> Option<Self> {
         let plain = PIONEER.iter().map(|m| m.act).chain([Reverse, Brake, Slip]);
         let more = [Vocals, Slower, Faster, Effect(0), Effect(1)];
+        let more = more.into_iter().chain(JUMPS.map(|j| j.1));
         plain.chain(more).find(|a| a.text() == s)
     }
 }
@@ -122,6 +127,23 @@ const DESK_KEYS: [(K, Act, &str); 5] = [
     (K::U, Cut(1), "B"),
 ];
 
+/// Jumps have keys of their own on few controllers. The drawn one has them, to
+/// try them and to teach them to another: the kind of message for each.
+const JUMPS: [(u8, Act); 4] = [
+    (0x90, JumpBack),
+    (0x90, JumpOn),
+    (0xB0, Jump),
+    (0xB0, JumpSize),
+];
+
+fn jumps() -> impl Iterator<Item = Entry> {
+    let deck = |i: usize| {
+        let all = JUMPS.into_iter().enumerate();
+        all.map(move |(k, (kind, act))| e(kind + i as u8, 0x70 + k as u8, i, act))
+    };
+    (0..DECKS).flat_map(deck)
+}
+
 /// How a control says where it is.
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Way {
@@ -146,7 +168,7 @@ struct Entry {
 const fn e(kind: u8, number: u8, deck: usize, act: Act) -> Entry {
     let way = match act {
         Turn => Way::Middle,
-        Browse => Way::Wrap,
+        Browse | Jump | JumpSize => Way::Wrap,
         _ => Way::Plain,
     };
     Entry {
@@ -502,7 +524,8 @@ impl App {
                 .and_then(|s| s.setting(&format!("midi {name}")).ok()?);
             match kept {
                 Some(t) => read_map(&t),
-                None if name == DRAWN || name.contains("DDJ") => pioneer(),
+                None if name == DRAWN => pioneer().into_iter().chain(jumps()).collect(),
+                None if name.contains("DDJ") => pioneer(),
                 None => Vec::new(),
             }
         })
@@ -714,6 +737,13 @@ impl App {
                 }
             }
             Browse => self.dj_pick(v as i32),
+            JumpBack if on => self.dj_jump(i, -1.0),
+            JumpOn if on => self.dj_jump(i, 1.0),
+            Jump => self.dj_jump(i, v),
+            JumpSize => {
+                let s = &mut self.dj.decks[i];
+                s.hop = (s.hop * 2f64.powf(v)).clamp(0.5, 64.0);
+            }
             Pad(mode, k) if on => {
                 if mode != Pads::Here {
                     self.dj.decks[i].pads = mode;
@@ -915,6 +945,8 @@ impl App {
             (Loop, "Loop"),
             (Half, "Half"),
             (Double, "Double"),
+            (JumpBack, "Jump -"),
+            (JumpOn, "Jump +"),
         ];
         let tall = keys.height() / column.len() as f32;
         for (k, (act, name)) in column.into_iter().enumerate() {
@@ -923,7 +955,14 @@ impl App {
             self.drawn_key(ui, r, i, act, name);
         }
         let fader = up.with_min_x(up.right() - 40.0);
-        self.drawn_slider(ui, fader, i, Tempo, "Tempo");
+        let knobs = fader.with_min_y(fader.bottom() - 100.0);
+        self.drawn_slider(ui, fader.with_max_y(knobs.top()), i, Tempo, "Tempo");
+        for (act, name, r) in [
+            (Jump, "Jump", knobs.with_max_y(knobs.center().y)),
+            (JumpSize, "Size", knobs.with_min_y(knobs.center().y)),
+        ] {
+            self.drawn_slider(ui, r.shrink2(vec2(0.0, 2.0)), i, act, name);
+        }
         let one = (pads.size() + Vec2::splat(4.0)) / vec2(8.0, 2.0);
         for k in 0..8u8 {
             let at = pads.min + vec2(k as f32 * one.x, 0.0);
@@ -1066,7 +1105,7 @@ impl App {
         let fader = matches!(act, Tempo | Level);
         // As it is on a real one: the knob keeps its own place.
         let now = match act {
-            Browse => 0.5,
+            a if a.turns() => 0.5,
             _ => self.slid(i, act).clamp(0.0, 1.0),
         };
         let long = if across {
@@ -1076,7 +1115,7 @@ impl App {
         };
         if resp.dragged() && !learn {
             let d = resp.drag_delta();
-            if act == Browse {
+            if act.turns() {
                 let by = (d.x - d.y).trunc();
                 if by != 0.0 {
                     self.draw_sends(i, act, by.signum() as f64);
@@ -1142,6 +1181,10 @@ fn label(i: usize, act: Act) -> String {
         Cross => return "Crossfader".into(),
         Volume => return "Main volume".into(),
         PhonesVolume => return "Headphones".into(),
+        Jump => "Jump knob".into(),
+        JumpSize => "Jump size".into(),
+        JumpBack => "Jump back".into(),
+        JumpOn => "Jump on".into(),
         a => a.text(),
     };
     format!("{name} {}", ["A", "B"][i])
@@ -1162,7 +1205,8 @@ mod tests {
             assert_eq!(map[k..].iter().filter(same).count(), 1, "{m:?}");
         }
         let own = [Reverse, Brake, Slip, Vocals, Slower, Faster, Effect(1)];
-        let own: Vec<Entry> = own.into_iter().map(|a| e(0x90, 1, 1, a)).collect();
+        let own = own.into_iter().chain(JUMPS.map(|j| j.1));
+        let own: Vec<Entry> = own.map(|a| e(0x90, 1, 1, a)).collect();
         assert_eq!(read_map(&keep(&own)), own);
         assert!(read_map("nonsense\n1 2 9 0 Play\n999 1 0 0 Play").is_empty());
     }
@@ -1182,6 +1226,41 @@ mod tests {
             }
         }
         look
+    }
+
+    /// A knob and two keys of some controller, taught and then used.
+    #[test]
+    fn jumps_are_controls_of_their_own() {
+        let mut look = with_two_songs();
+        let beat = {
+            let state = look.app.state();
+            let mut app = state.app();
+            app.deck_do(0, Do::Seek(4.0));
+            app.dj.hands.learn = true;
+            for (k, (kind, act)) in JUMPS.into_iter().enumerate() {
+                app.dj.hands.next = Some((0, act));
+                app.midi("Some", [kind, 10 + k as u8, 1]);
+            }
+            app.dj.hands.learn = false;
+            app.dj.decks[0].beat()
+        };
+        look.run("wait:0.2");
+        let mut go = |bytes: &[[u8; 3]]| {
+            let from = look.app.state().app().deck_at(0);
+            for b in bytes {
+                look.app.state().app().midi("Some", *b);
+            }
+            look.run("wait:0.2");
+            (look.app.state().app().deck_at(0) - from) / beat
+        };
+        let near = |is: f64, want: f64| assert!((is - want).abs() < 0.1, "{is}, not {want}");
+        // Down and up again is one jump of four beats.
+        near(go(&[[0x90, 11, 127], [0x90, 11, 0]]), 4.0);
+        near(go(&[[0x90, 10, 127], [0x90, 10, 0]]), -4.0);
+        // Two steps smaller, then the knob: three on at once, one back.
+        near(go(&[[0xB0, 13, 127], [0xB0, 13, 127]]), 0.0);
+        near(go(&[[0xB0, 12, 1], [0xB0, 12, 2]]), 3.0);
+        near(go(&[[0xB0, 12, 127]]), -1.0);
     }
 
     /// A short set with the bytes a DDJ-400 sends.

@@ -405,3 +405,10 @@ Pull a block elsewhere, pull a gap, take one away, add one.
 
 <a href="45-arrange-moving.webp"><img src="45-arrange-moving.webp" width="49%" alt="Arranging the decks"></a>
 <a href="45-arrange-pads.webp"><img src="45-arrange-pads.webp" width="49%" alt="With pads added beside the songs"></a>
+
+### Jumps by beats, 1 January 2027
+
+Two keys beside In, Out and Slip, and on the drawn controller two keys, a knob to jump and one for the size. It was asked for under another DJ program.
+
+<a href="46-dj-jump-full.webp"><img src="46-dj-jump-full.webp" width="49%" alt="The decks, with - 4 and + 4"></a>
+<a href="46-dj-jump-controller.webp"><img src="46-dj-jump-controller.webp" width="49%" alt="The drawn controller"></a>

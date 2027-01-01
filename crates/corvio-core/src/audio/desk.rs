@@ -34,6 +34,9 @@ pub enum Do {
     Play,
     Pause,
     Seek(f64),
+    /// So many seconds on or back from wherever it is by then, so that quick
+    /// ones add up.
+    Jump(f64),
     /// The platter is held and stands here. None: let go.
     Hold(Option<f64>),
     /// Repeat from here to there. None: play on.
@@ -599,6 +602,10 @@ impl Mixer {
                 d.running = d.song.is_some();
             }
             Do::Pause => d.running = false,
+            Do::Jump(by) => {
+                let at = d.at() + by;
+                return self.tell(i, Do::Seek(at));
+            }
             Do::Seek(at) => {
                 d.spin = None;
                 d.seek(at);
@@ -1224,6 +1231,25 @@ mod tests {
         r.tell(0, Do::Roll(None));
         r.hear(0.02);
         assert!((r.0.decks[0].at() - at - 1.02).abs() < 0.06);
+    }
+
+    #[test]
+    fn quick_jumps_add_up() {
+        let mut r = Rig::new();
+        r.load(0, tone(440.0), None);
+        r.tell(0, Do::Seek(1.0));
+        r.tell(0, Do::Play);
+        // Three at once, as from a knob turned fast: none is lost.
+        for _ in 0..3 {
+            r.tell(0, Do::Jump(0.5));
+        }
+        r.hear(0.1);
+        let at = r.0.decks[0].at();
+        assert!((at - 2.6).abs() < 0.05, "{at}");
+        r.tell(0, Do::Jump(-60.0));
+        r.hear(0.1);
+        let at = r.0.decks[0].at();
+        assert!((0.0..0.15).contains(&at), "not before the start: {at}");
     }
 
     #[test]
