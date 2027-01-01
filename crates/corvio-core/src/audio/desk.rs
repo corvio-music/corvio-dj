@@ -230,6 +230,8 @@ struct Deck {
     bend: f64,
     /// What the other deck's beat asks for on top.
     pull: f64,
+    /// Beats it was pushed off the other's beat by hand, and is to stay there.
+    push: f64,
     sync: bool,
     /// Jump onto the other deck's beat at the next block.
     align: bool,
@@ -271,6 +273,7 @@ impl Deck {
             tempo: 1.0,
             bend: 0.0,
             pull: 0.0,
+            push: 0.0,
             sync: false,
             align: false,
             lock: true,
@@ -677,6 +680,13 @@ impl Mixer {
             let going = lead.running && d.running;
             let (align, beat) = (d.align && going, own.beat);
             let d = &mut self.decks[i];
+            if align {
+                d.push = 0.0;
+            } else if d.bend != 0.0 {
+                d.push = off;
+            }
+            let off = off - d.push;
+            let off = off - off.round();
             d.tempo = tempo.clamp(0.25, 3.0);
             d.pull = 0.0;
             if align && off.abs() * beat > 0.004 {
@@ -1164,6 +1174,36 @@ mod tests {
             beat: 1.0,
         };
         assert!((against((slow, 0.0), (a, a.first, 1.0)).1 - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_push_by_hand_stays_under_sync() {
+        let g = Grid {
+            first: 0.0,
+            beat: 0.5,
+        };
+        let mut r = Rig::new();
+        (0..2).for_each(|i| r.load(i, clicks(g), Some(g)));
+        r.tell(0, Do::Play);
+        r.tell(1, Do::Sync(true));
+        r.tell(1, Do::Play);
+        r.hear(2.0);
+        let off = |r: &Rig| {
+            let [a, b] = [0, 1].map(|i| r.0.decks[i].at());
+            against((g, b), (g, a, 1.0)).0 * g.beat
+        };
+        assert!(off(&r).abs() < 0.01);
+        r.tell(1, Do::Bend(0.03));
+        r.hear(1.0);
+        r.tell(1, Do::Bend(0.0));
+        let pushed = off(&r);
+        assert!((pushed + 0.03).abs() < 0.012, "{pushed}");
+        r.hear(10.0);
+        assert!((off(&r) - pushed).abs() < 0.01, "{}", off(&r));
+        // Sync again puts it back on the beat.
+        r.tell(1, Do::Sync(true));
+        r.hear(1.0);
+        assert!(off(&r).abs() < 0.015, "{}", off(&r));
     }
 
     #[test]
