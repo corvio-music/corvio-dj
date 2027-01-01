@@ -25,19 +25,33 @@ All that VirtualDJ, Serato and rekordbox have and Corvio does not, most used fir
 - [ ] **Hardware:** a real controller tried, more makers, records with timecode, Ableton Link
 - [ ] **For a room with a screen:** videos, moving pictures to the beat, the song's name; sending the mix to a stream
 
-## What the others don't have
+## What few others have
 
-Ideas that fit what this code can already do: it knows when each word is sung, and it runs on your own files. Most useful first. A short search on 1 January 2027 found none of the first six in VirtualDJ, Serato, rekordbox, Traktor or djay; look again before saying so in public.
-- [ ] **Cue on a word:** click a word of the lyrics, and the deck starts there. The words run along the wave.
+Ideas that fit what this code can already do: it knows when each word is sung, and it runs on your own files. Most useful first. Checked again on 1 January 2027, also against Mixxx and other open source programs: who has what is in [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md). Not found is not proven, so look again before saying so in public.
+
+Found nowhere:
 - [ ] **Word mixing:** on any line, songs of yours that sing the same words, ready to load at that spot. "…tonight" into "Tonight…"
-- [ ] **Say why it fits:** beside each suggested song, in a few words: same key, 2 BPM faster, no voice for 16 beats
-- [ ] **Safe moments:** both songs laid over each other ahead of time, showing where two voices would clash and the best place to begin
-- [ ] **Trainer for a change:** repeat one change slowly, then faster, as hard parts in Corvio do, with marks for beat, place and loudness
-- [ ] **Look back at a set:** after recording, a line of the evening with each change marked: beats drifted, voices clashed, too loud. Click to hear it.
-- [ ] **The crowd sings:** the words on their phones, through Corvio Band, in time with the mix
-
-Some have it, and it is worth having here:
-- [ ] **Undo:** the last song comes back to the deck where it would be by now. Serato undoes a load; people ask the others for it.
-- [ ] **Clean version:** mute the voice on words you choose, by the word times. djay users ask for it, VirtualDJ may have it.
+- [ ] **Trainer for a change:** repeat one change slowly, then faster, as hard parts in Corvio do, with marks for beat, place and loudness. Dawnset explains a change and waits, but gives no marks.
 - [ ] **Find a song by a line of it,** or by humming
-- [ ] **Beats by ear:** hide the tempo and Sync, match by ear, get a mark. Separate phone apps do this.
+
+Others have a part of it:
+- [ ] **Cue on a word:** click a word of the lyrics, and the deck starts there. VirtualDJ and openDJ show the words along the wave; openDJ starts at a clicked line.
+- [ ] **Say why it fits:** beside each suggested song, in a few words: same key, 2 BPM faster, no voice for 16 beats
+- [ ] **Safe moments:** both songs laid over each other ahead of time, showing where two voices would clash and the best place to begin. djay and openDJ show where the voices are, and leave the rest to you.
+- [ ] **Undo:** the last song comes back to the deck where it would be by now. Mixxx and Serato bring the song back.
+- [ ] **Look back at a set:** after recording, a line of the evening with each change marked: beats drifted, voices clashed, too loud. Click to hear it. openDJ finds what is too loud or silent, not yet the beats or voices.
+
+Others have it, and it is worth having here:
+- [ ] **The crowd sings:** the words on their phones, through Corvio Band, in time with the mix. openDJ has a page with the words for a TV or tablet.
+- [ ] **Clean version:** mute the voice on words you choose, by the word times. VirtualDJ has it.
+- [ ] **Beats by ear:** hide the tempo and Sync, match by ear, get a mark. Separate trainers do this.
+
+## Learned from Mixxx and others
+
+The best of [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md), most useful first:
+- [ ] **A better sound at another tempo:** Signalsmith Stretch (MIT) against our WSOLA, by ear and processor use
+- [ ] **Sync keeps your push:** a deck nudged by hand stays where it was put
+- [ ] **Words on the wave:** a bar for what is sung, words only near the needle. Cue on a word, Safe moments and Word mixing need it.
+- [ ] **Intro and outro:** first and last sound found, and Automatic DJ changes there
+- [ ] **Beats that follow a band,** and a mark on the first beat of each bar
+- [ ] **Automatic DJ goes on while the window is minimised**

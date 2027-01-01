@@ -2,6 +2,16 @@
 
 What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](../PLAN.md).
 
+## 1 January 2027
+
+### Read Mixxx and other open source DJ programs
+- **What:** [OPEN_SOURCE.md](OPEN_SOURCE.md): which are alive, how Mixxx works, what to take, and which licences fit.
+- **Why:** the owner likes Mixxx, and the plan said that others lack some ideas without having looked at it.
+- **Corrected in the plan:** Mixxx undoes a load, VirtualDJ mutes chosen words, and openDJ, eleven weeks old, shows timed words on the wave and checks the loudness of a recorded set. Songs that share words, a trainer with marks and search by humming were found nowhere.
+- **Nearly fell for it:** Serato's "Word Sync", which finds songs with the same words, was an April Fools' joke of 2022.
+- **Licences:** Rubber Band, Ableton Link and Mixxx's mappings do not fit an MIT program. Signalsmith Stretch, Beat This!, rekordcrate and Triseratops do. The author of Demucs says that its models are for science only.
+- **Not tested:** no program was run or heard. What else is open stands at the end of the page.
+
 ## 30 December 2026
 
 ### DJ: folders, a list Next, and room for the songs
