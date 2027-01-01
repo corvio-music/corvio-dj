@@ -26,8 +26,8 @@ thread_local! {
 
 /// What Corvio DJ has no use for.
 const NOT_DJ: [&str; 28] = [
-    "Crovious",
-    "Crovious's text box",
+    "Corvino",
+    "Corvino's text box",
     "Names in the library",
     "Lyric font",
     "Sung line size",
@@ -339,7 +339,7 @@ impl App {
         if self.look_in_use != Some(look) {
             look.0.apply(ctx, look.1, look.2);
             self.look_in_use = Some(look);
-            // Crovious changes with it.
+            // Corvino changes with it.
             self.crow = None;
         }
     }
@@ -1095,9 +1095,9 @@ impl App {
         let dj = self.dj_only;
         let s = &mut self.set;
         yes(ui, "Open the last song", &mut s.reopen);
-        yes(ui, "Crovious", &mut s.crovious);
-        if s.crovious {
-            yes(ui, "Crovious's text box", &mut s.crovious_box);
+        yes(ui, "Corvino", &mut s.corvino);
+        if s.corvino {
+            yes(ui, "Corvino's text box", &mut s.corvino_box);
         }
         let name = "Pictures a second, playing";
         num(ui, name, &mut s.fps, 10.0..=60.0, 5.0, "");

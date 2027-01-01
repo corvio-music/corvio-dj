@@ -31,14 +31,14 @@ Buttons with an edge, panels with names, settings and themes. The advice and slo
 <a href="03-black-karaoke.webp"><img src="03-black-karaoke.webp" width="49%" alt="The black look: karaoke"></a>
 <a href="03-black-settings.webp"><img src="03-black-settings.webp" width="49%" alt="The black look: settings"></a>
 
-## Crovious and Dusk, 23 December
+## Corvino and Dusk, 23 December
 
 The crow got his real body and wears the colours of the theme. Dusk became the simple, playful theme.
 
-<a href="04-crovious-start.webp"><img src="04-crovious-start.webp" width="49%" alt="Crovious and Dusk: start"></a>
-<a href="04-crovious-dusk-start.webp"><img src="04-crovious-dusk-start.webp" width="49%" alt="Crovious and Dusk: dusk start"></a>
-<a href="04-crovious-dusk-listen.webp"><img src="04-crovious-dusk-listen.webp" width="49%" alt="Crovious and Dusk: dusk listen"></a>
-<a href="04-crovious-dusk-karaoke.webp"><img src="04-crovious-dusk-karaoke.webp" width="49%" alt="Crovious and Dusk: dusk karaoke"></a>
+<a href="04-corvino-start.webp"><img src="04-corvino-start.webp" width="49%" alt="Corvino and Dusk: start"></a>
+<a href="04-corvino-dusk-start.webp"><img src="04-corvino-dusk-start.webp" width="49%" alt="Corvino and Dusk: dusk start"></a>
+<a href="04-corvino-dusk-listen.webp"><img src="04-corvino-dusk-listen.webp" width="49%" alt="Corvino and Dusk: dusk listen"></a>
+<a href="04-corvino-dusk-karaoke.webp"><img src="04-corvino-dusk-karaoke.webp" width="49%" alt="Corvino and Dusk: dusk karaoke"></a>
 
 ## Alpha 2, 23 December
 
@@ -127,7 +127,7 @@ A warm-up routine, singing words as cards and settings with pictures.
 
 ## After a critic, 26 December
 
-One large key in Learn, more room for the notes, a list of recordings, and a place of his own for Crovious.
+One large key in Learn, more room for the notes, a list of recordings, and a place of his own for Corvino.
 
 <a href="15-critic-library.webp"><img src="15-critic-library.webp" width="49%" alt="After a critic: library"></a>
 <a href="15-critic-learn.webp"><img src="15-critic-learn.webp" width="49%" alt="After a critic: learn"></a>
@@ -192,12 +192,12 @@ Under Settings, Profile. The folder goes to the recycle bin.
 
 <a href="19-synth-profile-delete.webp"><img src="19-synth-profile-delete.webp" width="49%" alt="Delete a profile, 27 December: profile-delete"></a>
 
-## A synth, and Crovious sings, 27 December, 27 December
+## A synth, and Corvino sings, 27 December, 27 December
 
 Two octaves, four sounds, four knobs, played with the mouse or the computer keyboard. Hum a tune and he plays it back. In Warm-up he sings the notes first.
 
-<a href="19-synth-synth.webp"><img src="19-synth-synth.webp" width="49%" alt="A synth, and Crovious sings, 27 December: synth"></a>
-<a href="19-synth-warm-up.webp"><img src="19-synth-warm-up.webp" width="49%" alt="A synth, and Crovious sings, 27 December: warm-up"></a>
+<a href="19-synth-synth.webp"><img src="19-synth-synth.webp" width="49%" alt="A synth, and Corvino sings, 27 December: synth"></a>
+<a href="19-synth-warm-up.webp"><img src="19-synth-warm-up.webp" width="49%" alt="A synth, and Corvino sings, 27 December: warm-up"></a>
 
 ## Best recordings in the nest, 27 December, 27 December
 
@@ -285,7 +285,7 @@ The record takes nearly half of the screen. Everything else is on one slim board
 
 ## One scene at the top, 30 December
 
-The last song on a ledge of dark metal, its colours on the wall, Crovious beside it. The wooden shelf went.
+The last song on a ledge of dark metal, its colours on the wall, Corvino beside it. The wooden shelf went.
 
 <a href="30-ledge-front.webp"><img src="30-ledge-front.webp" width="49%" alt="One scene at the top: front"></a>
 <a href="30-ledge-dusk.webp"><img src="30-ledge-dusk.webp" width="49%" alt="One scene at the top: dusk"></a>

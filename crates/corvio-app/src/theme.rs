@@ -68,7 +68,7 @@ pub struct Theme {
     /// The singer: their pitch, takes and record button.
     pub you: Color32,
     pub miss: Color32,
-    /// Crovious: feathers, throat, beak.
+    /// Corvino: feathers, throat, beak.
     pub crow: Color32,
     pub throat: Color32,
     pub beak: Color32,
@@ -315,7 +315,7 @@ impl Theme {
             ("song", "Song", &mut self.song),
             ("you", "Singer", &mut self.you),
             ("miss", "Missed, stop", &mut self.miss),
-            ("crow", "Crovious", &mut self.crow),
+            ("crow", "Corvino", &mut self.crow),
             ("throat", "His throat", &mut self.throat),
             ("beak", "His beak", &mut self.beak),
         ]
@@ -548,9 +548,9 @@ mod tests {
         assert_eq!(t.you, BLACK.you);
     }
 
-    /// Crovious must not sink into the wall behind him.
+    /// Corvino must not sink into the wall behind him.
     #[test]
-    fn crovious_stands_out() {
+    fn corvino_stands_out() {
         for (name, t) in BUILT_IN {
             // His place among the covers.
             let back = match t.picture {

@@ -1,4 +1,4 @@
-# Crovious • Phase 5
+# Corvino • Phase 5
 
 This cumulative set includes the approved face, folded and open wings, and the independent legs. Use the updated B1 torso with B7 thighs. The original thigh contours have been removed from the moving torso so they cannot appear twice. The joined outline remains the resting reference.
 

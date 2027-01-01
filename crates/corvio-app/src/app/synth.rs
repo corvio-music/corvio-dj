@@ -1,5 +1,5 @@
 //! The synth, a small window: two octaves of keys, four sounds, four knobs.
-//! Hum a tune and it is played back, by Crovious if he is there.
+//! Hum a tune and it is played back, by Corvino if he is there.
 
 use super::*;
 use crate::hud::{self, Dial};
@@ -273,12 +273,12 @@ impl App {
         let wide = ui.available_width();
         let (row, _) = ui.allocate_exact_size(vec2(wide, 74.0), Sense::hover());
         let mut lit = row;
-        if self.set.crovious {
+        if self.set.corvino {
             let size = crate::mascot::size(72.0);
             let seat = Rect::from_min_size(row.right_bottom() - size, size);
             lit.max.x = seat.left() - 8.0;
             let r = ui.interact(seat, ui.id().with("crow"), Sense::click());
-            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Crovious"));
+            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Corvino"));
             if r.clicked() {
                 self.send(Command::Press(60, Sound::Caw, Some(0.32)));
                 self.synth.hopped = now;

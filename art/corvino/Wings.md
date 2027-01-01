@@ -1,4 +1,4 @@
-# Crovious • Phase 4
+# Corvino • Phase 4
 
 The GIF demonstrates a four-beat vocal count-in at 100 BPM. The folded wing lifts once during the fourth count and settles at the entrance. The beak stays shut for the singer. The optional extended pose uses overlapping flight feathers. The beat strip is a timing reference for this preview. No audio or app integration is included.
 

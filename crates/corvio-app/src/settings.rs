@@ -42,8 +42,8 @@ pub struct Settings {
     /// The Winamp skin it wears, without the end of the file's name.
     pub skin: String,
     // Start
-    pub crovious: bool,
-    pub crovious_box: bool,
+    pub corvino: bool,
+    pub corvino_box: bool,
     /// He sings the notes to sing back in Warm-up, instead of a plain tone.
     pub crow_sings: bool,
     pub synth_sound: String,
@@ -144,8 +144,8 @@ impl Default for Settings {
             widget: "Dash".into(),
             widget_size: 1.0,
             skin: String::new(),
-            crovious: true,
-            crovious_box: true,
+            corvino: true,
+            corvino_box: true,
             crow_sings: true,
             synth_sound: "Keys".into(),
             synth_tone: 100.0,
@@ -230,8 +230,9 @@ impl Settings {
             ("widget_size", Num(&mut self.widget_size, 0.5, 2.0)),
             ("skin", Text(&mut self.skin)),
             ("note_names", Yes(&mut self.note_names)),
-            ("crovious", Yes(&mut self.crovious)),
-            ("crovious_box", Yes(&mut self.crovious_box)),
+            // Kept under the name he had first, or people lose their choice.
+            ("crovious", Yes(&mut self.corvino)),
+            ("crovious_box", Yes(&mut self.corvino_box)),
             ("crow_sings", Yes(&mut self.crow_sings)),
             ("synth_sound", Text(&mut self.synth_sound)),
             ("synth_tone", Num(&mut self.synth_tone, 0.0, 100.0)),
@@ -336,7 +337,7 @@ mod tests {
         let mut saved = Settings::load(&st);
         assert_eq!(saved, Settings::default());
         let mut s = saved.clone();
-        (s.theme, s.crovious, s.voice_delay) = ("Dusk".into(), false, -0.12);
+        (s.theme, s.corvino, s.voice_delay) = ("Dusk".into(), false, -0.12);
         s.save(&mut saved, &st);
         assert_eq!(saved, s);
         assert_eq!(Settings::load(&st), s);

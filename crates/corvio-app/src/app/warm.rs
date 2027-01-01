@@ -38,7 +38,7 @@ pub(super) struct Warm {
     over: usize,
     /// Notes that were hit, of those over.
     hit: usize,
-    /// Phrases after which Crovious cawed, and when he sang last.
+    /// Phrases after which Corvino cawed, and when he sang last.
     cawed: usize,
     sung: f64,
     /// How loud the microphone was.
@@ -254,7 +254,7 @@ impl App {
     }
 
     fn crow_sings(&self) -> bool {
-        self.set.crovious && self.set.crow_sings
+        self.set.corvino && self.set.crow_sings
     }
 
     pub(super) fn stop_warm(&mut self) {
@@ -624,7 +624,7 @@ impl App {
         }
         let wander = self.warm.finder.wander.filter(|_| on && !scales);
         let mut out = None;
-        let him = self.set.crovious;
+        let him = self.set.corvino;
         let mut sings = self.set.crow_sings;
         section(
             ui,
@@ -632,7 +632,7 @@ impl App {
             |ui| {
                 Self::pop_key(ui, &mut out, panes::Pane::Synth);
                 if him {
-                    let k = Key::new("Crovious sings").on(sings);
+                    let k = Key::new("Corvino sings").on(sings);
                     if ui.add(k).clicked() {
                         sings ^= true;
                     }

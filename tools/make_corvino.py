@@ -1,8 +1,8 @@
-"""Draw Crovious from art/crovious/perch.svg into the picture the app uses.
+"""Draw Corvino from art/corvino/perch.svg into the picture the app uses.
 
-    python tools/make_crovious.py
+    python tools/make_corvino.py
 
-The result is three pictures, one above the other: Crovious himself, then two
+The result is three pictures, one above the other: Corvino himself, then two
 maps that say how much of each pixel is his body, wing and throat (red, green
 and blue), and his coverts, beak and beak shade. The app uses the maps to
 recolour him to fit the theme, smooth edges included. Needs Chrome or Edge and
@@ -12,8 +12,8 @@ import pathlib, re, subprocess, sys, tempfile
 from PIL import Image, ImageOps
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SVG = (ROOT / "art/crovious/perch.svg").read_text(encoding="utf-8")
-OUT = ROOT / "crates/corvio-app/assets/crovious.png"
+SVG = (ROOT / "art/corvino/perch.svg").read_text(encoding="utf-8")
+OUT = ROOT / "crates/corvio-app/assets/corvino.png"
 HEIGHT = 400
 BROWSERS = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",

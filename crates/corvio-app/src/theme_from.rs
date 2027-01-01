@@ -239,7 +239,7 @@ fn finish(mut t: Theme) -> Theme {
     while on_it.iter().any(|(c, need)| contrast(*c, t.select) < *need) {
         t.select = step(t.select, towards);
     }
-    // Crovious must not sink into the panel.
+    // Corvino must not sink into the panel.
     let by = if light { -0.55 } else { 0.22 };
     (t.crow, t.throat, t.beak) = (shade(t.panel, by), t.song, t.you);
     t
