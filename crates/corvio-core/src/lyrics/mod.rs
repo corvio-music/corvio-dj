@@ -5,5 +5,6 @@ pub mod lrc;
 pub mod lrclib;
 pub mod remap;
 pub mod roman;
+pub mod shared;
 pub mod sounds;
 pub mod words;

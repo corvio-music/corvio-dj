@@ -14,6 +14,8 @@ use std::time::Instant;
 
 use egui::{pos2, vec2, Align2, FontId, Mesh, Rect, Sense, Stroke};
 
+#[path = "same.rs"]
+mod same;
 #[path = "songs.rs"]
 mod songs;
 
@@ -30,6 +32,8 @@ const GRID: [(&str, &str); 8] = [
 ];
 /// Columns of a wave for each second of the song.
 const FINE: f64 = 150.0;
+/// Seconds of a song that fit on its wave.
+const SECS: f64 = 7.0;
 const NAMES: [&str; DECKS] = ["A", "B"];
 
 type Tape = std::thread::JoinHandle<Result<PathBuf>>;
@@ -51,6 +55,8 @@ pub(super) struct Disc {
     wave: Vec<[u8; 3]>,
     cover: Option<egui::TextureHandle>,
     pub cues: [Option<f64>; 8],
+    /// Line by line, once they are found.
+    words: same::Words,
 }
 
 /// What a thread sends back.
@@ -109,6 +115,11 @@ struct Finding {
 pub(super) struct Side {
     pub disc: Option<Disc>,
     rx: Option<Receiver<Result<Read>>>,
+    words: Option<Receiver<same::Heard>>,
+    /// The word the song being loaded is to start on.
+    want: Option<same::Want>,
+    /// Where it sings what the other deck waits to sing.
+    meet: Option<f64>,
     /// Where Cue goes, in seconds.
     cue: f64,
     /// Cue or a pad is held, and the deck goes back when it is let go.
@@ -147,6 +158,9 @@ impl Side {
         Self {
             disc: None,
             rx: None,
+            words: None,
+            want: None,
+            meet: None,
             cue: 0.0,
             held: None,
             hand: None,
@@ -204,6 +218,7 @@ pub(super) struct Dj {
     /// The page Songs: flat decks, a long list.
     browse: bool,
     pub songs: songs::Songs,
+    same: same::Same,
     pub phones_mix: f64,
     pub phones_volume: f64,
     split: bool,
@@ -248,6 +263,7 @@ impl Default for Dj {
             control: false,
             browse: false,
             songs: Default::default(),
+            same: Default::default(),
             phones_mix: 0.0,
             phones_volume: 0.55,
             split: false,
@@ -328,7 +344,7 @@ fn columns(buf: &corvio_core::audio::buffer::AudioBuffer) -> Vec<[u8; 3]> {
     let (a, b) = (part(180.0), part(2500.0));
     let left = &buf.channels[0];
     let (mut low, mut mid) = (0f32, 0f32);
-    (0..n)
+    let all: Vec<[f32; 3]> = (0..n)
         .map(|k| {
             let from = (k as f64 * step) as usize;
             let mut most = [0f32; 3];
@@ -341,9 +357,15 @@ fn columns(buf: &corvio_core::audio::buffer::AudioBuffer) -> Vec<[u8; 3]> {
             }
             // High sounds are quiet; they would not be seen.
             let by = [1.1, 1.0, 1.5];
-            std::array::from_fn(|i| (most[i] * by[i] * 255.0).min(255.0) as u8)
+            std::array::from_fn(|i| most[i] * by[i])
         })
-        .collect()
+        .collect();
+    // As tall as there is room for, but for the few loudest moments.
+    let mut tall: Vec<f32> = all.iter().map(|c| c[0].max(c[1]).max(c[2])).collect();
+    tall.sort_unstable_by(f32::total_cmp);
+    let full = tall.get(tall.len() * 99 / 100).map_or(1.0, |x| x.max(0.01));
+    let small = |x: f32| (x / full * 255.0).min(255.0) as u8;
+    all.into_iter().map(|c| c.map(small)).collect()
 }
 
 fn text(p: &egui::Painter, at: egui::Pos2, to: Align2, s: &str, size: f32, ink: Color32) -> Rect {
@@ -479,6 +501,7 @@ impl App {
             return;
         }
         side.ask = None;
+        side.want = None;
         self.next_drop(&path);
         let side = &mut self.dj.decks[i];
         let (tx, rx) = channel();
@@ -516,6 +539,14 @@ impl App {
                 Err(e) => self.status = format!("Can't open it: {e:#}"),
             }
         }
+        for i in 0..DECKS {
+            let rx = self.dj.decks[i].words.as_ref();
+            if let Some(heard) = rx.and_then(|rx| rx.try_recv().ok()) {
+                self.dj.decks[i].words = None;
+                self.dj_heard(i, heard);
+            }
+        }
+        self.tick_same();
         if self.dj.desk.is_some() {
             self.tick_hands();
             self.tick_samples();
@@ -578,9 +609,30 @@ impl App {
         if let Some(d) = &self.dj.desk {
             d.load(i, r.track.clone(), grid);
         }
-        let s = &mut self.dj.decks[i];
+        let kept = id.and_then(|id| self.store.as_ref()?.lyrics(id).ok().flatten());
+        let ask = same::Ask {
+            path: r.path.clone(),
+            title: title.clone(),
+            artist: artist.clone(),
+            inside: r.meta.lyrics,
+            kept,
+            online: self.set.auto_lyrics,
+            check: self.set.check_timing,
+        };
+        let (tx, rx) = channel();
+        let (track, ctx) = (r.track.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let _ = tx.send(same::hear(&track, ask));
+            ctx.request_repaint();
+        });
         // Begins where the first beat is, not in the silence before it.
-        s.cue = grid.map_or(0.0, |g| g.first);
+        let first = self.first_cue(i, &r.path, grid.map_or(0.0, |g| g.first));
+        // What was agreed with the song that lay here is over.
+        if self.dj.decks[i].want.is_none() {
+            self.dj.decks[1 - i].meet = None;
+        }
+        let s = &mut self.dj.decks[i];
+        (s.cue, s.meet, s.words) = (first, None, Some(rx));
         (s.around, s.roll, s.hand, s.held) = (None, None, None, None);
         s.disc = Some(Disc {
             path: r.path,
@@ -596,6 +648,7 @@ impl App {
             wave: r.wave,
             cover,
             cues,
+            words: Vec::new(),
         });
         self.deck_do(i, Do::Seek(self.dj.decks[i].cue));
         self.send_deck(i);
@@ -1171,19 +1224,22 @@ impl App {
         }
         let all = ui.max_rect().shrink2(vec2(8.0, 4.0));
         let wide = all.width() > 1000.0;
-        let short = all.height() < 620.0;
+        let short = all.height() < 720.0;
         let low = all.height() < 500.0;
         let wave = match (low, short) {
-            (true, _) => 30.0,
-            (_, true) => 40.0,
-            _ => 54.0,
+            (true, _) => 44.0,
+            (_, true) => 54.0,
+            _ if all.height() < 800.0 => 62.0,
+            _ => 78.0,
         };
         let mut top = all.top();
         let mut waves = [Rect::NOTHING; DECKS];
         for i in 0..DECKS {
             let r = Rect::from_min_size(pos2(all.left(), top), vec2(all.width(), wave));
             waves[i] = r;
-            self.running_wave(ui, r, i);
+            let lane = r.with_min_y(r.bottom() - same::LANE);
+            self.running_wave(ui, r.with_max_y(lane.top() - 1.0), i);
+            self.words_lane(ui, lane, i);
             top += wave + 2.0;
         }
         top += GAP - 2.0;
@@ -1271,7 +1327,6 @@ impl App {
     /// The wave running past a line in the middle. Both decks at the speed they
     /// are heard, so beats that sound together stand together.
     fn running_wave(&mut self, ui: &mut egui::Ui, r: Rect, i: usize) {
-        const SECS: f64 = 7.0;
         let t = th();
         let resp = ui.interact(r, ui.id().with(("wave", i)), Sense::drag());
         let name = format!("Wave {}", NAMES[i]);
@@ -1311,7 +1366,7 @@ impl App {
             );
         }
         // Low sounds are widest and dark, high ones thin and bright.
-        const STEP: f32 = 2.0;
+        const STEP: f32 = 1.5;
         let inks = [
             shade(ink, -0.35).gamma_multiply(0.85),
             ink,
@@ -1328,9 +1383,9 @@ impl App {
                     most = std::array::from_fn(|k| most[k].max(w[k]));
                 }
                 for (v, ink) in most.into_iter().zip(inks) {
-                    let half = (v as f32 / 255.0 * d.track.gain).min(1.0) * r.height() * 0.48;
+                    let half = v as f32 / 255.0 * r.height() * 0.5;
                     let y = c.y - half..=c.y + half;
-                    m.add_colored_rect(Rect::from_x_y_ranges(x..=x + STEP - 0.5, y), ink);
+                    m.add_colored_rect(Rect::from_x_y_ranges(x..=x + STEP, y), ink);
                 }
             }
             x += STEP;
@@ -1358,6 +1413,14 @@ impl App {
                 let n = (k + 1).to_string();
                 text(&p, tag.center(), Align2::CENTER_CENTER, &n, 10.0, t.well);
             }
+        }
+        // Cue, and where both songs sing the same words.
+        let x = place(s.cue);
+        let foot = [vec2(-5.0, 0.0), vec2(5.0, 0.0), vec2(0.0, -7.0)];
+        let foot = foot.map(|v| pos2(x, r.bottom()) + v).to_vec();
+        p.add(egui::Shape::convex_polygon(foot, t.lit, Stroke::NONE));
+        if let Some(meet) = s.meet {
+            p.vline(place(meet), r.y_range(), Stroke::new(3.0, colour(1 - i)));
         }
         p.rect_filled(bar, 0.0, ink);
         p.vline(c.x, r.y_range(), Stroke::new(2.0, t.lit));
@@ -1577,6 +1640,16 @@ impl App {
                     Stroke::new(2.0, wall::hue(k as f32 / 8.0)),
                 );
             }
+        }
+        // Where someone sings.
+        let sung = d.words.iter().filter_map(|l| Some((l.first()?, l.last()?)));
+        for (a, b) in sung {
+            let x = place(a.start)..=place(b.end);
+            let y = r.bottom() - 2.0..=r.bottom();
+            p.rect_filled(Rect::from_x_y_ranges(x, y), 0.0, t.text);
+        }
+        if let Some(meet) = self.dj.decks[i].meet {
+            p.vline(place(meet), r.y_range(), Stroke::new(3.0, colour(1 - i)));
         }
         p.vline(now, r.y_range(), Stroke::new(2.0, t.lit));
         if let Some(m) = resp.interact_pointer_pos() {

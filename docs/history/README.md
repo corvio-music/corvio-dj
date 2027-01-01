@@ -392,3 +392,9 @@ Folders and playlists at the left, what comes next at the right, and a page wher
 
 <a href="43-dj-songs-songs.webp"><img src="43-dj-songs-songs.webp" width="49%" alt="The page Songs"></a>
 <a href="43-dj-songs-full.webp"><img src="43-dj-songs-full.webp" width="49%" alt="The page Full"></a>
+
+### Songs that sing the same words, 1 January 2027
+
+The words run under the waves. Deck B was loaded from the list and waits on the words both songs sing.
+
+<a href="44-dj-words-same.webp"><img src="44-dj-words-same.webp" width="66%" alt="Words under the waves, and the list Same words"></a>

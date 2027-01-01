@@ -4,6 +4,20 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 1 January 2027
 
+### Songs that sing the same words
+- **Why:** the owner asked for Corvio DJ to be better than openDJ, the nearest rival. That one has four decks, stems and over 200 controllers, which cannot be caught up with soon. Mixing on shared words was found in no program.
+- **Words under the wave:** a bar for each word and the word itself. A click puts Cue on it; a deck that stands still goes there. Found as in Corvio, without an AI model, in the background after loading.
+- **Same words,** a place at the left: songs that share words with the deck that plays, with the words and when they come. Loaded from there, a song waits on those words, and a line on the other wave shows where to go over. A click on a word keeps to its line.
+- **How they are found:** the longest run of equal words of two lines. Rare words count more, and small ones ("the", "was") next to nothing. The small words are English only so far.
+- **Find lyrics** looks in the files, beside them, and at lrclib.net if that is allowed in Settings. What is not found is not asked for again.
+- **Red** where both decks would sing at once, for the seconds in view.
+- **Sync keeps a push** by hand, as Mixxx does. Sync again, or a jump, goes back to the beat.
+- **Waves** are drawn as tall as there is room for; a quiet song was a thin line before. In a window of 760 points the decks are lower and the list has a row more.
+- **Went wrong:** the test first used one recording under two names. The library knows songs by their sound, so both had the same lyrics.
+- **Went wrong:** with the list open before the words of the deck were found, it stayed empty. The test now opens it first.
+- **Checked:** tests for the search, for the push, and for a song loaded from the list that waits on its word. Pictures with eight made-up songs.
+- **Not tested:** real songs with real lyrics on the decks, a library of thousands, and by ear.
+
 ### Read Mixxx and other open source DJ programs
 - **What:** [OPEN_SOURCE.md](OPEN_SOURCE.md): which are alive, how Mixxx works, what to take, and which licences fit.
 - **Why:** the owner likes Mixxx, and the plan said that others lack some ideas without having looked at it.

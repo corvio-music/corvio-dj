@@ -11,6 +11,8 @@ enum Place {
     All,
     /// What goes with the song that plays, in tempo and key.
     Fits,
+    /// Sings the same words as the song that plays.
+    Same,
     /// What sounded since the start, in that order.
     Played,
     List(i64),
@@ -246,11 +248,15 @@ impl App {
         }
     }
 
-    /// The song others have to go with: one that plays, or one that lies there.
-    fn lead(&self) -> Option<Lead> {
+    /// The deck others have to go with: one that plays, or one with a song.
+    pub(super) fn lead_deck(&self) -> Option<usize> {
         let there = |i: &usize| self.dj.decks[*i].disc.is_some();
         let i = (0..DECKS).find(|i| self.deck_plays(*i));
-        let i = i.or_else(|| (0..DECKS).find(there))?;
+        i.or_else(|| (0..DECKS).find(there))
+    }
+
+    fn lead(&self) -> Option<Lead> {
+        let i = self.lead_deck()?;
         let d = self.dj.decks[i].disc.as_ref()?;
         let tempo = self.desk()?.status.decks[i].tempo();
         Some((d.grid?.bpm() * tempo, d.key.clone(), i))
@@ -259,6 +265,12 @@ impl App {
     fn make_list(&mut self, lead: Option<&Lead>) {
         let made_for = match (&self.dj.songs.place, lead) {
             (Place::Fits, Some((bpm, key, _))) => format!("{bpm:.0} {key}"),
+            (Place::Same, _) => {
+                let d = self
+                    .lead_deck()
+                    .and_then(|i| self.dj.decks[i].disc.as_ref());
+                d.map_or(String::new(), |d| d.path.to_string_lossy().into())
+            }
             _ => String::new(),
         };
         if !std::mem::take(&mut self.dj.songs.stale) && made_for == self.dj.songs.made_for {
@@ -266,6 +278,10 @@ impl App {
         }
         self.dj.songs.made_for = made_for;
         let picked = self.dj.songs.list.get(self.dj.pick).copied();
+        let same = match self.dj.songs.place {
+            Place::Same => self.same_paths(self.lead_deck()),
+            _ => Vec::new(),
+        };
         let tracks = &self.index.tracks;
         let in_order = |paths: &mut dyn Iterator<Item = String>| -> Vec<usize> {
             let found = self.found.iter().map(|n| (tracks[*n].path.as_str(), *n));
@@ -285,6 +301,7 @@ impl App {
                 };
                 all.into_iter().filter(fits).collect()
             }
+            Place::Same => in_order(&mut same.into_iter()),
             Place::Played => {
                 let paths = self.dj.songs.history.iter();
                 in_order(&mut paths.map(|p| p.to_string_lossy().into_owned()))
@@ -391,6 +408,11 @@ impl App {
                     "Fits",
                     "Goes with the deck that plays, in tempo and key",
                 ),
+                (
+                    Place::Same,
+                    "Same words",
+                    "Sings words of the deck that plays, and starts on them",
+                ),
                 (Place::Played, "Played", "Since Corvio DJ was started"),
             ] {
                 let (mut r, _) = place_row(ui, name, 0, None, self.dj.songs.place == place);
@@ -486,7 +508,12 @@ impl App {
             ui.label(RichText::new(format!("{n} songs")).weak().size(12.0));
             ui.spacing_mut().button_padding.x = 10.0;
             ui.add_space(8.0);
+            let same = self.dj.songs.place == Place::Same;
+            if same {
+                self.same_keys(ui);
+            }
             match &self.dj.finding {
+                _ if same => {}
                 Some(f) => {
                     let name = format!("Stop: {} of {}", f.done, f.all);
                     if ui.key(name).clicked() {
@@ -540,6 +567,8 @@ impl App {
         .into_iter()
         .enumerate()
         {
+            let same = k == 1 && self.dj.songs.place == Place::Same;
+            let name = if same { "Shares" } else { name };
             let r = Rect::from_x_y_ranges(
                 head.left() + cols[k]..=head.left() + cols[k + 1],
                 head.y_range(),
@@ -620,7 +649,16 @@ impl App {
                 let was = self.dj.played.contains(Path::new(&path));
                 let ink = on.map_or(if was { t.weak } else { t.text }, colour);
                 line(0, &song.title, ink);
-                line(1, &song.artist, t.weak);
+                let same = self.dj.songs.place == Place::Same;
+                let same = self.same_as(Path::new(&path)).filter(|_| same);
+                match same.zip(self.lead_deck()) {
+                    Some((s, lead)) => {
+                        let at = self.same_at(lead, s).map(widgets::fmt_clock);
+                        let words = format!("{}  {}", at.unwrap_or_default(), s.words);
+                        line(1, &words, colour(lead));
+                    }
+                    None => line(1, &song.artist, t.weak),
+                }
                 if let Some((bpm, key)) = known {
                     let (a, b) = lead.as_ref().map_or((false, false), |l| goes(l, bpm, &key));
                     let ink = |yes: bool| match &lead {
@@ -646,7 +684,9 @@ impl App {
             }
         });
         if let Some((i, path)) = load {
-            self.dj_load(i, PathBuf::from(path));
+            let same = self.dj.songs.place == Place::Same;
+            let lead = self.lead_deck().filter(|_| same);
+            self.dj_load_same(i, PathBuf::from(path), lead);
         }
         if let Some((to, n)) = keep {
             self.keep(to, &[n]);

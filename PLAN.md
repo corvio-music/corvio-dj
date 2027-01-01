@@ -1,6 +1,6 @@
 # Corvio DJ plan
 
-Waits while [Corvio](https://github.com/pranavshantagiri/corvio) is worked on (1 January 2027).
+Small steps beside [Corvio](https://github.com/pranavshantagiri/corvio) (1 January 2027). Tasks for anyone: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Done
 - [x] Core: two decks and a mixer on one audio thread; beats and key of a song when it is loaded
@@ -30,14 +30,15 @@ All that VirtualDJ, Serato and rekordbox have and Corvio does not, most used fir
 Ideas that fit what this code can already do: it knows when each word is sung, and it runs on your own files. Most useful first. Checked again on 1 January 2027, also against Mixxx and other open source programs: who has what is in [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md). Not found is not proven, so look again before saying so in public.
 
 Found nowhere:
-- [ ] **Word mixing:** on any line, songs of yours that sing the same words, ready to load at that spot. "…tonight" into "Tonight…"
+- [x] **Word mixing:** songs of yours that sing the same words, ready to load at that spot. "…tonight" into "Tonight…"
+- [ ] The second deck starts on the word by itself
 - [ ] **Trainer for a change:** repeat one change slowly, then faster, as hard parts in Corvio do, with marks for beat, place and loudness. Dawnset explains a change and waits, but gives no marks.
 - [ ] **Find a song by a line of it,** or by humming
 
 Others have a part of it:
-- [ ] **Cue on a word:** click a word of the lyrics, and the deck starts there. VirtualDJ and openDJ show the words along the wave; openDJ starts at a clicked line.
+- [x] **Cue on a word:** click a word of the lyrics, and the deck starts there. VirtualDJ and openDJ show the words along the wave; openDJ starts at a clicked line.
 - [ ] **Say why it fits:** beside each suggested song, in a few words: same key, 2 BPM faster, no voice for 16 beats
-- [ ] **Safe moments:** both songs laid over each other ahead of time, showing where two voices would clash and the best place to begin. djay and openDJ show where the voices are, and leave the rest to you.
+- [ ] **Safe moments** (red for the seconds in view is there): both songs laid over each other ahead of time, showing where two voices would clash and the best place to begin. djay and openDJ show where the voices are, and leave the rest to you.
 - [ ] **Undo:** the last song comes back to the deck where it would be by now. Mixxx and Serato bring the song back.
 - [ ] **Look back at a set:** after recording, a line of the evening with each change marked: beats drifted, voices clashed, too loud. Click to hear it. openDJ finds what is too loud or silent, not yet the beats or voices.
 
@@ -50,8 +51,8 @@ Others have it, and it is worth having here:
 
 The best of [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md), most useful first:
 - [ ] **A better sound at another tempo:** Signalsmith Stretch (MIT) against our WSOLA, by ear and processor use
-- [ ] **Sync keeps your push:** a deck nudged by hand stays where it was put
-- [ ] **Words on the wave:** a bar for what is sung, words only near the needle. Cue on a word, Safe moments and Word mixing need it.
+- [x] **Sync keeps your push:** a deck nudged by hand stays where it was put
+- [x] **Words on the wave:** a bar for what is sung, words only near the needle. Cue on a word, Safe moments and Word mixing need it.
 - [ ] **Intro and outro:** first and last sound found, and Automatic DJ changes there
 - [ ] **Beats that follow a band,** and a mark on the first beat of each bar
 - [ ] **Automatic DJ goes on while the window is minimised**

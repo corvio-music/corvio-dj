@@ -747,6 +747,22 @@ impl Store {
             .flatten())
     }
 
+    /// Lyrics looked for without opening the song. Empty ones were not found.
+    pub fn note_lyrics(&self, path: &str, text: &str) -> Result<()> {
+        self.set_setting(&format!("words {path}"), text)
+    }
+
+    /// The lyrics of every song that has some, by path. Those of an opened
+    /// song come last: they may have been put right by hand.
+    pub fn all_lyrics(&self) -> Result<Vec<(String, String)>> {
+        let mut q = self.conn.prepare(
+            "SELECT substr(key, 7), value FROM settings WHERE key LIKE 'words %'
+             UNION ALL SELECT path, lrc FROM songs WHERE lrc IS NOT NULL",
+        )?;
+        let rows = q.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     // ---- annotations -----------------------------------------------------
 
     pub fn add_annotation(
