@@ -166,8 +166,9 @@ fn cue_counts_while_held_and_a_second_finger_works() {
     let cues = [at(&look, "Cue", 0), at(&look, "Cue", 1)];
     let play = at(&look, "Play", 1);
     // One finger: for as long as it is down.
+    // Longer than egui waits before it takes a finger for a long touch.
     look.step(finger(0, Start, cues[0]));
-    look.run("wait:0.3");
+    look.run("wait:1.2");
     assert!(plays(&look, 0));
     // Another on deck B, and the first one goes.
     look.step(finger(1, Start, cues[1]));
@@ -186,6 +187,7 @@ fn cue_counts_while_held_and_a_second_finger_works() {
     let (cross, level) = (at(&look, "Crossfader", 0), at(&look, "Level B", 0));
     look.step(finger(0, Start, cross));
     look.step(finger(1, Start, level));
+    look.run("wait:1.2");
     for k in 1..=10 {
         let far = vec2(-30.0 * k as f32, 0.0);
         look.step(finger(0, Move, cross + far));

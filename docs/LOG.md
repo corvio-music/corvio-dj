@@ -13,6 +13,7 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 - **First start:** an empty library offers to add the folder Music, as there is no keyboard.
 - **Missing here:** tempo by hand, effects, clearing a cue, search, and folders other than Music. They are in the usual view.
 - **Known flaw:** a message covers the top of the upper wave for some seconds.
+- **Found on ARM:** a finger held still for more than 0.8 s was let go by egui, which opens menus that way. Cue went quiet by itself and a fader stopped following. The test held for 0.6 s and passed on the PC; on a fast ARM computer it ran a little over. In this view a press now has no such end, and the test holds for 1.2 s.
 - **Checked:** new tests at 800 x 480, 1024 x 600 and 1280 x 720: size of every key, none on another or off the screen; loading, playing, cue, faders, two fingers. All 102 screen tests pass, on Linux on a PC. Pictures in Black and Dusk.
 - **Not tested:** a real finger on a real screen; and Windows, where the build was stopped because the antivirus kept showing messages and memory ran out.
 

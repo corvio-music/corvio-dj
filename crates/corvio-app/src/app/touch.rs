@@ -142,9 +142,17 @@ impl App {
         if on != self.dj.touch.zoomed {
             self.dj.touch.zoomed = on;
             // A finger is never quite still: 2 mm are not a pull yet.
-            let usual = egui::Options::default().input_options.max_click_dist;
-            let far = if on { 10.0 } else { usual };
-            ctx.options_mut(|o| o.input_options.max_click_dist = far);
+            // And egui lets go of a key by itself after 0.8 s, to open a menu:
+            // Cue would stop. Not without end, as it waits for that moment.
+            let usual = egui::Options::default().input_options;
+            let (far, long) = match on {
+                true => (10.0, 86_400.0),
+                false => (usual.max_click_dist, usual.max_click_duration),
+            };
+            ctx.options_mut(|o| {
+                o.input_options.max_click_dist = far;
+                o.input_options.max_click_duration = long;
+            });
         }
         on
     }
