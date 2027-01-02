@@ -10,6 +10,11 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 - **Why not cpal 0.18,** which has the repair: it names devices in another way, so that chosen speakers could be forgotten, and picks sample formats the program does not know. It needs a test on Windows first.
 - **Checked:** it compiles on Linux. Not run yet when committed; the ARM build and the emulator are next. The changed file is not part of the Windows program.
 
+### DJ: sound also when something else had the device
+- **Why:** in the emulated ARM computer Play did nothing. When DJ opens, a search for all sound devices started just before the desk took its own. On Linux that search has every device open at once, so the desk was sometimes refused ("dmix unable to open slave"). There was no second try.
+- **Done:** the desk opens first. On Linux searching and opening wait for each other (`audio/devices.rs`). Play and Cue try again when there is no desk.
+- **Checked:** a new test takes the desk away and presses Play. Not run yet when committed; the ARM build runs it.
+
 ## 2 January 2027
 
 ### A view for fingers

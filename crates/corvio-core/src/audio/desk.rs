@@ -876,6 +876,7 @@ fn mixer(rate: u32) -> Ends {
 
 impl Desk {
     pub fn new(name: &str) -> Result<Self> {
+        let _alone = super::devices::alone();
         let device = super::devices::output(name)?;
         let supported = device.default_output_config()?;
         let format = supported.sample_format();
@@ -1020,6 +1021,7 @@ impl Phones {
     /// shortcut: two devices never run at exactly one speed. When the gap gets
     /// too long or empty, a few hundredths of a second are left out or silent.
     pub fn new(name: &str, desk_rate: u32) -> Result<(Self, rtrb::Producer<f32>)> {
+        let _alone = super::devices::alone();
         let device = super::devices::output(name)?;
         let supported = device.default_output_config()?;
         anyhow::ensure!(

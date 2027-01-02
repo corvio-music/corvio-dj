@@ -458,11 +458,15 @@ impl App {
     /// The desk is made when DJ is opened for the first time.
     pub(super) fn dj_open(&mut self) {
         self.send(Command::Pause);
-        self.look_for_devices();
         self.dj.songs.stale = true;
-        if self.dj.desk.is_some() {
-            return;
+        if self.dj.desk.is_none() {
+            self.desk_open();
         }
+        // After that: the search must not hold the device the desk needs.
+        self.look_for_devices();
+    }
+
+    fn desk_open(&mut self) {
         let new = if std::env::var_os("CORVIO_TEST_MIC").is_some() {
             Ok(Desk::silent())
         } else {
@@ -487,6 +491,19 @@ impl App {
         drop(old);
         self.dj_phones(None);
         self.dj_open();
+        self.desk_fill(at);
+    }
+
+    /// There was no sound when DJ was opened, maybe as another program had the
+    /// device. Who presses a key wants to hear something: try again.
+    fn desk_there(&mut self) {
+        if self.dj.desk.is_none() {
+            self.desk_open();
+            self.desk_fill([0.0; DECKS]);
+        }
+    }
+
+    fn desk_fill(&mut self, at: [f64; DECKS]) {
         let Some(desk) = &self.dj.desk else { return };
         for (i, at) in at.into_iter().enumerate() {
             if let Some(d) = &self.dj.decks[i].disc {
@@ -797,6 +814,7 @@ impl App {
         if self.dj.decks[i].disc.is_none() {
             return;
         }
+        self.desk_there();
         // Held Cue and then Play: it goes on.
         self.dj.decks[i].held = None;
         let what = if self.deck_plays(i) && self.dj.decks[i].hand.is_none() {
@@ -815,6 +833,7 @@ impl App {
     /// While playing: back to the cue, and stop. At the cue: play for as long
     /// as it is held. Elsewhere: the cue is here now.
     pub(super) fn dj_cue(&mut self, i: usize) {
+        self.desk_there();
         let (at, plays) = (self.deck_at(i), self.deck_plays(i));
         let s = &mut self.dj.decks[i];
         if s.disc.is_none() {

@@ -211,6 +211,21 @@ fn cue_counts_while_held_and_a_second_finger_works() {
 }
 
 #[test]
+fn play_tries_again_when_there_was_no_sound() {
+    let mut look = open(SIZES[0]);
+    loaded(&mut look);
+    tap(&mut look, "Decks", 0);
+    look.app.state().app().dj.desk = None;
+    look.run("wait:0.1");
+    tap(&mut look, "Play", 1);
+    look.run("wait:0.3");
+    let state = look.app.state();
+    let app = state.app();
+    assert!(app.deck_plays(1) && !app.deck_plays(0));
+    assert!(app.deck_at(1) > 0.1);
+}
+
+#[test]
 fn the_list_is_pulled_and_a_pull_loads_nothing() {
     let mut look = open(SIZES[0]);
     loaded(&mut look);

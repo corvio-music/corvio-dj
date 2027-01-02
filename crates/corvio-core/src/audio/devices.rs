@@ -4,6 +4,7 @@
 use anyhow::{anyhow, Result};
 use cpal::traits::{DeviceTrait, HostTrait};
 use cpal::Device;
+use std::sync::{Mutex, MutexGuard};
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Names {
@@ -11,8 +12,16 @@ pub struct Names {
     pub inputs: Vec<String>,
 }
 
+/// Held while a device is opened. On Linux the search below has every device
+/// open for a moment, and then nobody else can open one.
+pub(super) fn alone() -> Option<MutexGuard<'static, ()>> {
+    static ONE: Mutex<()> = Mutex::new(());
+    cfg!(target_os = "linux").then(|| ONE.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
 /// Everything connected. Can take a moment, so not for the UI thread.
 pub fn names() -> Names {
+    let _alone = alone();
     let host = cpal::default_host();
     let tidy = |found: Vec<Device>| {
         let mut n: Vec<String> = found.iter().filter_map(|d| d.name().ok()).collect();

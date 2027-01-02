@@ -870,6 +870,7 @@ pub struct Engine {
 impl Engine {
     /// Play through the device called `name`; see [`super::devices`].
     pub fn new(name: &str) -> Result<Self> {
+        let _alone = super::devices::alone();
         let device = super::devices::output(name)?;
         let supported = device.default_output_config()?;
         let format = supported.sample_format();

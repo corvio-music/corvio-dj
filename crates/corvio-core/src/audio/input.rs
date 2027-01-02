@@ -29,6 +29,7 @@ pub struct Recorder {
 impl Recorder {
     /// Listen to the microphone called `name`; see [`super::devices`].
     pub fn new(name: &str) -> Result<Self> {
+        let _alone = super::devices::alone();
         let device = super::devices::input(name)?;
         let supported = device.default_input_config()?;
         let format = supported.sample_format();
