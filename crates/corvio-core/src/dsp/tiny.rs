@@ -2,10 +2,19 @@
 //! processors work on them slowly; on a Raspberry Pi another DJ program ended
 //! in noise. While sound is made they are zero.
 
+use std::hint::black_box;
+
 /// Do this with such numbers taken as zero, and put the processor back as it
 /// was. It is a switch of one thread, so other sums are not touched.
 pub fn without<R>(work: impl FnOnce() -> R) -> R {
     let _back = Back(switch::on());
+    // The compiler does not know that the switch matters to sums. Left alone
+    // it moved one past the end, where they are slow again: seen on ARM.
+    black_box(apart(black_box(work)))
+}
+
+#[inline(never)]
+fn apart<R>(work: impl FnOnce() -> R) -> R {
     work()
 }
 
@@ -63,7 +72,6 @@ mod switch {
 mod tests {
     use super::*;
     use crate::dsp::rack::{Rack, Set, KINDS};
-    use std::hint::black_box;
     use std::time::{Duration, Instant};
 
     #[test]

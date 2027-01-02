@@ -20,7 +20,8 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 - **Why:** an echo fades into numbers that processors handle slowly, and another DJ program on a Pi ended in noise from them ([corvio-pi, issue 5](https://github.com/corvio-music/corvio-pi/issues/5)).
 - **Done:** `dsp/tiny.rs` sets the switch for it (FPCR on ARM, MXCSR on PCs) at the start of each sound callback of the desk and of the player, and puts it back after.
 - **Checked:** the numbers are zero inside and not outside, also after a panic. Every effect gets a loud sound and then a minute of silence, which may take at most twice as long for each second; the issue asked for no longer, but clocks are too rough for that. All 168 core tests pass, on Linux on a PC.
-- **Not tested:** on a real ARM processor, and by ear.
+- **Went wrong on ARM:** the test failed there. The compiler had moved a sum past the point where the processor is put back. The sound writes its results before that point, so it was probably not affected. Now the work is kept apart from the switch, so that nothing can move.
+- **Not tested:** by ear.
 
 ## 1 January 2027
 
