@@ -1,6 +1,11 @@
 [workspace]
 resolver = "2"
 members = ["apps/corvio-dj", "crates/corvio-clean", "crates/corvio-core", "crates/corvio-net", "crates/corvio-app"]
+exclude = ["third_party"]
+
+# One repair for Linux; see third_party/README.md.
+[patch.crates-io]
+cpal = { path = "third_party/cpal" }
 
 [workspace.package]
 version = "0.1.0-alpha.1"

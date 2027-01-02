@@ -2,6 +2,14 @@
 
 What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](../PLAN.md).
 
+## 3 January 2027
+
+### Linux: the sound comes back after a late buffer
+- **Why:** in an emulated ARM computer with Debian 13 the sound stopped for good, and an error was written about 100 times a second. The sound card was in the state XRUN: one buffer had come too late. cpal 0.15.3 gives up with an error before it reaches its own recovery. On a Pi that plays straight to its sound card, one crackle would mean silence until the next start.
+- **Done:** a copy of cpal in `third_party/cpal` with that one repair, for playing and for recording. Other errors, such as an unplugged device, now rest 0.2 s between tries.
+- **Why not cpal 0.18,** which has the repair: it names devices in another way, so that chosen speakers could be forgotten, and picks sample formats the program does not know. It needs a test on Windows first.
+- **Checked:** it compiles on Linux. Not run yet when committed; the ARM build and the emulator are next. The changed file is not part of the Windows program.
+
 ## 2 January 2027
 
 ### A view for fingers
