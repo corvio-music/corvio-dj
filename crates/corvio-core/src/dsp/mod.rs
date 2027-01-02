@@ -8,6 +8,7 @@ pub mod rack;
 pub mod spectrum;
 pub mod synth;
 pub mod tempo;
+pub mod tiny;
 pub mod vad;
 pub mod wsola;
 pub mod yin;

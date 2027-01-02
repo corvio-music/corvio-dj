@@ -22,6 +22,7 @@ use crate::dsp::effects::Effects;
 use crate::dsp::karaoke::Cancel;
 use crate::dsp::rack::{Rack, Set};
 use crate::dsp::tempo::Grid;
+use crate::dsp::tiny;
 use crate::dsp::wsola::Wsola;
 
 pub const DECKS: usize = 2;
@@ -911,7 +912,7 @@ impl Desk {
             let (mut done, mut block) = (0, [0f32; 960]);
             while !m.orders.is_abandoned() {
                 while done < (from.elapsed().as_secs_f64() * rate as f64) as usize {
-                    m.render(&mut block, 2, 0.0);
+                    tiny::without(|| m.render(&mut block, 2, 0.0));
                     done += 480;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(5));
@@ -1085,7 +1086,7 @@ fn play<T: SizedSample + FromSample<f32>>(
             let delay = t.playback.duration_since(&t.callback);
             // Some drivers report nonsense; no real device takes a second.
             let delay = delay.map_or(0.0, |d| d.as_secs_f64().min(1.0));
-            m.render(data, channels, delay)
+            tiny::without(|| m.render(data, channels, delay))
         },
         |e| eprintln!("audio output error: {e}"),
         None,

@@ -25,6 +25,7 @@ use crate::dsp::effects::Effects;
 use crate::dsp::eq::Equaliser;
 use crate::dsp::karaoke::Cancel;
 use crate::dsp::synth::{Knobs, Sound, Synth};
+use crate::dsp::tiny;
 use crate::dsp::wsola::Wsola;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1009,7 +1010,7 @@ fn build<T: SizedSample + FromSample<f32>>(
             let delay = t.playback.duration_since(&t.callback);
             // Some drivers report nonsense; no real device takes a second.
             let delay = delay.map_or(0.0, |d| d.as_secs_f64().min(1.0));
-            renderer.render(data, channels, delay)
+            tiny::without(|| renderer.render(data, channels, delay))
         },
         err_fn,
         None,
