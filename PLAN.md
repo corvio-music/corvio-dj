@@ -16,6 +16,7 @@ Small steps beside [Corvio](https://github.com/corvio-music/corvio) (1 January 2
 ## Next: what DJs ask for
 
 - [ ] **First: run well on a Raspberry Pi.** Setup, builds and tasks are in [corvio-pi](https://github.com/corvio-music/corvio-pi)
+  - [x] A view for fingers on a 7 inch screen: `--touch`
 
 From [docs/WISHES.md](docs/WISHES.md), by how often it is asked against how much work it is (1 January 2027). Small and wanted first:
 - [x] Jumps by beats as a control of their own: two keys, or a knob, on a controller

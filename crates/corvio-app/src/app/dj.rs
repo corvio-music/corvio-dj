@@ -20,6 +20,8 @@ mod layouts;
 mod same;
 #[path = "songs.rs"]
 mod songs;
+#[path = "touch.rs"]
+mod touch;
 
 const JUMPS: [f64; 8] = [-32.0, -16.0, -4.0, -1.0, 32.0, 16.0, 4.0, 1.0];
 const GRID: [(&str, &str); 8] = [
@@ -225,6 +227,7 @@ pub(super) struct Dj {
     wait: bool,
     moment: layouts::Moment,
     pub songs: songs::Songs,
+    touch: touch::Touch,
     same: same::Same,
     pub phones_mix: f64,
     pub phones_volume: f64,
@@ -276,6 +279,7 @@ impl Default for Dj {
             wait: false,
             moment: Default::default(),
             songs: Default::default(),
+            touch: Default::default(),
             same: Default::default(),
             phones_mix: 0.0,
             phones_volume: 0.55,
@@ -2251,18 +2255,20 @@ impl App {
         resp.widget_info(|| egui::WidgetInfo::slider(true, self.dj.cross, "Crossfader"));
         let way = r.shrink2(vec2(26.0, 0.0));
         let old = (self.dj.cross, self.dj.curve);
-        if resp.dragged() {
-            if let Some(m) = resp.interact_pointer_pos() {
-                let f = ((m.x - way.left()) / way.width()).clamp(0.0, 1.0) as f64;
-                // The middle holds a little.
-                let x = f * 2.0 - 1.0;
-                self.dj.cross = if x.abs() < 0.04 { 0.0 } else { x };
-            }
+        let touch = self.dj.touch.on;
+        let pulled = resp.interact_pointer_pos().filter(|_| resp.dragged());
+        if let Some(m) = pulled.or(self.dj.touch.other(r)) {
+            let f = ((m.x - way.left()) / way.width()).clamp(0.0, 1.0) as f64;
+            // The middle holds a little.
+            let x = f * 2.0 - 1.0;
+            self.dj.cross = if x.abs() < 0.04 { 0.0 } else { x };
         }
-        if resp.double_clicked() {
+        // A finger that rests is a right-click to egui, and two quick taps
+        // happen: neither may change the mix.
+        if resp.double_clicked() && !touch {
             self.dj.cross = 0.0;
         }
-        if resp.secondary_clicked() {
+        if resp.secondary_clicked() && !touch {
             self.dj.curve ^= true;
         }
         if old != (self.dj.cross, self.dj.curve) {
@@ -2284,7 +2290,12 @@ impl App {
             p.vline(x, y, Stroke::new(1.0, t.weak.gamma_multiply(dim)));
         }
         let x = way.left() + (self.dj.cross as f32 + 1.0) * 0.5 * way.width();
-        let cap = Rect::from_center_size(pos2(x, r.center().y), vec2(17.0, 26.0));
+        let cap = if touch {
+            vec2(34.0, 38.0)
+        } else {
+            vec2(17.0, 26.0)
+        };
+        let cap = Rect::from_center_size(pos2(x, r.center().y), cap);
         for k in 1..=if t.bevel { 3 } else { 0 } {
             let low = cap.translate(vec2(0.0, 1.5 * k as f32));
             p.rect_filled(low, 3.0, Color32::from_black_alpha(60));
@@ -2389,6 +2400,7 @@ impl App {
             ui.visuals_mut().button_frame = true;
             ui.spacing_mut().item_spacing.x = 8.0;
             ui.add_space(8.0);
+            self.touch_key(ui);
             if ui.key("Mixes").on_hover_text("Recorded mixes").clicked() {
                 let _ = std::fs::create_dir_all(mixes());
                 let _ = std::process::Command::new("explorer").arg(mixes()).spawn();

@@ -6,7 +6,7 @@ use super::*;
 const TALL: f32 = 26.0;
 
 #[derive(Clone, PartialEq, Default)]
-enum Place {
+pub(super) enum Place {
     #[default]
     All,
     /// What goes with the song that plays, in tempo and key.
@@ -44,7 +44,7 @@ struct Waiting {
 
 #[derive(Default)]
 pub(in crate::app) struct Songs {
-    place: Place,
+    pub(super) place: Place,
     /// A column, and whether from its end. Without one, as the place has them.
     sort: Option<(By, bool)>,
     /// What is shown, as places in the index.
@@ -64,7 +64,7 @@ pub(in crate::app) struct Songs {
 }
 
 /// Tempo, key and deck of the song others have to go with.
-type Lead = (f64, String, usize);
+pub(super) type Lead = (f64, String, usize);
 
 /// Whether tempo and key go with it. Half and twice the tempo do too.
 fn goes(lead: &Lead, bpm: f64, key: &str) -> (bool, bool) {
@@ -255,14 +255,14 @@ impl App {
         i.or_else(|| (0..DECKS).find(there))
     }
 
-    fn lead(&self) -> Option<Lead> {
+    pub(super) fn lead(&self) -> Option<Lead> {
         let i = self.lead_deck()?;
         let d = self.dj.decks[i].disc.as_ref()?;
         let tempo = self.desk()?.status.decks[i].tempo();
         Some((d.grid?.bpm() * tempo, d.key.clone(), i))
     }
 
-    fn make_list(&mut self, lead: Option<&Lead>) {
+    pub(super) fn make_list(&mut self, lead: Option<&Lead>) {
         let made_for = match (&self.dj.songs.place, lead) {
             (Place::Fits, Some((bpm, key, _))) => format!("{bpm:.0} {key}"),
             (Place::Same, _) => {
@@ -688,9 +688,7 @@ impl App {
             }
         });
         if let Some((i, path)) = load {
-            let same = self.dj.songs.place == Place::Same;
-            let lead = self.lead_deck().filter(|_| same);
-            self.dj_load_same(i, PathBuf::from(path), lead);
+            self.load_from_list(i, PathBuf::from(path));
         }
         if let Some((to, n)) = keep {
             self.keep(to, &[n]);
@@ -700,6 +698,78 @@ impl App {
             all.retain(|p| *p != path);
             let _ = st.set_playlist(*id, &all);
             self.dj.songs.stale = true;
+        }
+    }
+
+    fn load_from_list(&mut self, i: usize, path: PathBuf) {
+        let same = self.dj.songs.place == Place::Same;
+        let lead = self.lead_deck().filter(|_| same);
+        self.dj_load_same(i, path, lead);
+    }
+
+    /// The same list for fingers: two lines a song, and a large key for each
+    /// deck. It is pulled up and down anywhere.
+    pub(super) fn touch_list(&mut self, ui: &mut egui::Ui, lead: Option<Lead>, tall: f32) {
+        let t = th();
+        ui.spacing_mut().item_spacing.y = 4.0;
+        let wide = ui.available_width() - 10.0;
+        let mut load = None;
+        let area = egui::ScrollArea::vertical().auto_shrink([false; 2]);
+        area.show_rows(ui, tall, self.dj.songs.list.len(), |ui, rows| {
+            for k in rows {
+                let n = self.dj.songs.list[k];
+                let path = PathBuf::from(&self.index.tracks[n].path);
+                let known = self.known(&path.to_string_lossy());
+                let (row, resp) = ui.allocate_exact_size(vec2(wide, tall), Sense::hover());
+                let song = &self.index.tracks[n];
+                let on = (0..DECKS).find(|i| {
+                    let d = self.dj.decks[*i].disc.as_ref();
+                    d.is_some_and(|d| d.path == path)
+                });
+                let (kind, is) = (egui::WidgetType::SelectableLabel, on.is_some());
+                resp.widget_info(|| egui::WidgetInfo::selected(kind, true, is, &song.title));
+                widgets::row_back(ui, row, k, is, false);
+                let keys = row.with_min_x(row.right() - 2.0 * 60.0 - 4.0);
+                let p = ui.painter();
+                let (x, y) = (row.left() + 8.0, row.top() + 4.0);
+                let end = keys.left() - 190.0;
+                let was = self.dj.played.contains(&path);
+                let ink = on.map_or(if was { t.weak } else { t.text }, colour);
+                wall::one_line(p, pos2(x, y), end - x, &song.title, 16.0, ink);
+                let same = self.dj.songs.place == Place::Same;
+                let same = self.same_as(&path).filter(|_| same);
+                let (below, ink) = match same.zip(self.lead_deck()) {
+                    Some((s, lead)) => (s.words.to_string(), colour(lead)),
+                    None => (song.artist.clone(), t.weak),
+                };
+                wall::one_line(p, pos2(x, y + 21.0), end - x, &below, 13.0, ink);
+                let right = |x: f32, s: &str, ink| {
+                    let at = pos2(x, row.center().y);
+                    text(p, at, Align2::RIGHT_CENTER, s, 15.0, ink);
+                };
+                if let Some((bpm, key)) = known {
+                    let (a, b) = lead.as_ref().map_or((false, false), |l| goes(l, bpm, &key));
+                    let ink = |yes: bool| match &lead {
+                        Some(l) if yes => colour(l.2),
+                        _ => t.weak,
+                    };
+                    right(end + 60.0, &format!("{bpm:.0}"), ink(a));
+                    right(end + 115.0, &short(&key), ink(b));
+                }
+                right(end + 178.0, &widgets::fmt_clock(song.duration), t.weak);
+                for (i, name) in NAMES.into_iter().enumerate() {
+                    let at = keys.min + vec2(i as f32 * 64.0, 0.0);
+                    let r = Rect::from_min_size(at, vec2(60.0, tall));
+                    let key = Key::new(name).text(18.0).ink(colour(i));
+                    // When the finger goes up, as it may be pulling the list.
+                    if self.touch_put(ui, r, key, true).clicked() {
+                        load = Some((i, path.clone()));
+                    }
+                }
+            }
+        });
+        if let Some((i, path)) = load {
+            self.load_from_list(i, path);
         }
     }
 

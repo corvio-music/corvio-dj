@@ -4,6 +4,18 @@ What was done, why, and what came of it. Newest first. Tasks are in [PLAN.md](..
 
 ## 2 January 2027
 
+### A view for fingers
+- **Why:** on the 7 inch screen of a Raspberry Pi the keys were too small for a finger, and some were cut off at 800 x 480 ([corvio-pi, issue 2](https://github.com/corvio-music/corvio-pi/issues/2)).
+- **Done:** `corvio-dj --touch` opens full screen with two pages. Decks: waves with words, the whole song, Cue, Play, Sync, loop, four cues and level for each deck. Songs: a list to pull, with a key for each deck, and All, Fits, Same words, Find tempo. The crossfader is on both. Leave goes to the usual view, and Touch comes back from there. Without `--touch` nothing changes.
+- **Size:** everything grows with the screen, so the view is always 800 points wide, and no key is smaller than 47 points, 9 mm on 7 inches.
+- **More than one finger:** egui 0.31 follows the first finger only; the others are told of but move nothing. So `app/touch.rs` follows them itself. Keys and faders take any finger: Cue held on one deck while the other starts, or two faders at once. Waves, the line of the whole song and the list take the first finger only.
+- **Kept from happening by accident:** a finger that rests is a right-click to egui, and two quick taps a double-click. Neither changes the crossfader here. Words under the waves are not keys. Songs load when the finger goes up, so that pulling the list loads nothing.
+- **First start:** an empty library offers to add the folder Music, as there is no keyboard.
+- **Missing here:** tempo by hand, effects, clearing a cue, search, and folders other than Music. They are in the usual view.
+- **Known flaw:** a message covers the top of the upper wave for some seconds.
+- **Checked:** new tests at 800 x 480, 1024 x 600 and 1280 x 720: size of every key, none on another or off the screen; loading, playing, cue, faders, two fingers. All 102 screen tests pass, on Linux on a PC. Pictures in Black and Dusk.
+- **Not tested:** a real finger on a real screen; and Windows, where the build was stopped because the antivirus kept showing messages and memory ran out.
+
 ### Very small numbers are zero while sound is made
 - **Why:** an echo fades into numbers that processors handle slowly, and another DJ program on a Pi ended in noise from them ([corvio-pi, issue 5](https://github.com/corvio-music/corvio-pi/issues/5)).
 - **Done:** `dsp/tiny.rs` sets the switch for it (FPCR on ARM, MXCSR on PCs) at the start of each sound callback of the desk and of the player, and puts it back after.

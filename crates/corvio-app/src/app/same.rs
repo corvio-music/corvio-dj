@@ -374,7 +374,12 @@ impl App {
             let whole = Rect::from_min_size(at, galley.size());
             end = whole.right() + 5.0;
             let touch = whole.union(bar).intersect(r);
-            let resp = ui.interact(touch, ui.id().with(("word", i, spot)), Sense::click());
+            // Too small for a finger, which would make the song jump.
+            let sense = match self.dj.touch.on {
+                true => Sense::hover(),
+                false => Sense::click(),
+            };
+            let resp = ui.interact(touch, ui.id().with(("word", i, spot)), sense);
             let kind = egui::WidgetType::Button;
             resp.widget_info(|| egui::WidgetInfo::labeled(kind, true, word));
             let ink = match (resp.hovered(), self.dj.same.line == Some(spot.0)) {

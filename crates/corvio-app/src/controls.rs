@@ -72,6 +72,11 @@ impl Key {
         }
     }
 
+    #[cfg(test)]
+    pub fn name(&self) -> &str {
+        &self.text
+    }
+
     /// The size of its text.
     pub fn text(mut self, size: f32) -> Self {
         self.size = Some(size);

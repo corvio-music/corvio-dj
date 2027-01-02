@@ -420,3 +420,10 @@ A look without gloss, with rings in place of records, and one made from the colo
 <a href="47-matt-full.webp"><img src="47-matt-full.webp" width="49%" alt="The decks in Matt"></a>
 <a href="47-matt-deere.webp"><img src="47-matt-deere.webp" width="49%" alt="The decks in the colours of Deere"></a>
 <a href="47-matt-edit.webp"><img src="47-matt-edit.webp" width="49%" alt="Changing a theme"></a>
+
+### For fingers, 2 January 2027
+
+`--touch`: two pages for a 7 inch screen, as on a Raspberry Pi. No key is smaller than 9 mm there.
+
+<a href="48-touch-decks.webp"><img src="48-touch-decks.webp" width="49%" alt="The decks at 1024 x 600"></a>
+<a href="48-touch-songs.webp"><img src="48-touch-songs.webp" width="49%" alt="The songs at 800 x 480"></a>

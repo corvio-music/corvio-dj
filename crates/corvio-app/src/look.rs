@@ -26,6 +26,8 @@ fn scale() -> f32 {
 
 pub struct Look<'a> {
     pub app: Harness<'a, Shared>,
+    /// Of the screen, whatever the program makes larger on it.
+    size: Vec2,
     /// How long working out each frame took.
     frames: Vec<Duration>,
 }
@@ -98,6 +100,14 @@ impl Look<'_> {
         Self::of(true)
     }
 
+    /// Corvio DJ on a touch screen of this size.
+    pub fn touch(size: Vec2) -> Self {
+        let mut look = Self::of(true);
+        look.app.state().app().touch_start();
+        look.run(&format!("size:{},{};wait:0.1", size.x, size.y));
+        look
+    }
+
     fn of(dj: bool) -> Self {
         keep_com();
         // A silent engine and a microphone that hears nothing.
@@ -115,13 +125,20 @@ impl Look<'_> {
             });
         let mut look = Self {
             app,
+            size: vec2(1200.0, 760.0),
             frames: Vec::new(),
         };
         look.wait(0.1);
         look
     }
 
-    fn step(&mut self, events: Vec<Event>) {
+    pub fn step(&mut self, events: Vec<Event>) {
+        if self.app.state().app().touch_there() {
+            // A real window tells its size in points, fewer if they are large.
+            let size = self.size / self.app.ctx.zoom_factor();
+            let all = egui::Rect::from_min_size(Pos2::ZERO, size);
+            self.app.input_mut().screen_rect = Some(all);
+        }
         self.app.input_mut().events.extend(events);
         let t = Instant::now();
         self.app.step();
@@ -291,7 +308,8 @@ impl Look<'_> {
                 "type" => self.step(vec![Event::Text(arg.into())]),
                 "wait" => self.wait(n[0] as f64),
                 "size" => {
-                    self.app.set_size(Vec2::new(n[0], n[1]));
+                    self.size = vec2(n[0], n[1]);
+                    self.app.set_size(self.size);
                     self.wait(0.05);
                 }
                 "text" => {
@@ -332,10 +350,11 @@ fn songs(at: &std::path::Path) -> Vec<PathBuf> {
 #[ignore = "for looking at screens, see the top of this file"]
 fn look() {
     let steps = std::env::var("CORVIO_STEPS").unwrap_or_default();
-    // "dj;" at the beginning: the other program.
-    match steps.strip_prefix("dj;") {
-        Some(steps) => Look::dj().run(steps),
-        None => Look::new().run(&steps),
+    // "dj;" at the beginning: the other program. "touch;": that with --touch.
+    match (steps.strip_prefix("dj;"), steps.strip_prefix("touch;")) {
+        (_, Some(steps)) => Look::touch(vec2(800.0, 480.0)).run(steps),
+        (Some(steps), _) => Look::dj().run(steps),
+        _ => Look::new().run(&steps),
     }
 }
 
@@ -358,7 +377,7 @@ fn every_screen_opens() {
 }
 
 /// "Song 0", "Song 1"... of these lengths in seconds, by "Tester".
-fn tones(dir: &std::path::Path, secs: &[f32]) -> Vec<PathBuf> {
+pub fn tones(dir: &std::path::Path, secs: &[f32]) -> Vec<PathBuf> {
     use corvio_core::{audio::buffer::AudioBuffer, practice::take::write_wav};
     let song = |(i, secs): (usize, &f32)| {
         let turn = std::f32::consts::TAU * 200.0 * (i + 1) as f32 / 22_050.0;

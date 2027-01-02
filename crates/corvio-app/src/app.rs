@@ -2119,6 +2119,16 @@ impl App {
         }
 
         self.paint_picture(ctx);
+        if self.touch_on(ctx) {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::new().fill(th().back()))
+                .show(ctx, |ui| self.touch_view(ui));
+            self.windows(ctx);
+            self.save_settings(ctx);
+            // While a deck plays it is drawn all the time, see `tick_dj`.
+            let soon = Duration::from_millis(250);
+            return ctx.request_repaint_after(soon);
+        }
         self.top_bar(ctx);
         self.sync_strip(ctx);
         if self.song.is_some()
